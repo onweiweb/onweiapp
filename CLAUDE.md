@@ -324,6 +324,9 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
   browser (`apps/web/app/_components/MetaPixel.tsx`) and from the server (Conversions API,
   `packages/core/src/analytics/metaConversions.ts`) with one shared event id. Env on the web project:
   `NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN`, optional `META_TEST_EVENT_CODE`. Shop events come when prod is LIVE.
+  Nothing goes to Meta until the visitor taps Accept on the cookie bar (`CookieBanner.tsx`, `lib/analytics/consent.ts`).
+- Waitlist page order (owner, 2026-11-30, differs from Figma on purpose): the signup form sits beside the "Join the
+  movement" box, the animated cards (`WaitlistCards`) sit beside the photo.
 
 Rules learned the hard way:
 

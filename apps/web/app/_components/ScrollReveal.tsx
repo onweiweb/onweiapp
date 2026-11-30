@@ -32,8 +32,10 @@ export function ScrollReveal({
   className,
   as = "div",
   variant = "fade-up",
+  id,
 }: {
   children: React.ReactNode;
+  id?: string;
   delay?: number;
   className?: string;
   as?: keyof typeof TAGS;
@@ -43,6 +45,7 @@ export function ScrollReveal({
   const MotionTag = TAGS[as];
   return (
     <MotionTag
+      id={id}
       className={className}
       initial={reduceMotion ? false : VARIANTS[variant]}
       whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}

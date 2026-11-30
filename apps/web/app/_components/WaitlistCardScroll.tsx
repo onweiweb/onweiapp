@@ -610,10 +610,14 @@ function useStripVisibility(ref: React.RefObject<HTMLElement | null>) {
  * The loop pauses while the strip is off screen and resumes where it left
  * off.
  */
-export function WaitlistCardScroll({
-  children,
+/**
+ * The four animated cards (All access card, First dibs, ...). Loops while on
+ * screen, pauses off screen, stays still for reduced motion.
+ */
+export function WaitlistCards({
+  className = "relative aspect-square w-full desk:aspect-auto desk:h-[39.6875rem] desk:flex-1",
 }: {
-  children: React.ReactNode;
+  className?: string;
 }) {
   const restFrame = 1 / CARD_COUNT / 2;
   const progress = useMotionValue(restFrame);
@@ -655,24 +659,38 @@ export function WaitlistCardScroll({
   }, [visible, settled]);
 
   return (
+    <div ref={stripRef} className={className}>
+      {CARDS.map((Content, index) => (
+        <ScrollCard
+          key={index}
+          progress={progress}
+          index={index}
+          Content={Content}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The waitlist hero row: the "Join the movement" box (children) beside a
+ * second block, the animated cards unless `side` is given (owner, 2026-11-30:
+ * the signup form sits here and the cards move down beside the photo), then
+ * the marquee.
+ */
+export function WaitlistCardScroll({
+  children,
+  side,
+}: {
+  children: React.ReactNode;
+  side?: React.ReactNode;
+}) {
+  return (
     <>
       <div className="flex w-full flex-col items-center justify-center gap-4 px-3 py-4 desk:gap-10 desk:px-11 desk:py-6">
         <div className="flex w-full max-w-[90rem] flex-col items-center gap-4 desk:flex-row desk:justify-between desk:gap-8">
           {children}
-          <div
-            ref={stripRef}
-            className="relative aspect-square w-full desk:aspect-auto desk:h-[39.6875rem] desk:flex-1"
-          >
-            {" "}
-            {CARDS.map((Content, index) => (
-              <ScrollCard
-                key={index}
-                progress={progress}
-                index={index}
-                Content={Content}
-              />
-            ))}
-          </div>
+          {side ?? <WaitlistCards />}
         </div>
         <ScrollReveal
           variant="fade"

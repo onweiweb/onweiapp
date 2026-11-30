@@ -2,8 +2,14 @@ import Image from "@/_components/ScaledImage";
 import { getInsiderJoinMode, getSiteSetting } from "@onwei/core";
 import { WaitlistHeader } from "@/_components/WaitlistHeader";
 import { WaitlistCountdown } from "@/_components/WaitlistCountdown";
-import { WaitlistCardScroll } from "@/_components/WaitlistCardScroll";
-import { InsidersJoinSection } from "@/_components/InsidersJoinSection";
+import {
+  WaitlistCardScroll,
+  WaitlistCards,
+} from "@/_components/WaitlistCardScroll";
+import {
+  InsidersJoinForm,
+  InsidersJoinSection,
+} from "@/_components/InsidersJoinSection";
 import { WaitlistFooter } from "@/_components/WaitlistFooter";
 import { WaitlistBlogSection } from "@/_components/WaitlistBlogSection";
 import { cachedListPublishedArticles as listPublishedArticles } from "../../lib/cachedCatalog";
@@ -39,7 +45,18 @@ export default async function WaitlistPage() {
       <WaitlistHeader />
 
       <section className="w-full max-w-[90rem]">
-        <WaitlistCardScroll>
+        {/* Owner, 2026-11-30: the signup form sits beside the "Join the
+            movement" box, and the animated cards move down beside the photo. */}
+        <WaitlistCardScroll
+          side={
+            <InsidersJoinForm
+              id="join-onwei-insiders"
+              instagramUrl={instagramUrl}
+              inviteOnly={joinMode === "INVITE_OR_APPLY"}
+              className="flex w-full scroll-mt-20 flex-col gap-6 rounded-[1.875rem] px-0 py-6 desk:w-[41.5625rem] desk:px-14 desk:py-12"
+            />
+          }
+        >
           {/* py-6/gap-4 on mobile (was py-12/gap-[1.875rem], same as desktop),
               this card sits next to the h-[18.75rem] card viewport on mobile;
               the old desktop-sized padding/gaps alone made that too tall. */}
@@ -107,7 +124,9 @@ export default async function WaitlistPage() {
 
       <InsidersJoinSection
         instagramUrl={instagramUrl}
-        inviteOnly={joinMode === "INVITE_OR_APPLY"}
+        side={
+          <WaitlistCards className="relative order-1 aspect-square w-full desk:order-2 desk:aspect-auto desk:h-[39.6875rem] desk:w-[41.5625rem]" />
+        }
       />
 
       <WaitlistBlogSection articles={articles} />

@@ -3,22 +3,59 @@ import { ScrollReveal } from "@/_components/ScrollReveal";
 import { WaitlistForm } from "@/_components/WaitlistForm";
 import { InsiderAccessForm } from "@/_components/InsiderAccessForm";
 
-// Figma node 945:4323 (web) / 945:4451 (mobile), "join onwei insiders": the
-// photo plus the signup form. Used on the waitlist page before launch and on
-// /insiders after it (owner-approved reuse, 2026-11-16), so both stay one design.
-export function InsidersJoinSection({
-  instagramUrl,
-  place = "waitlist",
-  inviteOnly = false,
-}: {
+interface JoinFormProps {
   instagramUrl: string | null;
   place?: "waitlist" | "insiders";
   /** Insiders join mode "invite or apply": the invite and apply form. */
   inviteOnly?: boolean;
-}) {
+}
+
+/**
+ * The "join onwei insiders" heading and signup form. Beside the photo on
+ * /insiders; beside the "Join the movement" box on the waitlist page
+ * (owner, 2026-11-30). `id` is the "I want in!" scroll target.
+ */
+export function InsidersJoinForm({
+  instagramUrl,
+  place = "waitlist",
+  inviteOnly = false,
+  id,
+  className = "order-1 flex w-full flex-col gap-6 rounded-[1.875rem] px-0 py-6 desk:order-2 desk:w-[41.5625rem] desk:px-14 desk:py-12",
+}: JoinFormProps & { id?: string; className?: string }) {
+  return (
+    <ScrollReveal as="div" delay={0.1} id={id} className={className}>
+      <div className="flex flex-col gap-3 max-desk:px-2">
+        <p className="font-display text-[2.25rem] font-bold uppercase leading-[0.9] text-onwei-blue desk:text-[3rem]">
+          join onwei insiders
+        </p>
+        <p className="font-grotesk text-[length:max(0.875rem,11px)] leading-[1.3] text-onwei-blue">
+          {inviteOnly
+            ? "Insiders is invite-only. Get in with an Insider's number, or apply and we'll get back to you."
+            : place === "insiders"
+              ? "Takes under a minute. Your personal Insider code comes by email."
+              : "Takes under a minute. You'll get your card right after."}
+        </p>
+      </div>
+      {inviteOnly ? (
+        <InsiderAccessForm />
+      ) : (
+        <WaitlistForm instagramUrl={instagramUrl} place={place} />
+      )}
+    </ScrollReveal>
+  );
+}
+
+// Figma node 945:4323 (web) / 945:4451 (mobile), "join onwei insiders": the
+// photo plus the signup form. Used on the waitlist page before launch and on
+// /insiders after it (owner-approved reuse, 2026-11-16), so both stay one design.
+// `side` replaces the form (the waitlist page puts the animated cards here).
+export function InsidersJoinSection({
+  side,
+  ...form
+}: JoinFormProps & { side?: React.ReactNode }) {
   return (
     <section
-      id="join-onwei-insiders"
+      id={side ? undefined : "join-onwei-insiders"}
       className="flex w-full max-w-[90rem] flex-col gap-8 px-3 py-6 desk:flex-row desk:items-center desk:justify-between desk:px-11 desk:py-14"
     >
       <ScrollReveal
@@ -45,29 +82,7 @@ export function InsidersJoinSection({
         </div>
       </ScrollReveal>
 
-      <ScrollReveal
-        as="div"
-        delay={0.1}
-        className="order-1 flex w-full flex-col gap-6 rounded-[1.875rem] px-0 py-6 desk:order-2 desk:w-[41.5625rem] desk:px-14 desk:py-12"
-      >
-        <div className="flex flex-col gap-3 max-desk:px-2">
-          <p className="font-display text-[2.25rem] font-bold uppercase leading-[0.9] text-onwei-blue desk:text-[3rem]">
-            join onwei insiders
-          </p>
-          <p className="font-grotesk text-[length:max(0.875rem,11px)] leading-[1.3] text-onwei-blue">
-            {inviteOnly
-              ? "Insiders is invite-only. Get in with an Insider's number, or apply and we'll get back to you."
-              : place === "insiders"
-                ? "Takes under a minute. Your personal Insider code comes by email."
-                : "Takes under a minute. You'll get your card right after."}
-          </p>
-        </div>
-        {inviteOnly ? (
-          <InsiderAccessForm />
-        ) : (
-          <WaitlistForm instagramUrl={instagramUrl} place={place} />
-        )}
-      </ScrollReveal>
+      {side ?? <InsidersJoinForm {...form} />}
     </section>
   );
 }

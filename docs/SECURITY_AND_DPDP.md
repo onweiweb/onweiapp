@@ -99,8 +99,11 @@ the visitor's browser. It sends PageView on every page and Lead when someone new
 waitlist or Insiders. The signup routes also send that Lead from our server (Conversions API,
 `packages/core/src/analytics/metaConversions.ts`) with the email and phone SHA-256 hashed, plus IP,
 user agent and the two Meta cookies; the same event id lets Meta drop the duplicate. Nothing a
-visitor types is sent in the clear. There is no consent banner yet: the privacy policy needs a line
-about Meta, and whether to ask consent first is the owner's call (`docs/OPEN_DECISIONS.md`).
+visitor types is sent in the clear. Consent comes first (owner, 2026-11-30): a cookie bar
+(`CookieBanner.tsx`) asks Accept or Decline, the choice lives in the `onwei_cookie_choice` cookie for a
+year, and the pixel loads only after Accept. The forms send the shared event id only after Accept, so
+the server copy is never sent without it either. The privacy page has a "Change your cookie choice"
+link that brings the bar back; declining after accepting calls `fbq('consent','revoke')`.
 
 ## Visitor analytics (PostHog)
 

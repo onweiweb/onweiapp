@@ -10,6 +10,7 @@ import {
 } from "../lib/seo/structuredData";
 import { AnalyticsProvider } from "./_components/AnalyticsProvider";
 import { MetaPixel } from "./_components/MetaPixel";
+import { CookieBanner } from "./_components/CookieBanner";
 import { CartProvider } from "./_components/commerce/CartProvider";
 import { CartDrawer } from "./_components/commerce/CartDrawer";
 import { EntryPopup } from "./_components/commerce/EntryPopup";
@@ -102,6 +103,7 @@ export default function RootLayout({
         </CartProvider>
         <AnalyticsProvider />
         <MetaPixel />
+        <CookieBanner />
         <SpeedInsights />
       </body>
     </html>

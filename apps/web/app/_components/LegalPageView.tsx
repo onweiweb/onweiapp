@@ -7,6 +7,7 @@ import { SiteHeader } from "@/_components/SiteHeader";
 import { SiteFooter } from "@/_components/SiteFooter";
 import { WaitlistHeader } from "@/_components/WaitlistHeader";
 import { WaitlistFooter } from "@/_components/WaitlistFooter";
+import { CookieChoiceLink } from "@/_components/CookieBanner";
 
 // No Figma frame exists for the legal pages, so this is a plain reading
 // layout built from the site's existing type and color tokens (same as the
@@ -71,6 +72,7 @@ export async function LegalPageView({ page }: { page: LegalPageData }) {
               )}
             </section>
           ))}
+          {page.slug === "privacy" ? <CookieChoiceLink /> : null}
         </div>
       </article>
       {isWaitlistMode ? (
