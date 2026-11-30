@@ -320,6 +320,11 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
   autofill, test fixes, Insiders tabs reordered (Overview first). Go-live steps: `docs/OPEN_DECISIONS.md`, "Built
   2026-11-28, waiting to go live".
 
+- Meta pixel (2026-11-30): PageView on every page and Lead on each new waitlist or Insider signup, sent from the
+  browser (`apps/web/app/_components/MetaPixel.tsx`) and from the server (Conversions API,
+  `packages/core/src/analytics/metaConversions.ts`) with one shared event id. Env on the web project:
+  `NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN`, optional `META_TEST_EVENT_CODE`. Shop events come when prod is LIVE.
+
 Rules learned the hard way:
 
 - Any new `SiteSetting` (and `StoreSetting`, categories) column must be migrated on prod before the push:

@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { getFirstTouch } from "../../lib/analytics/attribution";
+import { metaTrack, newMetaEventId } from "../../lib/analytics/metaPixel";
 import { ConsentCheckbox } from "./ConsentCheckbox";
 import { FieldError } from "./FieldError";
 import { PILL_INPUT, MESSAGE_INPUT } from "./formStyles";
@@ -288,6 +289,7 @@ function JoinForm({
     )?.value;
     setWorking(true);
     setError(null);
+    const eventId = newMetaEventId();
     const data = await post("/api/insider/join", {
       path,
       inviterCode,
@@ -302,12 +304,21 @@ function JoinForm({
       consent,
       company,
       attribution: getFirstTouch(),
+      eventId,
     });
     setWorking(false);
     if (!data.ok) {
       setError(ERRORS[data.reason ?? "NETWORK"] ?? ERRORS.NETWORK!);
       return;
     }
+    metaTrack(
+      "Lead",
+      {
+        content_name:
+          path === "INVITE" ? "insider_invite" : "insider_application",
+      },
+      eventId,
+    );
     onDone(Boolean(data.approved));
   }
 

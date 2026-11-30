@@ -9,6 +9,8 @@ import {
   getCurrentConsentVersion,
   parseJsonBody,
   subscribeToWaitlist,
+  sendMetaLead,
+  metaRequestContext,
 } from "@onwei/core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -44,6 +46,8 @@ const bodySchema = z.object({
   consent: z.boolean().optional(),
   // Where they came from (UTM values, referrer). Untrusted, cleaned below.
   attribution: z.unknown().optional(),
+  // Shared with the browser pixel so Meta counts the signup once.
+  eventId: z.string().max(64).optional(),
 });
 
 export async function POST(request: Request) {
@@ -92,6 +96,19 @@ export async function POST(request: Request) {
 
   if (!result.alreadyJoined) {
     const { entryId, fullName, email, phone } = result;
+    if (body.eventId) {
+      const eventId = body.eventId;
+      runInBackground(() =>
+        sendMetaLead({
+          eventId,
+          email,
+          phone,
+          ip,
+          contentName: body.source ?? "coming_soon_page",
+          ...metaRequestContext(request),
+        }),
+      );
+    }
     // The welcome email, plus the "you're on the waitlist" WhatsApp when its
     // template is on in admin. The Insider code email is sent from admin.
     runInBackground(() =>

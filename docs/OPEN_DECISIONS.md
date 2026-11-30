@@ -38,6 +38,7 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 | COD money               | Admin COD money page reads iThink payouts, marks orders paid out, flags wrong amounts                  | 2026-11-28 |
 | Newsletter              | Written and sent from admin in daily batches, opt-in only by default, one-click unsubscribe            | 2026-11-28 |
 | PIN autofill            | Empty city and state filled from iThink's PIN data in every address form                               | 2026-11-28 |
+| Meta pixel              | PageView on every page, Lead on each new signup from browser and server, counted once                  | 2026-11-30 |
 
 ## Owner set-up in admin (no code needed)
 
@@ -78,6 +79,9 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 ## Needs a decision or a plan (don't build without one)
 
+- **Meta pixel follow-ups:** a line about Meta in the privacy policy (edited in admin), a cookie consent banner (the
+  pixel sets cookies, PostHog doesn't; owner's call under DPDP), and shop events (ViewContent, AddToCart,
+  InitiateCheckout, Purchase) once prod is LIVE.
 - **GST invoicing:** not started on purpose. No schema until there is an approved plan.
 - **CRM:** not started on purpose. HubSpot and DevRev startup perks are on the table.
 - **iThink extras:** showing the expected delivery date (`edd_date`), a scheduled COD money import.

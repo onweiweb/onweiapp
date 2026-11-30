@@ -9,6 +9,7 @@ import {
   buildWebSiteJsonLd,
 } from "../lib/seo/structuredData";
 import { AnalyticsProvider } from "./_components/AnalyticsProvider";
+import { MetaPixel } from "./_components/MetaPixel";
 import { CartProvider } from "./_components/commerce/CartProvider";
 import { CartDrawer } from "./_components/commerce/CartDrawer";
 import { EntryPopup } from "./_components/commerce/EntryPopup";
@@ -100,6 +101,7 @@ export default function RootLayout({
           <PreorderPopup />
         </CartProvider>
         <AnalyticsProvider />
+        <MetaPixel />
         <SpeedInsights />
       </body>
     </html>

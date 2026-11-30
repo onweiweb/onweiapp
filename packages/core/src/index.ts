@@ -281,6 +281,12 @@ export {
   _resetAnalyticsRefreshRateLimiterForTests,
 } from "./analytics/refreshRateLimit";
 export {
+  sendMetaLead,
+  metaRequestContext,
+  hashEmail as hashEmailForMeta,
+  hashPhone as hashPhoneForMeta,
+} from "./analytics/metaConversions";
+export {
   AnalyticsUnavailableError,
   readPosthogConfig,
 } from "./analytics/posthogClient";

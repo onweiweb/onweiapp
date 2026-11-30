@@ -13,6 +13,8 @@ import {
   sendInviteRewardEmails,
   validatePhone,
   verifyOtpChallenge,
+  sendMetaLead,
+  metaRequestContext,
 } from "@onwei/core";
 import { renderInsiderApplicationEmail } from "@onwei/emails";
 import { NextResponse } from "next/server";
@@ -43,6 +45,8 @@ const bodySchema = z.object({
   // Honeypot: a real visitor never fills this hidden field.
   company: z.string().optional(),
   attribution: z.unknown().optional(),
+  // Shared with the browser pixel so Meta counts the signup once.
+  eventId: z.string().max(64).optional(),
 });
 
 export async function POST(request: Request) {
@@ -109,6 +113,20 @@ export async function POST(request: Request) {
     source: body.path === "INVITE" ? "insider_invite" : "insider_application",
   };
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.onwei.in";
+  const tellMeta = () => {
+    const eventId = body.eventId;
+    if (!eventId) return;
+    runInBackground(() =>
+      sendMetaLead({
+        eventId,
+        email: input.email,
+        phone: input.phone,
+        ip,
+        contentName: input.source,
+        ...metaRequestContext(request),
+      }),
+    );
+  };
 
   if (body.path === "INVITE") {
     const result = await joinByInvite({
@@ -120,6 +138,7 @@ export async function POST(request: Request) {
         { ok: false, reason: result.reason },
         { status: 400 },
       );
+    tellMeta();
     runInBackground(async () => {
       await sendInsiderWelcome(result.entryId, siteUrl);
       await sendInviteRewardEmails(result.rewards, siteUrl);
@@ -133,6 +152,7 @@ export async function POST(request: Request) {
       { ok: false, reason: result.reason },
       { status: 400 },
     );
+  tellMeta();
   sendWelcomeEmailInBackground(result.email, () =>
     renderInsiderApplicationEmail({ name: result.fullName, siteUrl }),
   );

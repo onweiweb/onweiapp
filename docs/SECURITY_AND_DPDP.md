@@ -91,6 +91,17 @@ stores that data, since cross-border transfer rules are part of what the
 DPDP Rules define. This is one more reason the provider choice in
 `docs/OPEN_DECISIONS.md` isn't a purely technical decision.
 
+## Meta pixel (ads, added 2026-11-30)
+
+For Meta ads the storefront loads Meta's pixel (`apps/web/app/_components/MetaPixel.tsx`) when
+`NEXT_PUBLIC_META_PIXEL_ID` is set. Unlike PostHog it sets cookies (`_fbp`, `_fbc`) and Meta sees
+the visitor's browser. It sends PageView on every page and Lead when someone newly joins the
+waitlist or Insiders. The signup routes also send that Lead from our server (Conversions API,
+`packages/core/src/analytics/metaConversions.ts`) with the email and phone SHA-256 hashed, plus IP,
+user agent and the two Meta cookies; the same event id lets Meta drop the duplicate. Nothing a
+visitor types is sent in the clear. There is no consent banner yet: the privacy policy needs a line
+about Meta, and whether to ask consent first is the owner's call (`docs/OPEN_DECISIONS.md`).
+
 ## Visitor analytics (PostHog)
 
 The storefront sends page and form events to PostHog Cloud (through our own

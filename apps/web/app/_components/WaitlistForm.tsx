@@ -8,6 +8,7 @@ import { FieldError, INVALID_BORDER } from "./FieldError";
 import { PILL_INPUT } from "./formStyles";
 import { WaitlistSuccessModal } from "./WaitlistSuccessModal";
 import { getFirstTouch } from "../../lib/analytics/attribution";
+import { metaTrack, newMetaEventId } from "../../lib/analytics/metaPixel";
 import { useFormTracking } from "../../lib/analytics/useFormTracking";
 
 const MotionButton = motion.create(Button);
@@ -97,6 +98,7 @@ export function WaitlistForm({
     const company = (form.elements.namedItem("company") as HTMLInputElement)
       ?.value;
 
+    const eventId = newMetaEventId();
     try {
       const response = await fetch("/api/waitlist", {
         method: "POST",
@@ -110,6 +112,7 @@ export function WaitlistForm({
           company,
           source: place === "insiders" ? "insiders_page" : "coming_soon_page",
           attribution: getFirstTouch(),
+          eventId,
         }),
       });
       const data = (await response.json()) as {
@@ -137,7 +140,17 @@ export function WaitlistForm({
 
       tracking.submitSuccess();
       setStatus(data.alreadyJoined ? "already" : "success");
-      if (!data.alreadyJoined) setShowSuccessModal(true);
+      if (!data.alreadyJoined) {
+        metaTrack(
+          "Lead",
+          {
+            content_name:
+              place === "insiders" ? "insiders_page" : "coming_soon_page",
+          },
+          eventId,
+        );
+        setShowSuccessModal(true);
+      }
       setFullName("");
       setEmail("");
       setPhone("");
