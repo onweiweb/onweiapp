@@ -7,6 +7,7 @@ import {
   AdminBadge,
   AdminButton,
   AdminCard,
+  FormBar,
   AdminInput,
   Field,
   useConfirm,
@@ -193,6 +194,30 @@ export function NewsletterEditor({
       ) : null}
 
       <AdminCard className="flex flex-col gap-4">
+        <FormBar
+          title="The email"
+          description={
+            dirty && issue
+              ? "Save your changes before sending a test or sending it out."
+              : "Subject, text and who it goes to."
+          }
+          dirty={dirty}
+          saving={busy}
+          canSave={editable}
+          onSave={save}
+          actions={
+            editable && issue ? (
+              <AdminButton
+                type="button"
+                variant="secondary"
+                disabled={busy || dirty}
+                onClick={test}
+              >
+                Send me a test
+              </AdminButton>
+            ) : null
+          }
+        />
         <Field label="Subject" hint="What people see in their inbox.">
           <AdminInput
             value={values.subject}
@@ -241,37 +266,16 @@ export function NewsletterEditor({
             emails.
           </span>
         </label>
-        {editable ? (
-          <div className="flex flex-wrap gap-2">
-            <AdminButton type="button" disabled={busy || !dirty} onClick={save}>
-              {busy ? "Saving..." : "Save"}
-            </AdminButton>
-            {issue ? (
-              <>
-                <AdminButton
-                  type="button"
-                  variant="secondary"
-                  disabled={busy || dirty}
-                  onClick={test}
-                >
-                  Send me a test
-                </AdminButton>
-                <AdminButton
-                  type="button"
-                  variant="danger"
-                  disabled={busy}
-                  onClick={remove}
-                >
-                  Delete draft
-                </AdminButton>
-              </>
-            ) : null}
-          </div>
-        ) : null}
-        {dirty && issue ? (
-          <p className="text-xs text-onwei-blue/70">
-            Save your changes before sending a test or sending it out.
-          </p>
+        {editable && issue ? (
+          <AdminButton
+            type="button"
+            variant="danger"
+            className="w-fit"
+            disabled={busy}
+            onClick={remove}
+          >
+            Delete draft
+          </AdminButton>
         ) : null}
       </AdminCard>
 

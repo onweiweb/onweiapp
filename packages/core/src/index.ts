@@ -235,7 +235,11 @@ export type {
   UpdateSiteSettingInput,
 } from "./settings/siteSetting";
 export { isValidEmail } from "./validation/email";
-export { youtubeEmbedUrl, youtubeVideoId } from "./validation/youtube";
+export {
+  youtubeEmbedFromLink,
+  youtubeEmbedUrl,
+  youtubeVideoId,
+} from "./validation/youtube";
 export { validatePhone } from "./validation/phone";
 export type { PhoneValidationResult } from "./validation/phone";
 export {

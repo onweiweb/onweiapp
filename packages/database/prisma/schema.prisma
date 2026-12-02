@@ -981,6 +981,9 @@ model SiteSetting {
   // 16:9, mobile a 9:16 Short. Null shows the poster with no play button.
   homeVideoDesktopUrl     String?
   homeVideoMobileUrl      String?
+  // Collection "Shop all" page video, same rules as the homepage one.
+  collectionVideoDesktopUrl String?
+  collectionVideoMobileUrl  String?
   updatedAt               DateTime @updatedAt
   updatedByStaffId        String?
 }

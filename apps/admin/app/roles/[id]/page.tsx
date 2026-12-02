@@ -31,9 +31,6 @@ export default async function RoleDetailPage({
       />
 
       <AdminCard>
-        <h2 className="mb-3 font-display text-sm font-semibold uppercase text-onwei-blue/70">
-          Permissions
-        </h2>
         <RolePermissionChecklist
           roleId={role.id}
           allPermissionKeys={allPermissions.map((p) => p.key)}

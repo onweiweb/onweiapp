@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AdminButton,
   AdminCard,
+  FormBar,
   AdminInput,
   AdminSelect,
   Field,
@@ -182,6 +183,15 @@ export function PreorderCampaignForm({
   const disabled = !canManage;
   return (
     <form onSubmit={save} className="flex flex-col gap-5">
+      <FormBar
+        standalone
+        title={campaignId ? "Pre-order" : "New pre-order"}
+        description="The reserve, the dates and which products are in it."
+        dirty={dirty}
+        saving={saving}
+        canSave={canManage}
+        saveLabel={campaignId ? "Save changes" : "Create pre-order"}
+      />
       <AdminCard className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -551,18 +561,6 @@ export function PreorderCampaignForm({
           ))}
         </div>
       </AdminCard>
-
-      {canManage ? (
-        <div className="flex gap-3">
-          <AdminButton type="submit" disabled={saving || !dirty}>
-            {saving
-              ? "Saving..."
-              : campaignId
-                ? "Save changes"
-                : "Create pre-order"}
-          </AdminButton>
-        </div>
-      ) : null}
     </form>
   );
 }

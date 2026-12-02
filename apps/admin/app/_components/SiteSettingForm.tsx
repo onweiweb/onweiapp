@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AdminButton, AdminInput, AdminSelect, AdminTextarea } from "./ui";
+import {
+  AdminInput,
+  AdminSelect,
+  AdminTextarea,
+  FormBar,
+  useToast,
+} from "./ui";
 
 type SiteMode = "WAITLIST" | "PREORDERS" | "LIVE";
 
@@ -88,8 +94,7 @@ export function SiteSettingForm({
   const [contactAddress, setContactAddress] = useState(initialContactAddress);
   const [contactPhone, setContactPhone] = useState(initialContactPhone);
   const [contactEmail, setContactEmail] = useState(initialContactEmail);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const toast = useToast();
   const [submitting, setSubmitting] = useState(false);
 
   // Save stays off until something differs from what was last saved.
@@ -116,8 +121,6 @@ export function SiteSettingForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(null);
-    setSaved(false);
     setSubmitting(true);
 
     try {
@@ -143,17 +146,17 @@ export function SiteSettingForm({
       const data = (await response.json()) as { ok: boolean; error?: string };
 
       if (!data.ok) {
-        setError(data.error ?? "Something went wrong. Please try again.");
+        toast(data.error ?? "Something went wrong. Please try again.", "error");
         setSubmitting(false);
         return;
       }
 
       setBaseline(current);
-      setSaved(true);
+      toast("Saved.", "success");
       setSubmitting(false);
       router.refresh();
     } catch {
-      setError("Something went wrong. Please try again.");
+      toast("Something went wrong. Please try again.", "error");
       setSubmitting(false);
     }
   }
@@ -163,6 +166,15 @@ export function SiteSettingForm({
       onSubmit={handleSubmit}
       className="grid max-w-5xl gap-x-12 gap-y-8 lg:grid-cols-2"
     >
+      <FormBar
+        className="lg:col-span-2"
+        standalone
+        title="Site"
+        description="Site mode, launch date, social links and contact details."
+        dirty={dirty}
+        saving={submitting}
+        saveLabel="Save changes"
+      />
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="siteMode" className="text-sm font-medium">
@@ -344,19 +356,6 @@ export function SiteSettingForm({
             placeholder="support@onwei.in"
           />
         </label>
-      </div>
-
-      <div className="flex flex-col gap-3 lg:col-span-2">
-        {error ? <p className="text-sm text-onwei-black">{error}</p> : null}
-        {saved ? <p className="text-sm text-green-700">Saved.</p> : null}
-
-        <AdminButton
-          type="submit"
-          disabled={submitting || !dirty}
-          className="w-fit"
-        >
-          {submitting ? "Saving..." : "Save changes"}
-        </AdminButton>
       </div>
     </form>
   );

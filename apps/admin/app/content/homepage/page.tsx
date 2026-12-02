@@ -1,4 +1,7 @@
 import { prisma } from "@onwei/database";
+import { getSiteSetting } from "@onwei/core";
+import { hasPermission } from "@onwei/auth";
+import { HomepageContentForm } from "../../_components/HomepageContentForm";
 import { requirePageSession } from "../../_lib/requirePageSession";
 import { ValuePropsEditor } from "../../_components/ValuePropsEditor";
 import { InstagramPhotosEditor } from "../../_components/InstagramPhotosEditor";
@@ -9,6 +12,7 @@ const TABS = [
   { id: "value-props", label: "Value props" },
   { id: "instagram", label: "Instagram photos" },
   { id: "marquee", label: "Marquee tickers" },
+  { id: "reviews-videos", label: "Reviews number and videos" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -17,6 +21,8 @@ const DESCRIPTIONS: Record<TabId, string> = {
   "value-props":
     "The three cards shown on the homepage and every product page.",
   instagram: "The photo strip shown on the homepage and every product page.",
+  "reviews-videos":
+    "The number in the reviews heading, and the YouTube videos on the homepage and the Shop all page.",
   marquee:
     'The scrolling text bars. The homepage has two, and each product page has its own. Short taglines only (e.g. "Built for Indian courts"), not customer reviews. Those live under Reviews and Review placements instead.',
 };
@@ -27,7 +33,7 @@ export default async function HomepageSectionsPage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
-  await requirePageSession("content:manage");
+  const staff = await requirePageSession("content:manage");
   const { tab } = await searchParams;
   const active: TabId = TABS.some((t) => t.id === tab)
     ? (tab as TabId)
@@ -43,12 +49,31 @@ export default async function HomepageSectionsPage({
       <p className="max-w-3xl text-sm text-onwei-blue/70">
         {DESCRIPTIONS[active]}
       </p>
-      <TabBody tab={active} />
+      <TabBody
+        tab={active}
+        canManage={hasPermission(staff.permissions, "content:manage")}
+      />
     </main>
   );
 }
 
-async function TabBody({ tab }: { tab: TabId }) {
+async function TabBody({ tab, canManage }: { tab: TabId; canManage: boolean }) {
+  if (tab === "reviews-videos") {
+    const setting = await getSiteSetting();
+    return (
+      <HomepageContentForm
+        canManage={canManage}
+        initial={{
+          moversCount: setting.moversCount ? String(setting.moversCount) : "",
+          homeVideoDesktopUrl: setting.homeVideoDesktopUrl ?? "",
+          homeVideoMobileUrl: setting.homeVideoMobileUrl ?? "",
+          collectionVideoDesktopUrl: setting.collectionVideoDesktopUrl ?? "",
+          collectionVideoMobileUrl: setting.collectionVideoMobileUrl ?? "",
+        }}
+      />
+    );
+  }
+
   if (tab === "value-props") {
     const items = await prisma.valueProp.findMany({
       where: { isActive: true },

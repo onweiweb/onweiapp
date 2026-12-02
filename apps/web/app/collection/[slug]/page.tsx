@@ -40,7 +40,8 @@ import { ReviewList } from "@/_components/ReviewList";
 import { WriteReviewButton } from "@/_components/WriteReviewButton";
 import { MoversHeading } from "@/_components/MoversHeading";
 import { HandDrawnOval } from "@/_components/HandDrawnOval";
-import { getSiteSetting } from "@onwei/core";
+import { getSiteSetting, youtubeEmbedFromLink } from "@onwei/core";
+import { YouTubeVideo } from "@/_components/YouTubeVideo";
 
 // Figma (file kGG2vJdbqU6b1d1xmIhRwG, frame 760:3829 "Collection") mocks up
 // one page that stacks a heading+grid block per category under a shared
@@ -293,6 +294,12 @@ export default async function CollectionPage({
         }),
     getSiteSetting(),
   ]);
+  const collectionDesktopVideo = youtubeEmbedFromLink(
+    settings.collectionVideoDesktopUrl,
+  );
+  const collectionMobileVideo = youtubeEmbedFromLink(
+    settings.collectionVideoMobileUrl,
+  );
   const breadcrumbName =
     slug === "all" ? "Shop All" : (categorySections[0]?.category.name ?? slug);
 
@@ -443,23 +450,26 @@ export default async function CollectionPage({
         {isAll ? (
           <>
             <section className="flex flex-col items-center bg-onwei-white px-6 pb-24 desk:px-14 desk:pb-[1.875rem] desk:pt-20">
-              <div className="relative aspect-[1328/645] w-full max-w-[83rem] overflow-hidden rounded-[1.875rem]">
-                <Image
-                  src="/images/collection/video-poster.png"
-                  alt="Athlete in motion on court"
-                  fill
-                  sizes="(min-width: 1328px) 1328px, 100vw"
-                  className="object-cover"
-                />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Image
-                    src="/images/showcase/play-pause.svg"
-                    alt="Play video"
-                    width={98}
-                    height={114}
-                  />
-                </div>
-              </div>
+              {/* Owner, 2026-12-02: a real YouTube video set in admin
+                  (Website content, Homepage, Reviews number and videos),
+                  wide on computers and a tall Short on phones, like the
+                  homepage. Was a still image with a play icon. */}
+              <YouTubeVideo
+                embedUrl={collectionDesktopVideo ?? collectionMobileVideo}
+                poster="/images/collection/video-poster.png"
+                posterAlt="Athlete in motion on court, video preview"
+                title="Onwei in motion"
+                sizes="(min-width: 1328px) 1328px, 92vw"
+                className="aspect-video max-w-[83rem] rounded-[1.875rem] max-desk:hidden"
+              />
+              <YouTubeVideo
+                embedUrl={collectionMobileVideo ?? collectionDesktopVideo}
+                poster="/images/collection/video-poster.png"
+                posterAlt="Athlete in motion on court, video preview"
+                title="Onwei in motion"
+                sizes="90vw"
+                className="mx-auto aspect-[9/16] max-w-[22rem] rounded-[1.25rem] desk:hidden"
+              />
             </section>
 
             <FindYourWeiSection />

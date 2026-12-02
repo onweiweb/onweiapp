@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
-  AdminButton,
+  FormBar,
   AdminCard,
   AdminInput,
   AdminSelect,
@@ -67,6 +67,18 @@ export function ProductCommerceForm({
         router.refresh();
       }}
     >
+      <FormBar
+        standalone
+        title="Shop details"
+        description="Gift only, returns and tax for this product."
+        dirty={dirty}
+        saving={saving}
+      />
+      {error ? (
+        <p role="alert" className="text-sm text-onwei-black">
+          {error}
+        </p>
+      ) : null}
       <AdminCard className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-onwei-blue">Gift only</h2>
         <label className="flex items-center gap-2 text-sm">
@@ -143,16 +155,6 @@ export function ProductCommerceForm({
           </Field>
         </div>
       </AdminCard>
-      {error ? (
-        <p role="alert" className="text-sm text-onwei-black">
-          {error}
-        </p>
-      ) : null}
-      <div>
-        <AdminButton type="submit" disabled={saving || !dirty}>
-          {saving ? "Saving..." : "Save"}
-        </AdminButton>
-      </div>
     </form>
   );
 }

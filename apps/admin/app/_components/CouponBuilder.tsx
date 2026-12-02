@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   AdminButton,
   AdminCard,
+  FormBar,
   AdminInput,
   AdminTextarea,
   Field,
@@ -416,6 +417,15 @@ export function CouponBuilder({
 
   return (
     <form onSubmit={save} className="grid gap-6 xl:grid-cols-[1fr_20rem]">
+      <FormBar
+        className="xl:col-span-2"
+        standalone
+        title={couponId ? "Coupon" : "New coupon"}
+        description="The code, what it gives, who can use it and when."
+        dirty={!couponId || dirty}
+        saving={saving}
+        saveLabel={couponId ? "Save changes" : "Create coupon"}
+      />
       <div className="flex flex-col gap-6">
         {locked ? (
           <AdminCard className="border-2 border-onwei-blue">
@@ -952,38 +962,26 @@ export function CouponBuilder({
           </Field>
         </Section>
 
-        <div className="flex flex-wrap gap-3">
-          <AdminButton
-            type="submit"
-            disabled={saving || (!!couponId && !dirty)}
-          >
-            {saving ? "Saving..." : couponId ? "Save changes" : "Create coupon"}
-          </AdminButton>
-          {couponId ? (
-            <>
-              <AdminButton
-                type="button"
-                variant="secondary"
-                onClick={toggleActive}
-              >
-                {draft.isActive ? "Pause" : "Resume"}
-              </AdminButton>
-              <AdminButton
-                type="button"
-                variant="secondary"
-                onClick={duplicate}
-              >
-                Duplicate
-              </AdminButton>
-              <AdminButton type="button" variant="danger" onClick={remove}>
-                Delete
-              </AdminButton>
-            </>
-          ) : null}
-        </div>
+        {couponId ? (
+          <div className="flex flex-wrap gap-3">
+            <AdminButton
+              type="button"
+              variant="secondary"
+              onClick={toggleActive}
+            >
+              {draft.isActive ? "Pause" : "Resume"}
+            </AdminButton>
+            <AdminButton type="button" variant="secondary" onClick={duplicate}>
+              Duplicate
+            </AdminButton>
+            <AdminButton type="button" variant="danger" onClick={remove}>
+              Delete
+            </AdminButton>
+          </div>
+        ) : null}
       </div>
 
-      <div className="xl:sticky xl:top-6 xl:self-start">
+      <div className="xl:sticky xl:top-28 xl:self-start">
         <AdminCard className="flex flex-col gap-3 border-onwei-purple! bg-onwei-purple!">
           <h2 className="text-lg font-semibold text-onwei-blue">Preview</h2>
           <div className="grid grid-cols-2 gap-3">

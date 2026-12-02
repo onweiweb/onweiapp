@@ -147,6 +147,9 @@ read before assuming something that looks broken is a missing asset.
   cached lookup per request, do not add new per-page staff or permission queries.
 - Pages with sections use URL tabs (`AdminTabLinks`, `?tab=`) and load only the open tab's data. A page has no `loading.tsx` of
   its own unless it needs a special one, the root `app/loading.tsx` covers it.
+- Edit forms put Save top right in `FormBar` (kit), pinned while the form scrolls: first child of the form's `AdminCard`, or
+  `standalone` above a form made of several cards. It must sit directly in the tall container (pass grid spans via `className`,
+  never wrap it in a div) or it can't stay pinned. Pop-up dialogs and one-row actions keep their buttons where they are.
 - Edit forms keep Save disabled until a field changes: keep a `baseline` in `useState` (not `useRef`, lint forbids reading refs in
   render), compare a JSON snapshot, update the baseline after a successful save.
 - Saving site settings pings the storefront to revalidate (`triggerCatalogRevalidate("site-setting")`). Anything else the web app
@@ -327,6 +330,9 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
   Nothing goes to Meta until the visitor taps Accept on the cookie bar (`CookieBanner.tsx`, `lib/analytics/consent.ts`).
   Prod privacy page has the Cookies and Meta sharing text (2026-12-01, matches `defaultLegalContent.ts`). Legal text
   lives in the DB per environment: changing the defaults does not change prod, edit it in admin.
+- Homepage reviews number and the homepage and Shop all videos are edited under Website content, Homepage sections,
+  "Reviews number and videos" tab (`/api/content/homepage-settings`, `content:manage`), not Settings (owner, 2026-12-02).
+  Shop all plays a wide YouTube video on computers and a Short on phones, like the homepage (`YouTubeVideo`).
 - Waitlist page order (owner, 2026-11-30, differs from Figma on purpose): the signup form sits beside the "Join the
   movement" box, the animated cards (`WaitlistCards`) sit beside the photo.
 

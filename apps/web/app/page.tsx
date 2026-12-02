@@ -31,14 +31,9 @@ import { TrackedLink } from "@/_components/TrackedLink";
 import { StarRow } from "@/_components/StarRow";
 import { CtaLink } from "@/_components/CtaLink";
 import { formatArticleDate } from "../lib/formatDate";
-import { getSiteSetting, youtubeEmbedUrl, youtubeVideoId } from "@onwei/core";
+import { getSiteSetting, youtubeEmbedFromLink } from "@onwei/core";
 import { WriteReviewButton } from "@/_components/WriteReviewButton";
 import { MoversHeading } from "@/_components/MoversHeading";
-
-function videoEmbed(link: string | null): string | null {
-  const id = youtubeVideoId(link);
-  return id ? youtubeEmbedUrl(id) : null;
-}
 
 function HeroSection({ marqueeItems }: { marqueeItems: string[] }) {
   return (
@@ -695,8 +690,8 @@ export default async function HomePage() {
       />
       <ShowcaseSection
         valueProps={valueProps}
-        desktopVideoUrl={videoEmbed(settings.homeVideoDesktopUrl)}
-        mobileVideoUrl={videoEmbed(settings.homeVideoMobileUrl)}
+        desktopVideoUrl={youtubeEmbedFromLink(settings.homeVideoDesktopUrl)}
+        mobileVideoUrl={youtubeEmbedFromLink(settings.homeVideoMobileUrl)}
       />
       <JoinMovementSection />
       <JournalSection articles={articles} />

@@ -34,6 +34,9 @@ export interface SiteSettingSummary {
   // Homepage video, YouTube links (desktop 16:9, mobile 9:16 Short).
   homeVideoDesktopUrl: string | null;
   homeVideoMobileUrl: string | null;
+  // Collection "Shop all" video, same rules as the homepage one.
+  collectionVideoDesktopUrl: string | null;
+  collectionVideoMobileUrl: string | null;
 }
 
 let cached: { value: SiteSettingSummary; expiresAt: number } | null = null;
@@ -55,6 +58,8 @@ function toSummary(row: {
   moversCount: number | null;
   homeVideoDesktopUrl: string | null;
   homeVideoMobileUrl: string | null;
+  collectionVideoDesktopUrl: string | null;
+  collectionVideoMobileUrl: string | null;
 }): SiteSettingSummary {
   return {
     siteMode: row.siteMode,
@@ -73,6 +78,8 @@ function toSummary(row: {
     moversCount: row.moversCount,
     homeVideoDesktopUrl: row.homeVideoDesktopUrl,
     homeVideoMobileUrl: row.homeVideoMobileUrl,
+    collectionVideoDesktopUrl: row.collectionVideoDesktopUrl,
+    collectionVideoMobileUrl: row.collectionVideoMobileUrl,
   };
 }
 
@@ -117,6 +124,8 @@ export interface UpdateSiteSettingInput {
   moversCount?: number | null;
   homeVideoDesktopUrl?: string | null;
   homeVideoMobileUrl?: string | null;
+  collectionVideoDesktopUrl?: string | null;
+  collectionVideoMobileUrl?: string | null;
 }
 
 export async function updateSiteSetting(
@@ -153,6 +162,8 @@ export async function updateSiteSetting(
         moversCount: input.moversCount,
         homeVideoDesktopUrl: input.homeVideoDesktopUrl,
         homeVideoMobileUrl: input.homeVideoMobileUrl,
+        collectionVideoDesktopUrl: input.collectionVideoDesktopUrl,
+        collectionVideoMobileUrl: input.collectionVideoMobileUrl,
         updatedByStaffId: actor.staffUserId,
       },
     });

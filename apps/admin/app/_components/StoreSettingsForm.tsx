@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
-  AdminButton,
   AdminCard,
+  FormBar,
   AdminInput,
   AdminTextarea,
   Field,
@@ -100,6 +100,24 @@ export function StoreSettingsForm({
   const disabled = !canManage;
   return (
     <form onSubmit={save} className="flex flex-col gap-6">
+      <FormBar
+        standalone
+        title="Shop rules"
+        description={
+          canManage
+            ? "Delivery, cash on delivery and returns."
+            : "Ask someone who can manage settings to change these."
+        }
+        dirty={dirty}
+        saving={saving}
+        canSave={canManage}
+        saveLabel="Save shop rules"
+      />
+      {error ? (
+        <p role="alert" className="text-sm text-onwei-black">
+          {error}
+        </p>
+      ) : null}
       <AdminCard className="flex flex-col gap-4">
         <div>
           <h2 className="text-lg font-semibold text-onwei-blue">Delivery</h2>
@@ -348,23 +366,6 @@ export function StoreSettingsForm({
           />
         </Field>
       </AdminCard>
-
-      {error ? (
-        <p role="alert" className="text-sm text-onwei-black">
-          {error}
-        </p>
-      ) : null}
-      {canManage ? (
-        <div>
-          <AdminButton type="submit" disabled={saving || !dirty}>
-            {saving ? "Saving..." : "Save shop rules"}
-          </AdminButton>
-        </div>
-      ) : (
-        <p className="text-sm text-onwei-blue/70">
-          Ask someone who can manage settings to change these.
-        </p>
-      )}
     </form>
   );
 }

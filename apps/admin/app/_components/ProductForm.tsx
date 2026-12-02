@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AdminButton,
+  FormBar,
   AdminCard,
   AdminInput,
   AdminSelect,
@@ -190,6 +191,27 @@ export function ProductForm({
       onSubmit={handleSubmit}
       className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]"
     >
+      <FormBar
+        className="xl:col-span-2"
+        standalone
+        title={mode === "create" ? "New product" : "Product details"}
+        description={
+          mode === "create"
+            ? "Next you can add photos and variants."
+            : "Name, description, price, publishing and search details."
+        }
+        dirty={canSave}
+        saving={submitting}
+        saveLabel={mode === "create" ? "Create product" : "Save changes"}
+        actions={
+          <LinkButton href="/products" variant="secondary">
+            Cancel
+          </LinkButton>
+        }
+      />
+      {error ? (
+        <p className="text-sm text-onwei-black xl:col-span-2">{error}</p>
+      ) : null}
       <div className="flex min-w-0 flex-col gap-5">
         <AdminCard className="flex flex-col gap-4 !rounded-[20px]">
           <p className={sectionTitle}>Basics</p>
@@ -360,7 +382,7 @@ export function ProductForm({
         </AdminCard>
       </div>
 
-      <div className="flex flex-col gap-5 xl:sticky xl:top-5">
+      <div className="flex flex-col gap-5">
         <AdminCard className="flex flex-col gap-4 !rounded-[20px]">
           <p className={sectionTitle}>Publishing</p>
           <Field label="Status">
@@ -393,24 +415,6 @@ export function ProductForm({
               ))}
             </AdminSelect>
           </Field>
-          {error ? <p className="text-sm text-onwei-black">{error}</p> : null}
-          <div className="flex flex-col gap-2 border-t border-onwei-blue/10 pt-4">
-            <AdminButton type="submit" disabled={!canSave}>
-              {submitting
-                ? "Saving..."
-                : mode === "create"
-                  ? "Create product"
-                  : "Save changes"}
-            </AdminButton>
-            <LinkButton href="/products" variant="secondary">
-              Cancel
-            </LinkButton>
-            {mode === "create" ? (
-              <p className="text-xs text-onwei-blue/70">
-                Next you can add photos and variants.
-              </p>
-            ) : null}
-          </div>
         </AdminCard>
       </div>
     </form>

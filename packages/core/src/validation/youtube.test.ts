@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { youtubeEmbedUrl, youtubeVideoId } from "./youtube";
+import {
+  youtubeEmbedFromLink,
+  youtubeEmbedUrl,
+  youtubeVideoId,
+} from "./youtube";
 
 describe("youtubeVideoId", () => {
   it("reads every common link shape", () => {
@@ -31,5 +35,17 @@ describe("youtubeVideoId", () => {
     expect(youtubeEmbedUrl("dQw4w9WgXcQ")).toMatch(
       /^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/,
     );
+  });
+
+  it("reads the owner's share links (youtu.be and Shorts with ?si=)", () => {
+    expect(
+      youtubeEmbedFromLink("https://youtu.be/mitMuZLbxq4?si=_Nolx_JaaJsIE5CN"),
+    ).toContain("/embed/mitMuZLbxq4?");
+    expect(
+      youtubeEmbedFromLink(
+        "https://youtube.com/shorts/m_vBNC1wYHA?si=j7o1Amt51JfBMvNB",
+      ),
+    ).toContain("/embed/m_vBNC1wYHA?");
+    expect(youtubeEmbedFromLink(null)).toBeNull();
   });
 });

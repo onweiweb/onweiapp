@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AdminButton } from "./ui";
+import { FormBar } from "./ui";
 
 export function RolePermissionChecklist({
   roleId,
@@ -66,6 +66,15 @@ export function RolePermissionChecklist({
 
   return (
     <div className="flex flex-col gap-4">
+      <FormBar
+        title="Permissions"
+        description="What staff with this role can see and do."
+        dirty={dirty}
+        saving={submitting}
+        onSave={handleSave}
+        saveLabel="Save permissions"
+      />
+      {error ? <p className="text-xs text-onwei-black">{error}</p> : null}
       {[...groups.entries()].map(([domain, keys]) => (
         <div key={domain}>
           <p className="mb-1 text-xs font-semibold uppercase text-onwei-blue/60">
@@ -85,15 +94,6 @@ export function RolePermissionChecklist({
           </div>
         </div>
       ))}
-      {error ? <p className="text-xs text-onwei-black">{error}</p> : null}
-      <AdminButton
-        type="button"
-        disabled={submitting || !dirty}
-        onClick={handleSave}
-        className="self-start"
-      >
-        {submitting ? "Saving…" : "Save permissions"}
-      </AdminButton>
     </div>
   );
 }

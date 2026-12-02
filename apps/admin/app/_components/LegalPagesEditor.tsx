@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   AdminButton,
   AdminCard,
+  FormBar,
   AdminInput,
   AdminTextarea,
   useConfirm,
@@ -208,11 +209,20 @@ function PageEditor({ page }: { page: LegalPageRow }) {
   return (
     <div className="flex flex-col gap-4">
       <AdminCard className="flex flex-col gap-3">
-        <p className="text-sm text-onwei-blue/70">
-          Shown on the site at{" "}
-          <span className="font-mono">{PUBLIC_PATH[page.slug]}</span>. Changes
-          go live within a minute.
-        </p>
+        <FormBar
+          title="Title and opening"
+          description={
+            <>
+              Shown on the site at{" "}
+              <span className="font-mono">{PUBLIC_PATH[page.slug]}</span>.
+              Changes go live within a minute.
+            </>
+          }
+          dirty={Boolean(title.trim()) && headChanged}
+          saving={busy}
+          onSave={saveHead}
+          saveLabel="Save title and opening"
+        />
         <AdminInput
           aria-label="Page title"
           value={title}
@@ -225,14 +235,6 @@ function PageEditor({ page }: { page: LegalPageRow }) {
           value={intro}
           onChange={(e) => setIntro(e.target.value)}
         />
-        <AdminButton
-          type="button"
-          className="w-fit"
-          disabled={busy || !title.trim() || !headChanged}
-          onClick={saveHead}
-        >
-          Save title and opening
-        </AdminButton>
       </AdminCard>
 
       <p className="text-sm text-onwei-blue/70">

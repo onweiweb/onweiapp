@@ -7,6 +7,7 @@ import { IMAGE_PRESETS, UPLOAD_HELP, uploadImage } from "../_lib/imageUpload";
 import {
   AdminButton,
   AdminCard,
+  FormBar,
   AdminInput,
   AdminTable,
   AdminTableCell,
@@ -256,14 +257,32 @@ export function ArticlesEditor({ items }: { items: ArticleRow[] }) {
 
       {open ? (
         <AdminCard className="flex flex-col gap-6">
-          <div className="flex items-center justify-between gap-3">
-            <p className="font-display text-xl uppercase text-onwei-blue">
-              {editingId ? "Edit post" : "New post"}
-            </p>
-            <AdminButton type="button" variant="secondary" onClick={cancelEdit}>
-              Close
-            </AdminButton>
-          </div>
+          <FormBar
+            title={editingId ? "Edit post" : "New post"}
+            description={
+              editingId
+                ? "Publish or unpublish from the list below."
+                : "Drafts stay hidden. Publish from the list below when it is ready."
+            }
+            dirty={
+              dirty &&
+              !uploading &&
+              Boolean(form.title.trim() && form.slug.trim())
+            }
+            saving={submitting}
+            onSave={save}
+            saveLabel={editingId ? "Save changes" : "Save as draft"}
+            actions={
+              <AdminButton
+                type="button"
+                variant="secondary"
+                onClick={cancelEdit}
+              >
+                Close
+              </AdminButton>
+            }
+          />
+          {error ? <p className="text-sm text-onwei-black">{error}</p> : null}
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="flex flex-col gap-4">
@@ -459,30 +478,6 @@ export function ArticlesEditor({ items }: { items: ArticleRow[] }) {
                 <span className="text-xs text-onwei-blue/70">
                   Shown on the Blogs page and at the top of the post.
                 </span>
-              </div>
-
-              <div className="flex flex-col gap-2 border-t border-onwei-blue/10 pt-4">
-                <AdminButton
-                  type="button"
-                  disabled={
-                    submitting ||
-                    uploading ||
-                    !dirty ||
-                    !form.title.trim() ||
-                    !form.slug.trim()
-                  }
-                  onClick={save}
-                >
-                  {editingId ? "Save changes" : "Save as draft"}
-                </AdminButton>
-                <p className="text-xs text-onwei-blue/70">
-                  {editingId
-                    ? "Publish or unpublish from the list below."
-                    : "Drafts stay hidden. Publish from the list below when it is ready."}
-                </p>
-                {error ? (
-                  <p className="text-xs text-onwei-black">{error}</p>
-                ) : null}
               </div>
             </div>
           </div>

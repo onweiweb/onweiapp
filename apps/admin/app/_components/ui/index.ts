@@ -16,6 +16,7 @@ export { AdminSlider } from "./AdminSlider";
 export { AdminStepper } from "./AdminStepper";
 export type { AdminStepItem } from "./AdminStepper";
 export { AdminTabs } from "./AdminTabs";
+export { FormBar } from "./FormBar";
 export type { AdminTabItem } from "./AdminTabs";
 export {
   AdminTable,

@@ -40,3 +40,11 @@ export function youtubeVideoId(link: string | null | undefined): string | null {
 export function youtubeEmbedUrl(id: string): string {
   return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&modestbranding=1`;
 }
+
+/** Embed address for a pasted YouTube link, or null if it isn't one. */
+export function youtubeEmbedFromLink(
+  link: string | null | undefined,
+): string | null {
+  const id = youtubeVideoId(link);
+  return id ? youtubeEmbedUrl(id) : null;
+}

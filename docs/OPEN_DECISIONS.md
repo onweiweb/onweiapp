@@ -52,10 +52,16 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   window); marquee text (still says ₹1500); give a role the refund permission.
 - **Delivery:** empty shipper box weights per category; confirm the Yoga box (37 x 17 x 14 in is about 29 kg by volume).
 - **Content:** remove the placeholder photo rows on prod products (then delete the old `placeholder-*.png` files from
-  the repo); feedback content (video links, movers number).
+  the repo); movers number, and the video links (Website content, Homepage sections, "Reviews number and videos": homepage
+  and Shop all, wide and Short). The video posters are still the old stock photos.
 - **WhatsApp:** in admin WhatsApp, check every message that is On points at an approved template. Rejected for
   "Incorrect Category" (as of 2026-11-26): `onwei_insider_code`, `onwei_insidersv2`, `insider_nudge_2`,
   `insider_nudge_4`, `insider_message_5`, `insider_message_113`.
+
+## Built 2026-12-02, waiting to go live
+
+- **Prod migration, before the push:** `20261202120000_collection_video_links` (two Shop all video columns on
+  `SiteSetting`, additive). `getSiteSetting` reads the whole row, so the storefront breaks if this is pushed first.
 
 ## Built 2026-11-28, waiting to go live
 

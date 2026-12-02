@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  AdminButton,
+  FormBar,
   AdminCard,
   AdminInput,
   AdminTextarea,
@@ -111,6 +111,23 @@ export function CategoryForm({
       onSubmit={handleSubmit}
       className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]"
     >
+      <FormBar
+        className="lg:col-span-2"
+        standalone
+        title={mode === "create" ? "New category" : "Category details"}
+        description="Name, page address, search details and where it shows."
+        dirty={dirty}
+        saving={submitting}
+        saveLabel={mode === "create" ? "Create category" : "Save changes"}
+        actions={
+          <LinkButton href="/categories" variant="secondary">
+            Cancel
+          </LinkButton>
+        }
+      />
+      {error ? (
+        <p className="text-sm text-onwei-black lg:col-span-2">{error}</p>
+      ) : null}
       <AdminCard className="flex flex-col gap-4 !rounded-[20px]">
         <p className="font-display text-sm font-semibold uppercase">Details</p>
         <Field label="Name">
@@ -177,19 +194,6 @@ export function CategoryForm({
             className="w-28"
           />
         </Field>
-        {error ? <p className="text-sm text-onwei-black">{error}</p> : null}
-        <div className="flex gap-2 border-t border-onwei-blue/10 pt-4">
-          <AdminButton type="submit" disabled={submitting || !dirty}>
-            {submitting
-              ? "Saving..."
-              : mode === "create"
-                ? "Create category"
-                : "Save changes"}
-          </AdminButton>
-          <LinkButton href="/categories" variant="secondary">
-            Cancel
-          </LinkButton>
-        </div>
       </AdminCard>
     </form>
   );
