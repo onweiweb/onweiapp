@@ -325,6 +325,8 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
   `packages/core/src/analytics/metaConversions.ts`) with one shared event id. Env on the web project:
   `NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN`, optional `META_TEST_EVENT_CODE`. Shop events come when prod is LIVE.
   Nothing goes to Meta until the visitor taps Accept on the cookie bar (`CookieBanner.tsx`, `lib/analytics/consent.ts`).
+  Prod privacy page has the Cookies and Meta sharing text (2026-12-01, matches `defaultLegalContent.ts`). Legal text
+  lives in the DB per environment: changing the defaults does not change prod, edit it in admin.
 - Waitlist page order (owner, 2026-11-30, differs from Figma on purpose): the signup form sits beside the "Join the
   movement" box, the animated cards (`WaitlistCards`) sit beside the photo.
 

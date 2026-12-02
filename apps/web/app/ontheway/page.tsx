@@ -13,7 +13,6 @@ import {
 import { WaitlistFooter } from "@/_components/WaitlistFooter";
 import { WaitlistBlogSection } from "@/_components/WaitlistBlogSection";
 import { cachedListPublishedArticles as listPublishedArticles } from "../../lib/cachedCatalog";
-import { SmoothScrollLink } from "@/_components/SmoothScrollLink";
 
 // This page reads launchAt via Prisma, not `fetch`, so Next's automatic
 // static/dynamic detection has no signal that it depends on data that
@@ -28,6 +27,27 @@ export const revalidate = 30;
 // (mobile, node 945:4388). Server component, only the countdown, the
 // card-scroll section, and the form are client islands (see each
 // component's own file); everything else here ships with zero client JS.
+/** "10", "th", "Dec" for the early access line, in India time. */
+function earlyAccessDate(date: Date): {
+  day: number;
+  suffix: string;
+  month: string;
+} {
+  const parts = new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Kolkata",
+  }).formatToParts(date);
+  const day = Number(parts.find((p) => p.type === "day")?.value ?? 0);
+  const month = parts.find((p) => p.type === "month")?.value ?? "";
+  const suffix =
+    day % 100 >= 11 && day % 100 <= 13
+      ? "th"
+      : (({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[day % 10] ??
+        "th");
+  return { day, suffix, month };
+}
+
 export default async function WaitlistPage() {
   const {
     launchAt,
@@ -39,6 +59,7 @@ export default async function WaitlistPage() {
   } = await getSiteSetting();
   const articles = showBlogOnWaitlist ? await listPublishedArticles(3) : [];
   const joinMode = await getInsiderJoinMode();
+  const date = earlyAccessDate(launchAt);
 
   return (
     <main className="flex flex-col items-center bg-onwei-beige">
@@ -60,7 +81,7 @@ export default async function WaitlistPage() {
           {/* py-6/gap-4 on mobile (was py-12/gap-[1.875rem], same as desktop),
               this card sits next to the h-[18.75rem] card viewport on mobile;
               the old desktop-sized padding/gaps alone made that too tall. */}
-          <div className="flex w-full flex-col justify-between gap-4 rounded-[1.875rem] bg-onwei-purple px-5 py-6 desk:h-[39.6875rem] desk:w-[41.5625rem] desk:gap-[1.875rem] desk:px-14 desk:py-12">
+          <div className="flex w-full flex-col gap-4 rounded-[1.875rem] bg-onwei-purple px-5 py-6 desk:w-[41.5625rem] desk:gap-[1.875rem] desk:px-14 desk:py-12">
             <div className="relative flex flex-col gap-3 desk:gap-6">
               {/* Figma mobile (node 945:4427) puts this line in normal flow
                   ABOVE the heading, right-aligned, ending right where "Join
@@ -104,19 +125,19 @@ export default async function WaitlistPage() {
                 launchAt={launchAt.toISOString()}
                 showCountdown={showCountdown}
               />
-              {/* SmoothScrollLink (not a plain anchor, not HoverLink) so
-                  the click reliably scrolls smoothly to the form, Next's
-                  Link doesn't do this on its own for a same-page hash, see
-                  that component's comment. Still no new client boundary,
-                  already inside WaitlistCardScroll's. */}
-              <SmoothScrollLink
-                href="#join-onwei-insiders"
-                className="flex w-full items-center justify-center rounded-[1.875rem] bg-onwei-blue px-6 py-3 font-grotesk text-[1.25rem] uppercase text-onwei-green desk:text-[1.5rem]"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-              >
-                I want in!
-              </SmoothScrollLink>
+              {/* Owner, 2026-12-02: the date replaces the "I want in!"
+                  button (the form now sits right below this card), in the
+                  same navy strip, not clickable. Date from admin Settings. */}
+              <p className="flex w-full items-center justify-center rounded-[1.875rem] bg-onwei-blue px-6 py-3 text-center font-display text-[1.125rem] font-bold uppercase leading-[1.1] text-onwei-green desk:py-4 desk:text-[1.75rem]">
+                Early access opens on&nbsp;
+                <span className="whitespace-nowrap">
+                  {date.day}
+                  <sup className="relative top-[-0.15em] align-super text-[0.55em] normal-case">
+                    {date.suffix}
+                  </sup>{" "}
+                  {date.month}
+                </span>
+              </p>
             </div>
           </div>
         </WaitlistCardScroll>

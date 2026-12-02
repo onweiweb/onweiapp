@@ -150,22 +150,22 @@ function LiveCountdown({ launchAt }: { launchAt: string }) {
   ];
 
   return (
-    <div className="flex w-full flex-col items-center justify-center gap-2 rounded-[1.25rem] bg-onwei-green p-3 text-onwei-blue desk:gap-[1.125rem] desk:p-6">
-      <p className="w-full text-center font-grotesk text-[length:max(0.875rem,11px)]">
-        Open to a small group just for:
+    <div className="flex w-full flex-col items-center justify-center gap-3 rounded-[1.25rem] bg-onwei-green px-3 py-5 text-onwei-blue desk:gap-4 desk:px-6 desk:py-8">
+      <p className="w-full text-center font-grotesk text-[length:max(0.875rem,12px)] font-bold desk:text-[length:max(1.125rem,12px)]">
+        Pre-orders open only for Insiders
       </p>
-      <div className="grid grid-cols-2 gap-x-8 gap-y-2 desk:flex desk:items-center desk:gap-14 desk:gap-y-[1.125rem]">
+      <div className="flex w-full items-start justify-around desk:justify-center desk:gap-14">
         {units.map(([label, value]) => (
           <div
             key={label}
-            className="flex h-[3.5rem] w-[4.5625rem] flex-col items-center gap-1.5 desk:h-[5.8125rem]"
+            className="flex w-[4.5625rem] flex-col items-center gap-2 desk:gap-3"
           >
             <motion.p
               key={value}
               initial={{ opacity: 0.4, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.25, ease: "easeOut" }}
-              className="font-display text-[1.75rem] font-bold uppercase leading-[0.9] desk:text-[4.375rem]"
+              className="font-display text-[2.5rem] font-bold uppercase leading-[0.9] desk:text-[4.375rem]"
             >
               {pad(value)}
             </motion.p>

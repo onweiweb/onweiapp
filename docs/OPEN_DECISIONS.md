@@ -80,8 +80,8 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 ## Needs a decision or a plan (don't build without one)
 
 - **Meta pixel follow-ups:** shop events (ViewContent, AddToCart, InitiateCheckout, Purchase) once prod is LIVE. The
-  cookie bar and the privacy text are done (2026-11-30); prod's privacy page needs the new Cookies and sharing text
-  pasted in admin (same text as `packages/core/src/legal/defaultLegalContent.ts`).
+  cookie bar and the privacy text are done and live on prod (2026-12-01). Also verify a test Lead in Events Manager
+  (Browser and Server, deduplicated) after a signup with Accept.
 - **GST invoicing:** not started on purpose. No schema until there is an approved plan.
 - **CRM:** not started on purpose. HubSpot and DevRev startup perks are on the table.
 - **iThink extras:** showing the expected delivery date (`edd_date`), a scheduled COD money import.

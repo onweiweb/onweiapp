@@ -13,7 +13,7 @@ interface JoinFormProps {
 /**
  * The "join onwei insiders" heading and signup form. Beside the photo on
  * /insiders; beside the "Join the movement" box on the waitlist page
- * (owner, 2026-11-30). `id` is the "I want in!" scroll target.
+ * (owner, 2026-11-30). `id` is the anchor for links to the form.
  */
 export function InsidersJoinForm({
   instagramUrl,
