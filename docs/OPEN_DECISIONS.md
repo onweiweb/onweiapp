@@ -58,11 +58,6 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   "Incorrect Category" (as of 2026-11-26): `onwei_insider_code`, `onwei_insidersv2`, `insider_nudge_2`,
   `insider_nudge_4`, `insider_message_5`, `insider_message_113`.
 
-## Built 2026-12-02, waiting to go live
-
-- **Prod migration, before the push:** `20261202120000_collection_video_links` (two Shop all video columns on
-  `SiteSetting`, additive). `getSiteSetting` reads the whole row, so the storefront breaks if this is pushed first.
-
 ## Built 2026-11-28, waiting to go live
 
 - **Prod migrations, before the push** (owner, `DIRECT_URL="<prod>" npx prisma migrate deploy` from `packages/database`):

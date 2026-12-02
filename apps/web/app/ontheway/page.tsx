@@ -128,7 +128,7 @@ export default async function WaitlistPage() {
               {/* Owner, 2026-12-02: the date replaces the "I want in!"
                   button (the form now sits right below this card), in the
                   same navy strip, not clickable. Date from admin Settings. */}
-              <p className="flex w-full items-center justify-center rounded-[1.875rem] bg-onwei-blue px-6 py-3 text-center font-display text-[1.125rem] font-bold uppercase leading-[1.1] text-onwei-green desk:py-4 desk:text-[1.75rem]">
+              <p className="w-full text-balance rounded-[1.875rem] bg-onwei-blue px-4 py-3 text-center font-display text-[1rem] desk:px-6 font-bold uppercase leading-[1.1] text-onwei-green desk:py-4 desk:text-[1.75rem]">
                 Early access opens on&nbsp;
                 <span className="whitespace-nowrap">
                   {date.day}
