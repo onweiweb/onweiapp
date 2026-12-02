@@ -48,6 +48,7 @@ function toDatetimeLocalValue(iso: string): string {
 export function SiteSettingForm({
   initialSiteMode,
   initialLaunchAt,
+  initialPublicLaunchAt,
   initialShowCountdown,
   initialAllowInternationalPhone,
   initialShowBlogOnWaitlist,
@@ -62,6 +63,8 @@ export function SiteSettingForm({
 }: {
   initialSiteMode: SiteMode;
   initialLaunchAt: string;
+  /** ISO date, or empty when not set. */
+  initialPublicLaunchAt: string;
   initialShowCountdown: boolean;
   initialAllowInternationalPhone: boolean;
   initialShowBlogOnWaitlist: boolean;
@@ -78,6 +81,9 @@ export function SiteSettingForm({
   const [siteMode, setSiteMode] = useState<SiteMode>(initialSiteMode);
   const [launchAt, setLaunchAt] = useState(
     toDatetimeLocalValue(initialLaunchAt),
+  );
+  const [publicLaunchAt, setPublicLaunchAt] = useState(
+    initialPublicLaunchAt ? toDatetimeLocalValue(initialPublicLaunchAt) : "",
   );
   const [showCountdown, setShowCountdown] = useState(initialShowCountdown);
   const [allowInternationalPhone, setAllowInternationalPhone] = useState(
@@ -101,6 +107,7 @@ export function SiteSettingForm({
   const current = JSON.stringify([
     siteMode,
     launchAt,
+    publicLaunchAt,
     showCountdown,
     allowInternationalPhone,
     showBlogOnWaitlist,
@@ -130,6 +137,9 @@ export function SiteSettingForm({
         body: JSON.stringify({
           siteMode,
           launchAt: new Date(launchAt).toISOString(),
+          publicLaunchAt: publicLaunchAt
+            ? new Date(publicLaunchAt).toISOString()
+            : null,
           showCountdown,
           allowInternationalPhone,
           showBlogOnWaitlist,
@@ -203,55 +213,84 @@ export function SiteSettingForm({
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input
-              type="checkbox"
-              checked={showCountdown}
-              onChange={(event) => setShowCountdown(event.target.checked)}
-            />
-            Show the countdown clock on the waitlist page
-          </label>
-          <p className="text-xs text-onwei-blue/70">
-            Turn this off to show a &quot;Coming soon&quot; message with a
-            moving loader instead of the clock.
-          </p>
-        </div>
+        {siteMode === "WAITLIST" ? (
+          <div className="flex flex-col gap-6 rounded-[20px] border border-onwei-blue/10 p-4">
+            <div className="flex flex-col gap-0.5">
+              <p className="text-sm font-semibold">Waitlist page</p>
+              <p className="text-xs text-onwei-blue/70">
+                Only shown while the site is in waitlist mode.
+              </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={showCountdown}
+                  onChange={(event) => setShowCountdown(event.target.checked)}
+                />
+                Show the countdown clock on the waitlist page
+              </label>
+              <p className="text-xs text-onwei-blue/70">
+                Turn this off to show a &quot;Coming soon&quot; message with a
+                moving loader instead of the clock.
+              </p>
+            </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="launchAt" className="text-sm font-medium">
-            Countdown target on the waitlist page
-          </label>
-          <AdminInput
-            id="launchAt"
-            type="datetime-local"
-            value={launchAt}
-            disabled={!showCountdown}
-            onChange={(event) => setLaunchAt(event.target.value)}
-            className="w-full max-w-xs disabled:opacity-50"
-          />
-          <p className="text-xs text-onwei-blue/70">
-            The clock on the waitlist page counts down to this date and time
-            (your own timezone).
-          </p>
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="launchAt" className="text-sm font-medium">
+                Insider pre-orders open
+              </label>
+              <AdminInput
+                id="launchAt"
+                type="datetime-local"
+                value={launchAt}
+                onChange={(event) => setLaunchAt(event.target.value)}
+                className="w-full max-w-xs"
+              />
+              <p className="text-xs text-onwei-blue/70">
+                The waitlist page counts down to this date and time (your own
+                timezone) and shows it as &quot;Pre-orders go live on 10th Dec,
+                for Insiders only.&quot;
+              </p>
+            </div>
 
-        <div className="flex flex-col gap-1.5">
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input
-              type="checkbox"
-              checked={showBlogOnWaitlist}
-              onChange={(event) => setShowBlogOnWaitlist(event.target.checked)}
-            />
-            Show blog posts on the waitlist page
-          </label>
-          <p className="text-xs text-onwei-blue/70">
-            Adds a &quot;From the playbook&quot; row with your 3 latest
-            published posts above the footer, and lets visitors open the Blogs
-            page while the site is still in waitlist mode. Nothing shows until
-            at least one post is published.
-          </p>
-        </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="publicLaunchAt" className="text-sm font-medium">
+                Everyone else gets in
+              </label>
+              <AdminInput
+                id="publicLaunchAt"
+                type="datetime-local"
+                value={publicLaunchAt}
+                onChange={(event) => setPublicLaunchAt(event.target.value)}
+                className="w-full max-w-xs"
+              />
+              <p className="text-xs text-onwei-blue/70">
+                Shown under it on the waitlist page as &quot;Everyone else gets
+                in on 16th Dec.&quot; Leave empty to hide that line.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={showBlogOnWaitlist}
+                  onChange={(event) =>
+                    setShowBlogOnWaitlist(event.target.checked)
+                  }
+                />
+                Show blog posts on the waitlist page
+              </label>
+              <p className="text-xs text-onwei-blue/70">
+                Adds a &quot;From the playbook&quot; row with your 3 latest
+                published posts above the footer, and lets visitors open the
+                Blogs page while the site is still in waitlist mode. Nothing
+                shows until at least one post is published.
+              </p>
+            </div>
+          </div>
+        ) : null}
 
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -261,7 +300,7 @@ export function SiteSettingForm({
               setAllowInternationalPhone(event.target.checked)
             }
           />
-          Accept phone numbers from outside India on the waitlist form
+          Accept phone numbers from outside India (sign-in and Insider signups)
         </label>
       </div>
 

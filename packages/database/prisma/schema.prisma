@@ -955,6 +955,9 @@ model SiteSetting {
   // Countdown target on /waitlist and the gate the PREORDERS mode switch
   // gets flipped by hand around, not derived, an admin sets it directly.
   launchAt                DateTime
+  // When everyone else (not just Insiders) can buy. Shown on the waitlist
+  // page as "Everyone else gets in on ...". Null hides that line.
+  publicLaunchAt          DateTime?
   // false swaps the /waitlist countdown for a "Coming soon" message.
   showCountdown           Boolean  @default(true)
   // Whether WaitlistEntry.phone accepts any valid international number or

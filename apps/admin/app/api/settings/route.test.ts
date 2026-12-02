@@ -77,4 +77,19 @@ describe("PATCH /api/settings", () => {
     const response = await patch({ showBlogOnWaitlist: "yes" });
     expect(response.status).toBe(400);
   });
+
+  it("sets and clears the public launch date", async () => {
+    await patch({ publicLaunchAt: "2026-12-16T00:00:00.000Z" });
+    expect(updateSiteSetting).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        publicLaunchAt: new Date("2026-12-16T00:00:00.000Z"),
+      }),
+      expect.anything(),
+    );
+    await patch({ publicLaunchAt: null });
+    expect(updateSiteSetting).toHaveBeenLastCalledWith(
+      expect.objectContaining({ publicLaunchAt: null }),
+      expect.anything(),
+    );
+  });
 });

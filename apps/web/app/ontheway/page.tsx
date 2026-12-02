@@ -27,12 +27,8 @@ export const revalidate = 30;
 // (mobile, node 945:4388). Server component, only the countdown, the
 // card-scroll section, and the form are client islands (see each
 // component's own file); everything else here ships with zero client JS.
-/** "10", "th", "Dec" for the early access line, in India time. */
-function earlyAccessDate(date: Date): {
-  day: number;
-  suffix: string;
-  month: string;
-} {
+/** "10th Dec" with a raised "th", in India time. */
+function DayMonth({ date }: { date: Date }) {
   const parts = new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "short",
@@ -45,12 +41,21 @@ function earlyAccessDate(date: Date): {
       ? "th"
       : (({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[day % 10] ??
         "th");
-  return { day, suffix, month };
+  return (
+    <span className="whitespace-nowrap">
+      {day}
+      <sup className="relative top-[-0.15em] align-super text-[0.55em] normal-case">
+        {suffix}
+      </sup>{" "}
+      {month}
+    </span>
+  );
 }
 
 export default async function WaitlistPage() {
   const {
     launchAt,
+    publicLaunchAt,
     showCountdown,
     instagramUrl,
     youtubeUrl,
@@ -59,7 +64,6 @@ export default async function WaitlistPage() {
   } = await getSiteSetting();
   const articles = showBlogOnWaitlist ? await listPublishedArticles(3) : [];
   const joinMode = await getInsiderJoinMode();
-  const date = earlyAccessDate(launchAt);
 
   return (
     <main className="flex flex-col items-center bg-onwei-beige">
@@ -125,19 +129,21 @@ export default async function WaitlistPage() {
                 launchAt={launchAt.toISOString()}
                 showCountdown={showCountdown}
               />
-              {/* Owner, 2026-12-02: the date replaces the "I want in!"
+              {/* Owner, 2026-12-02: the dates replace the "I want in!"
                   button (the form now sits right below this card), in the
-                  same navy strip, not clickable. Date from admin Settings. */}
-              <p className="w-full text-balance rounded-[1.875rem] bg-onwei-blue px-4 py-3 text-center font-display text-[1rem] desk:px-6 font-bold uppercase leading-[1.1] text-onwei-green desk:py-4 desk:text-[1.75rem]">
-                Early access opens on&nbsp;
-                <span className="whitespace-nowrap">
-                  {date.day}
-                  <sup className="relative top-[-0.15em] align-super text-[0.55em] normal-case">
-                    {date.suffix}
-                  </sup>{" "}
-                  {date.month}
-                </span>
-              </p>
+                  same navy strip, not clickable. Both dates are set in admin
+                  Settings; the second line hides when it isn't set. */}
+              <div className="flex w-full flex-col items-center gap-1.5 rounded-[1.875rem] bg-onwei-blue px-4 py-3 text-center desk:gap-2 desk:px-6 desk:py-4">
+                <p className="text-balance font-display text-[1.25rem] font-bold uppercase leading-[1.1] text-onwei-green desk:text-[1.5rem]">
+                  Pre-orders go live on <DayMonth date={launchAt} />, for
+                  Insiders only.
+                </p>
+                {publicLaunchAt ? (
+                  <p className="font-grotesk text-[length:max(0.75rem,11px)] leading-[1.3] text-onwei-white/75 desk:text-[length:max(1rem,11px)]">
+                    Everyone else gets in on <DayMonth date={publicLaunchAt} />.
+                  </p>
+                ) : null}
+              </div>
             </div>
           </div>
         </WaitlistCardScroll>

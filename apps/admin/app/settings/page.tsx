@@ -58,6 +58,7 @@ export default async function SettingsPage({
       <SiteSettingForm
         initialSiteMode={setting.siteMode}
         initialLaunchAt={setting.launchAt.toISOString()}
+        initialPublicLaunchAt={setting.publicLaunchAt?.toISOString() ?? ""}
         initialShowCountdown={setting.showCountdown}
         initialAllowInternationalPhone={setting.allowInternationalPhone}
         initialShowBlogOnWaitlist={setting.showBlogOnWaitlist}

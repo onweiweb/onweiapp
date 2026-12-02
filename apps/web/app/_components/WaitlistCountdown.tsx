@@ -152,7 +152,7 @@ function LiveCountdown({ launchAt }: { launchAt: string }) {
   return (
     <div className="flex w-full flex-col items-center justify-center gap-3 rounded-[1.25rem] bg-onwei-green px-3 py-5 text-onwei-blue desk:gap-4 desk:px-6 desk:py-8">
       <p className="w-full text-center font-grotesk text-[length:max(0.875rem,12px)] font-bold desk:text-[length:max(1.125rem,12px)]">
-        Pre-orders open only for Insiders
+        Join the Insiders while it&apos;s open
       </p>
       <div className="flex w-full items-start justify-around desk:justify-center desk:gap-14">
         {units.map(([label, value]) => (

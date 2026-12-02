@@ -41,6 +41,17 @@ const bodySchema = z.object({
         ? new Date(value)
         : undefined,
     ),
+  // A date, or null to clear it. Anything else is ignored.
+  publicLaunchAt: z
+    .unknown()
+    .optional()
+    .transform((value) =>
+      value === null
+        ? null
+        : typeof value === "string" && !Number.isNaN(Date.parse(value))
+          ? new Date(value)
+          : undefined,
+    ),
   showCountdown: z.boolean().optional(),
   allowInternationalPhone: z.boolean().optional(),
   showBlogOnWaitlist: z.boolean().optional(),
