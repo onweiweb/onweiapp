@@ -34,6 +34,8 @@ export type SubscribeToWaitlistResult =
       email: string;
       /** E.164 */
       phone: string;
+      /** Null only if assigning the code failed (admin fills it in later). */
+      insiderCode: string | null;
     }
   | { ok: false; reason: SubscribeToWaitlistFailureReason };
 

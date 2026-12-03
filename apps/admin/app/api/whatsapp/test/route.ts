@@ -1,5 +1,5 @@
 import {
-  WHATSAPP_PURPOSES,
+  sampleValuesFor,
   getSiteSetting,
   sendWhatsApp,
   validatePhone,
@@ -41,9 +41,7 @@ export const POST = defineAdminRoute(
         { status: 400 },
       );
     }
-    const values = Object.fromEntries(
-      WHATSAPP_PURPOSES[body.purpose].variables.map((v) => [v.key, v.sample]),
-    );
+    const values = sampleValuesFor(body.purpose);
     const result = await sendWhatsApp(
       { purpose: body.purpose, phone: phone.e164, values },
       { force: true },

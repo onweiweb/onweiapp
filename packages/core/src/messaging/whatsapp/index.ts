@@ -4,6 +4,7 @@ export {
   buildTemplateParams,
   firstNameOf,
   isAllowedVariable,
+  sampleValuesFor,
   type TemplatePurpose,
   type WhatsAppPurposeInfo,
   type WhatsAppVariable,
@@ -46,6 +47,8 @@ export {
   type WhatsAppTemplateView,
 } from "./templates";
 export * from "./gupshupTemplates";
+export * from "./values";
+export { insiderMessageValues, publicSiteUrl } from "./memberValues";
 export * from "./failures";
 export * from "./messageLog";
 export * from "./campaign";

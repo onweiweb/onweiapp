@@ -32,6 +32,6 @@ export function renderFor(
 export const sendInsiderWhatsApp = (
   recipient: Pick<
     InsiderEmailRecipient,
-    "id" | "fullName" | "phone" | "insiderCode"
+    "id" | "fullName" | "phone" | "insiderCode" | "email"
   >,
 ) => coreSendInsiderWhatsApp(recipient);

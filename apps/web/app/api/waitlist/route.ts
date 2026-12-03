@@ -4,7 +4,7 @@ import {
   getClientIp,
   readGeoHeaders,
   sanitizeAttribution,
-  firstNameOf,
+  insiderMessageValues,
   sendWhatsApp,
   getCurrentConsentVersion,
   parseJsonBody,
@@ -95,7 +95,7 @@ export async function POST(request: Request) {
   }
 
   if (!result.alreadyJoined) {
-    const { entryId, fullName, email, phone } = result;
+    const { entryId, fullName, email, phone, insiderCode } = result;
     if (body.eventId) {
       const eventId = body.eventId;
       runInBackground(() =>
@@ -115,7 +115,12 @@ export async function POST(request: Request) {
       sendWhatsApp({
         purpose: "WAITLIST_JOINED",
         phone,
-        values: { firstName: firstNameOf(fullName) },
+        values: insiderMessageValues({
+          id: entryId,
+          fullName,
+          email,
+          insiderCode,
+        }),
         waitlistEntryId: entryId,
       }),
     );

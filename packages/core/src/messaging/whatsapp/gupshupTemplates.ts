@@ -179,11 +179,18 @@ export function suggestTemplateValues(
   purpose: TemplatePurpose,
   template: Pick<GupshupTemplateSummary, "bodyValues" | "buttonValues">,
 ): string[] {
-  const keys = WHATSAPP_PURPOSES[purpose].variables.map((v) => v.key);
-  const bodyKeys = keys.filter((key) => key !== "addressToken");
-  const buttonKey = keys.includes("addressToken")
-    ? "addressToken"
-    : (keys[0] ?? "code");
+  const info = WHATSAPP_PURPOSES[purpose];
+  const usual = info.variables.map((v) => v.key);
+  // Button links end in a token or an order number, never in body text.
+  const buttonOnly = ["addressToken", "orderPath"];
+  const buttonKey =
+    info.available.find((key) => buttonOnly.includes(key)) ??
+    usual[0] ??
+    "code";
+  // The usual values first, then anything else this message can fill.
+  const bodyKeys = [
+    ...new Set([...usual, ...(info.available as string[])]),
+  ].filter((key) => !buttonOnly.includes(key));
   const values: string[] = [];
   for (let i = 0; i < template.bodyValues; i++) {
     values.push(bodyKeys[i] ?? bodyKeys[bodyKeys.length - 1] ?? buttonKey);

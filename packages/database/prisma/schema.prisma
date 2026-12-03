@@ -1606,8 +1606,8 @@ model WhatsAppTemplate {
   gupshupTemplateId String          @default("")
   templateName      String          @default("")
   language          String          @default("en")
-  // Ordered variable keys, from the purpose's allowed list
-  // (packages/core/src/messaging/whatsapp/purposes.ts).
+  // Ordered blanks: a value key the purpose can fill (whatsapp/values.ts and
+  // purposes.ts), or "text:<text>" for the same text for everyone.
   variables         String[]
   headerType        WhatsAppHeader  @default(NONE)
   // Public image sent with each message when headerType is IMAGE.

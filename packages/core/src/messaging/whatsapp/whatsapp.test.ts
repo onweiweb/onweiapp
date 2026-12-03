@@ -257,6 +257,9 @@ describe("checkWhatsAppTemplate", () => {
 
   it("refuses values that don't belong to the message", () => {
     expect(checkWhatsAppTemplate({ ...base, variables: ["code"] })).toMatch(
+      /can't be filled in for this message/,
+    );
+    expect(checkWhatsAppTemplate({ ...base, variables: ["nope"] })).toMatch(
       /can't be used/,
     );
   });

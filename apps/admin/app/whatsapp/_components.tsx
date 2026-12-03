@@ -10,6 +10,15 @@ import {
 } from "../_components/WhatsAppTemplateParts";
 import { pickedFrom, useApprovedTemplates } from "./_picker";
 import {
+  WHATSAPP_VALUES,
+  WHATSAPP_VALUE_GROUPS,
+  cleanFixedText,
+  fixedTextEntry,
+  fixedTextOf,
+  isFixedText,
+  whatsAppValue,
+} from "@onwei/core/whatsapp-values";
+import {
   AdminButton,
   AdminDialog,
   AdminInput,
@@ -48,6 +57,81 @@ async function postJson(url: string, method: string, body: unknown) {
 function blanksInText(text: string): number {
   return new Set([...text.matchAll(/\{\{\s*(\d+)\s*\}\}/g)].map((m) => m[1]))
     .size;
+}
+
+const FIXED_TEXT_OPTION = "__fixed_text";
+
+/** What a saved blank shows in the phone preview. */
+function sampleOfEntry(entry: string): string {
+  if (isFixedText(entry)) return cleanFixedText(fixedTextOf(entry)) || "…";
+  return whatsAppValue(entry)?.sample ?? entry;
+}
+
+/**
+ * One blank: every value Onwei has, grouped. Values this message can't fill
+ * are shown greyed with where they work, so staff see the whole list.
+ */
+function ValuePicker({
+  info,
+  entry,
+  disabled,
+  onChange,
+}: {
+  info: WhatsAppPurposeInfo;
+  entry: string;
+  disabled: boolean;
+  onChange: (entry: string) => void;
+}) {
+  const available = new Set<string>(info.available);
+  const fixed = isFixedText(entry);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <AdminSelect
+        value={fixed ? FIXED_TEXT_OPTION : entry}
+        onChange={(e) =>
+          onChange(
+            e.target.value === FIXED_TEXT_OPTION
+              ? fixedTextEntry("")
+              : e.target.value,
+          )
+        }
+        disabled={disabled}
+      >
+        {WHATSAPP_VALUE_GROUPS.map((group) => {
+          const items = WHATSAPP_VALUES.filter((v) => v.group === group);
+          return (
+            <optgroup key={group} label={group}>
+              {items.map((v) => (
+                <option
+                  key={v.key}
+                  value={v.key}
+                  disabled={!available.has(v.key)}
+                >
+                  {available.has(v.key)
+                    ? v.label
+                    : `${v.label} (only for ${v.onlyFor})`}
+                </option>
+              ))}
+            </optgroup>
+          );
+        })}
+        {info.allowsFixedText ? (
+          <optgroup label="Other">
+            <option value={FIXED_TEXT_OPTION}>Same text for everyone</option>
+          </optgroup>
+        ) : null}
+      </AdminSelect>
+      {fixed ? (
+        <AdminInput
+          value={fixedTextOf(entry)}
+          maxLength={300}
+          placeholder="Type the text for this blank"
+          disabled={disabled}
+          onChange={(e) => onChange(fixedTextEntry(e.target.value))}
+        />
+      ) : null}
+    </div>
+  );
 }
 
 function Step({
@@ -95,8 +179,6 @@ function WhatsAppTemplateForm({
   const dirty = JSON.stringify(values) !== baseline;
   const changedTemplate =
     values.gupshupTemplateId !== initial.gupshupTemplateId;
-  const labelFor = (key: string) =>
-    info.variables.find((v) => v.key === key)?.label ?? key;
   const chosen =
     templates?.find((t) => t.id === values.gupshupTemplateId) ?? null;
   const inText = chosen?.bodyValues ?? blanksInText(values.previewText);
@@ -201,31 +283,26 @@ function WhatsAppTemplateForm({
           <Step number={2} title="Fill in the blanks">
             <div className="flex flex-col gap-2">
               {values.variables.map((key, index) => (
-                <label
+                <div
                   key={index}
-                  className="grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-2 text-sm"
+                  className="grid grid-cols-[9rem_minmax(0,1fr)] items-start gap-2 text-sm"
                 >
                   <span className="text-onwei-blue/70">
                     {index < inText
                       ? `Blank ${index + 1}`
                       : "End of the button link"}
                   </span>
-                  <AdminSelect
-                    value={key}
-                    onChange={(e) => setVariable(index, e.target.value)}
+                  <ValuePicker
+                    info={info}
+                    entry={key}
                     disabled={disabled}
-                  >
-                    {info.variables.map((v) => (
-                      <option key={v.key} value={v.key}>
-                        {v.label}
-                      </option>
-                    ))}
-                  </AdminSelect>
-                </label>
+                    onChange={(next) => setVariable(index, next)}
+                  />
+                </div>
               ))}
               <p className="text-xs text-onwei-blue/60">
-                Already set to the usual order. Change one only if the preview
-                reads wrong.
+                Already set to the usual order. Pick any value from the list;
+                greyed ones can&apos;t be filled in for this message.
               </p>
             </div>
           </Step>
@@ -283,7 +360,7 @@ function WhatsAppTemplateForm({
         {chosen ? (
           <PhonePreview
             template={chosen}
-            values={values.variables.map((k) => labelFor(k))}
+            values={values.variables.map(sampleOfEntry)}
             imageUrl={values.headerImageUrl}
           />
         ) : values.previewText ? (

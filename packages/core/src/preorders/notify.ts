@@ -86,6 +86,19 @@ export async function notifyPreorder(
       siteUrl: options.siteUrl,
     };
 
+    // Everything a pre-order WhatsApp can fill (see whatsapp/values.ts).
+    const orderValues = {
+      firstName: firstNameOf(name),
+      fullName: name ?? undefined,
+      orderNumber: order.orderNumber,
+      orderPath: order.orderNumber,
+      product,
+      paidNow: rupeesText(input.paidNow),
+      balance: rupeesText(input.balance),
+      balanceDueBy: input.balanceDueBy ?? undefined,
+      shipDate: input.expectedShipDate ?? undefined,
+    };
+
     if (event.type === "RESERVED") {
       if (order.contactEmail)
         await sendEmailSafely(
@@ -97,13 +110,7 @@ export async function notifyPreorder(
           purpose: "PREORDER_RESERVED",
           phone: order.contactPhone,
           customerId: order.customer.id,
-          values: {
-            firstName: firstNameOf(name),
-            orderNumber: order.orderNumber,
-            product,
-            paidNow: rupeesText(input.paidNow),
-            balance: rupeesText(input.balance),
-          },
+          values: orderValues,
         });
       return;
     }
@@ -119,12 +126,7 @@ export async function notifyPreorder(
           purpose: "PREORDER_BALANCE",
           phone: order.contactPhone,
           customerId: order.customer.id,
-          values: {
-            firstName: firstNameOf(name),
-            orderNumber: order.orderNumber,
-            balance: rupeesText(input.balance),
-            orderPath: order.orderNumber,
-          },
+          values: orderValues,
         });
       return;
     }
@@ -158,6 +160,8 @@ export async function notifyPreorder(
         customerId: order.customer.id,
         values: {
           firstName: firstNameOf(name),
+          fullName: name ?? undefined,
+          orderNumber: order.orderNumber,
           amount: rupeesText(amount),
           creditCode: credit.code.toUpperCase(),
           validUntil,

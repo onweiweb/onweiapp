@@ -11,6 +11,12 @@ import {
   isAllowedVariable,
   type TemplatePurpose,
 } from "./purposes";
+import {
+  cleanFixedText,
+  fixedTextOf,
+  isFixedText,
+  whatsAppValue,
+} from "./values";
 
 export interface WhatsAppTemplateView {
   purpose: TemplatePurpose;
@@ -74,10 +80,21 @@ export function checkWhatsAppTemplate(
   if (input.variables.length > MAX_VARIABLES) {
     return `A template can fill in at most ${MAX_VARIABLES} values.`;
   }
+  const emptyText = input.variables.some(
+    (key) => isFixedText(key) && !cleanFixedText(fixedTextOf(key)),
+  );
+  if (emptyText && info.allowsFixedText) {
+    return "Type the text for every blank set to “Same text for everyone”.";
+  }
   const unknown = input.variables.find(
     (key) => !isAllowedVariable(input.purpose, key),
   );
-  if (unknown) return `"${unknown}" can't be used in this message.`;
+  if (unknown) {
+    const value = whatsAppValue(unknown);
+    return value
+      ? `“${value.label}” can't be filled in for this message.`
+      : `"${unknown}" can't be used in this message.`;
+  }
   if (input.headerType === "IMAGE" && !info.allowsImage) {
     return "Sign-in code messages can't have an image (WhatsApp doesn't allow it).";
   }

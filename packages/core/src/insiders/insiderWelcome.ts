@@ -5,10 +5,10 @@ import {
   renderInsiderCodeEmail,
   type EmailSender,
 } from "@onwei/emails";
-import { firstNameOf } from "../messaging/whatsapp/purposes";
+import { insiderMessageValues } from "../messaging/whatsapp/memberValues";
 import { sendWhatsApp } from "../messaging/whatsapp/send";
 import { markInsiderEmailSent } from "./insiderEmails";
-import { createInsiderLinkToken, insiderEmailLinks } from "./insiderLink";
+import { insiderEmailLinks } from "./insiderLink";
 
 /**
  * The Insider welcome: the Insider code email and the Insider WhatsApp. Used
@@ -52,27 +52,16 @@ export async function sendInsiderWhatsApp(
   recipient: Pick<
     InsiderWelcomeRecipient,
     "id" | "fullName" | "phone" | "insiderCode"
-  >,
+  > & { email?: string | null },
 ): Promise<"sent" | "failed" | "skipped"> {
   if (!recipient.phone) return "skipped";
-  let addressToken: string;
-  try {
-    addressToken = createInsiderLinkToken(
-      "address",
-      recipient.id,
-      process.env.INSIDER_LINK_SECRET,
-    );
-  } catch {
-    return "skipped";
-  }
   const result = await sendWhatsApp({
     purpose: "INSIDER_CODE",
     phone: recipient.phone,
-    values: {
-      firstName: firstNameOf(recipient.fullName),
-      insiderCode: recipient.insiderCode,
-      addressToken,
-    },
+    values: insiderMessageValues({
+      ...recipient,
+      email: recipient.email ?? null,
+    }),
     waitlistEntryId: recipient.id,
   });
   return result.status;

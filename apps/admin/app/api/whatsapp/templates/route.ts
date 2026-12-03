@@ -18,7 +18,8 @@ const bodySchema = z.object({
   gupshupTemplateId: z.string().trim().max(100),
   templateName: z.string().trim().max(200),
   language: z.string().trim().max(20),
-  variables: z.array(z.string().trim().min(1).max(40)).max(10),
+  // A value key, or "text:" plus up to 300 characters of fixed text.
+  variables: z.array(z.string().trim().min(1).max(320)).max(10),
   headerType: z.enum(["NONE", "TEXT", "IMAGE"]),
   headerImageUrl: z.string().trim().max(1000).nullable(),
   previewText: z.string().max(2000),

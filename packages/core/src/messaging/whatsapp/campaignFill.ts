@@ -1,4 +1,5 @@
 import type { GupshupTemplateSummary } from "./gupshupTemplates";
+import { cleanFixedText, whatsAppValue } from "./values";
 
 /**
  * The parts of an Insiders WhatsApp send that the admin page also needs in
@@ -22,31 +23,31 @@ export interface CampaignFillSlot {
   text?: string;
 }
 
-export const CAMPAIGN_FILL_LABELS: Record<CampaignFillKind, string> = {
-  firstName: "First name",
-  fullName: "Full name",
-  insiderCode: "Insider code",
-  addressLink: "Address form link (full link)",
-  addressToken: "Address form link (end of button link)",
+type MemberKind = Exclude<CampaignFillKind, "text">;
+const MEMBER_KINDS: MemberKind[] = [
+  "firstName",
+  "fullName",
+  "insiderCode",
+  "addressLink",
+  "addressToken",
+];
+
+// Labels and samples come from the one list of WhatsApp values (values.ts).
+export const CAMPAIGN_FILL_LABELS = {
+  ...Object.fromEntries(
+    MEMBER_KINDS.map((kind) => [kind, whatsAppValue(kind)!.label]),
+  ),
   text: "Same text for everyone",
-};
+} as Record<CampaignFillKind, string>;
 
 /** Sample values for the preview and the test send. */
-export const CAMPAIGN_SAMPLE: Record<
-  Exclude<CampaignFillKind, "text">,
-  string
-> = {
-  firstName: "Priya",
-  fullName: "Priya Sharma",
-  insiderCode: "WEI4821",
-  addressLink: "https://www.onwei.in/insider/address?t=…",
-  addressToken: "cm3x9k2.1798000000.Ab3dEf",
-};
+export const CAMPAIGN_SAMPLE = Object.fromEntries(
+  MEMBER_KINDS.map((kind) => [kind, whatsAppValue(kind)!.sample]),
+) as Record<MemberKind, string>;
 
 /** Most people a single send can go to. Meta's daily limits are lower. */
 export const CAMPAIGN_MAX_RECIPIENTS = 5000;
 export const CAMPAIGN_BATCH_SIZE = 20;
-const MAX_TEXT = 300;
 
 /** How many blanks a template has, body first then the button link. */
 export function campaignSlotCount(
@@ -72,13 +73,7 @@ export function suggestCampaignFill(
 }
 
 /** WhatsApp refuses values with new lines, tabs or long runs of spaces. */
-export function cleanFillText(text: string): string {
-  return text
-    .replace(/[\r\n\t]+/g, " ")
-    .replace(/ {2,}/g, " ")
-    .trim()
-    .slice(0, MAX_TEXT);
-}
+export const cleanFillText = cleanFixedText;
 
 /** Returns a plain error for staff, or null when the fill can be sent. */
 export function checkCampaignFill(

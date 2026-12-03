@@ -130,6 +130,13 @@ describe("filling in values", () => {
         buttonValues: 0,
       }),
     ).toEqual(["firstName"]);
+    // More blanks than the usual values: the next things it can fill.
+    expect(
+      suggestTemplateValues("WAITLIST_JOINED", {
+        bodyValues: 3,
+        buttonValues: 1,
+      }),
+    ).toEqual(["firstName", "insiderCode", "addressLink", "addressToken"]);
   });
 
   it("knows when the category fits", () => {

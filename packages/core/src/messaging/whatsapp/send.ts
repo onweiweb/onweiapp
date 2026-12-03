@@ -5,11 +5,41 @@ import {
   sendGupshupTemplate,
   type GupshupConfig,
 } from "./gupshupClient";
+import { getSiteSetting } from "../../settings/siteSetting";
+import { publicSiteUrl } from "./memberValues";
 import {
   WHATSAPP_PURPOSES,
   buildTemplateParams,
   type TemplatePurpose,
 } from "./purposes";
+import { shortIndianDate } from "./values";
+
+const SITE_WIDE_KEYS = [
+  "insidersLink",
+  "siteLink",
+  "preorderDate",
+  "publicLaunchDate",
+];
+
+/**
+ * Links and dates any message (except the sign-in code) can use. Only read
+ * when the template asks for one, so most sends skip the settings lookup.
+ */
+export async function siteWideValues(
+  variables: readonly string[],
+): Promise<Record<string, string | undefined>> {
+  if (!variables.some((key) => SITE_WIDE_KEYS.includes(key))) return {};
+  const site = publicSiteUrl();
+  const setting = await getSiteSetting();
+  return {
+    siteLink: site,
+    insidersLink: `${site}/insiders`,
+    preorderDate: shortIndianDate(setting.launchAt),
+    publicLaunchDate: setting.publicLaunchAt
+      ? shortIndianDate(setting.publicLaunchAt)
+      : undefined,
+  };
+}
 
 export interface SendWhatsAppInput {
   purpose: TemplatePurpose;
@@ -112,9 +142,16 @@ export async function sendWhatsApp(
       return { status: "skipped", reason: "OPTED_OUT" };
     }
 
+    const values =
+      input.purpose === "SIGN_IN_CODE"
+        ? input.values
+        : {
+            ...(await siteWideValues(template.variables)),
+            ...input.values,
+          };
     const params = signInParams(
       input.purpose,
-      buildTemplateParams(template.variables, input.values),
+      buildTemplateParams(template.variables, values),
     );
     if (!params) return { status: "skipped", reason: "MISSING_VALUE" };
 

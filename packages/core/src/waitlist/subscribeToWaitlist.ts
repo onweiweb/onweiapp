@@ -72,8 +72,9 @@ export async function subscribeToWaitlist(
 
   // Every Insider gets a code at signup. A failure here must not fail the
   // signup: the admin Insiders page fills in any missing codes.
+  let insiderCode: string | null = null;
   try {
-    await assignInsiderCode(created.id);
+    insiderCode = await assignInsiderCode(created.id);
   } catch (error) {
     console.error("[waitlist] insider code assignment failed", error);
   }
@@ -85,5 +86,6 @@ export async function subscribeToWaitlist(
     fullName,
     email,
     phone,
+    insiderCode,
   };
 }

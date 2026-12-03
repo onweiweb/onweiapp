@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./campaign-fill": "./src/messaging/whatsapp/campaignFill.ts",
     "./preorder-text": "./src/preorders/journeyText.ts",
-    "./whatsapp-failures": "./src/messaging/whatsapp/failures.ts"
+    "./whatsapp-failures": "./src/messaging/whatsapp/failures.ts",
+    "./whatsapp-values": "./src/messaging/whatsapp/values.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
