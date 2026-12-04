@@ -11,10 +11,10 @@ import { newMetaEventId } from "./metaPixel";
 describe("cookie choice", () => {
   afterEach(() => resetCookieChoice());
 
-  it("starts with no choice and no ads", () => {
+  it("starts with no choice and the pixel on", () => {
     expect(readCookieChoice()).toBeNull();
-    expect(adsAllowed()).toBe(false);
-    expect(newMetaEventId()).toBeUndefined();
+    expect(adsAllowed()).toBe(true);
+    expect(newMetaEventId()).toMatch(/\S{8,}/);
   });
 
   it("remembers Accept and tells the page", () => {
@@ -32,6 +32,7 @@ describe("cookie choice", () => {
     saveCookieChoice("denied");
     expect(readCookieChoice()).toBe("denied");
     expect(adsAllowed()).toBe(false);
+    expect(newMetaEventId()).toBeUndefined();
     resetCookieChoice();
     expect(readCookieChoice()).toBeNull();
   });

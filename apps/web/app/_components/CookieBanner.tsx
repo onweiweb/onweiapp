@@ -12,7 +12,7 @@ import {
 /**
  * Cookie choice bar (owner-approved layout, 2026-11-30: thin bar fixed at the
  * bottom, site tokens, no Figma frame). Shows until the visitor chooses. The
- * Meta pixel loads only after "Accept".
+ * Meta pixel is on unless they tap "Decline" (owner, 2026-12-04).
  */
 export function CookieBanner() {
   const [open, setOpen] = useState(false);
@@ -33,8 +33,8 @@ export function CookieBanner() {
     >
       <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-3 desk:flex-row desk:items-center desk:justify-between desk:gap-8">
         <p className="font-grotesk text-[length:max(0.8125rem,12px)] leading-[1.4] text-onwei-blue">
-          We use cookies to measure our ads and see what works. Nothing is
-          shared unless you accept.{" "}
+          We use cookies to measure our ads and see what works. Tap Decline if
+          you&apos;d rather we didn&apos;t.{" "}
           <Link href="/privacy" className="underline underline-offset-2">
             Privacy Policy
           </Link>
@@ -52,7 +52,7 @@ export function CookieBanner() {
             onClick={() => saveCookieChoice("granted")}
             className="flex h-10 flex-1 items-center justify-center rounded-full bg-onwei-blue px-6 font-grotesk text-[length:max(0.8125rem,12px)] uppercase tracking-[0.04em] text-onwei-green desk:flex-none"
           >
-            Accept
+            Okay
           </button>
         </div>
       </div>

@@ -39,6 +39,7 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 | Newsletter              | Written and sent from admin in daily batches, opt-in only by default, one-click unsubscribe            | 2026-11-28 |
 | PIN autofill            | Empty city and state filled from iThink's PIN data in every address form                               | 2026-11-28 |
 | Meta pixel              | PageView on every page, Lead on each new signup from browser and server, counted once                  | 2026-11-30 |
+| Meta pixel consent      | On unless the visitor taps Decline (opt-in hid about 88% of ad visits from Meta); revisit for DPDP     | 2026-12-04 |
 
 ## Owner set-up in admin (no code needed)
 
@@ -81,8 +82,8 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 ## Needs a decision or a plan (don't build without one)
 
 - **Meta pixel follow-ups:** shop events (ViewContent, AddToCart, InitiateCheckout, Purchase) once prod is LIVE. The
-  cookie bar and the privacy text are done and live on prod (2026-12-01). Also verify a test Lead in Events Manager
-  (Browser and Server, deduplicated) after a signup with Accept.
+  pixel is on unless the visitor declines (2026-12-04); prod's privacy text needs the matching update. Also verify a
+  test Lead in Events Manager (Browser and Server, deduplicated) after a signup.
 - **GST invoicing:** not started on purpose. No schema until there is an approved plan.
 - **CRM:** not started on purpose. HubSpot and DevRev startup perks are on the table.
 - **iThink extras:** showing the expected delivery date (`edd_date`), a scheduled COD money import.

@@ -14,7 +14,7 @@ function fbq(): Fbq | null {
 
 /**
  * A fresh id shared by the browser event and our server's copy, so Meta
- * counts it once. Undefined when the visitor hasn't accepted cookies: the
+ * counts it once. Undefined when the visitor declined cookies: the
  * server only tells Meta about a signup when it gets an id.
  */
 export function newMetaEventId(): string | undefined {

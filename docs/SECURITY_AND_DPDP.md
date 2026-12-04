@@ -99,11 +99,13 @@ the visitor's browser. It sends PageView on every page and Lead when someone new
 waitlist or Insiders. The signup routes also send that Lead from our server (Conversions API,
 `packages/core/src/analytics/metaConversions.ts`) with the email and phone SHA-256 hashed, plus IP,
 user agent and the two Meta cookies; the same event id lets Meta drop the duplicate. Nothing a
-visitor types is sent in the clear. Consent comes first (owner, 2026-11-30): a cookie bar
-(`CookieBanner.tsx`) asks Accept or Decline, the choice lives in the `onwei_cookie_choice` cookie for a
-year, and the pixel loads only after Accept. The forms send the shared event id only after Accept, so
-the server copy is never sent without it either. The privacy page has a "Change your cookie choice"
-link that brings the bar back; declining after accepting calls `fbq('consent','revoke')`.
+visitor types is sent in the clear. The pixel is on unless the visitor declines (owner, 2026-12-04,
+after opt-in from 2026-11-30 hid most ad visits from Meta: LPV/LC was about 12%). A cookie bar
+(`CookieBanner.tsx`) offers Decline or Okay, the choice lives in the `onwei_cookie_choice` cookie for a
+year, and after Decline the pixel doesn't load and the forms send no event id, so the server copy isn't
+sent either. The privacy page says so and has a "Change your cookie choice" link that brings the bar
+back; declining mid-visit calls `fbq('consent','revoke')`. This is notice with opt-out, not opt-in:
+revisit when the DPDP Rules' consent requirements take effect.
 
 ## Visitor analytics (PostHog)
 

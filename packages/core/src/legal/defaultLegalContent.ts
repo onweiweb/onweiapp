@@ -47,11 +47,11 @@ const PRIVACY: DefaultLegalPage = {
     },
     {
       heading: "Cookies",
-      body: "We use two kinds of cookies.\n- Essential cookies keep you logged in, remember your bag and your cookie choice. The site needs these to work.\n- Advertising cookies, from Meta (Facebook and Instagram), help us measure our ads. They are set only if you choose Accept in the cookie bar.\nIf you accept, Meta receives the pages you visit on onwei.in and, when you sign up, a scrambled (hashed) copy of your email address and phone number so it can match the signup to an ad. Meta cannot read your details from the hashed copy. If you decline, nothing is sent to Meta.\nOur visitor statistics (PostHog) do not use cookies.\nYou can change your choice at any time with the link at the end of this page, or block cookies in your browser settings.",
+      body: "We use two kinds of cookies.\n- Essential cookies keep you logged in, remember your bag and your cookie choice. The site needs these to work.\n- Advertising cookies, from Meta (Facebook and Instagram), help us measure our ads. They are on unless you choose Decline in the cookie bar.\nUnless you decline, Meta receives the pages you visit on onwei.in and, when you sign up, a scrambled (hashed) copy of your email address and phone number so it can match the signup to an ad. Meta cannot read your details from the hashed copy. If you decline, nothing more is sent to Meta.\nOur visitor statistics (PostHog) do not use cookies.\nYou can change your choice at any time with the link at the end of this page, or block cookies in your browser settings.",
     },
     {
       heading: "Who we share it with",
-      body: "We share information only with services that help us run Onwei, and only what they need. These include:\n- Hosting and database providers.\n- Email and SMS providers that deliver our messages.\n- Payment and delivery partners, once ordering is available.\n- Meta (Facebook and Instagram), only if you accept advertising cookies, to measure our ads.\nWe may also share information if the law requires it. These providers may process data outside India.",
+      body: "We share information only with services that help us run Onwei, and only what they need. These include:\n- Hosting and database providers.\n- Email and SMS providers that deliver our messages.\n- Payment and delivery partners, once ordering is available.\n- Meta (Facebook and Instagram), unless you decline advertising cookies, to measure our ads.\nWe may also share information if the law requires it. These providers may process data outside India.",
     },
     {
       heading: "How long we keep it",

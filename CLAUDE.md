@@ -327,7 +327,8 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
   browser (`apps/web/app/_components/MetaPixel.tsx`) and from the server (Conversions API,
   `packages/core/src/analytics/metaConversions.ts`) with one shared event id. Env on the web project:
   `NEXT_PUBLIC_META_PIXEL_ID`, `META_CAPI_ACCESS_TOKEN`, optional `META_TEST_EVENT_CODE`. Shop events come when prod is LIVE.
-  Nothing goes to Meta until the visitor taps Accept on the cookie bar (`CookieBanner.tsx`, `lib/analytics/consent.ts`).
+  The pixel is on unless the visitor taps Decline on the cookie bar (owner, 2026-12-04; it was opt-in from 2026-11-30 and
+  Meta saw only about 12% of ad visits). `CookieBanner.tsx`, `lib/analytics/consent.ts`.
   Prod privacy page has the Cookies and Meta sharing text (2026-12-01, matches `defaultLegalContent.ts`). Legal text
   lives in the DB per environment: changing the defaults does not change prod, edit it in admin.
 - Homepage reviews number and the homepage and Shop all videos are edited under Website content, Homepage sections,

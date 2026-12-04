@@ -16,10 +16,10 @@ const snippet = (id: string) =>
   `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${id}');fbq('track','PageView');`;
 
 /**
- * Meta pixel for ads, loaded only after the visitor accepts cookies
- * (CookieBanner). The snippet sends the first PageView; Next changes pages
- * without a reload, so later route changes are sent by hand. Declining after
- * accepting revokes Meta's consent for the rest of the visit.
+ * Meta pixel for ads, on for every visitor unless they tap Decline on the
+ * cookie bar (owner, 2026-12-04). The snippet sends the first PageView; Next changes pages
+ * without a reload, so later route changes are sent by hand. Declining
+ * mid-visit revokes Meta's consent for the rest of the visit.
  */
 export function MetaPixel() {
   const pathname = usePathname();

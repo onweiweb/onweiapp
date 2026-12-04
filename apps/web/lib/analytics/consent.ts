@@ -1,6 +1,7 @@
 // The visitor's cookie choice for ads (Meta pixel). Stored in a first-party
 // cookie for a year so the bar doesn't come back on every visit. PostHog is
-// cookieless and doesn't need this.
+// cookieless and doesn't need this. Owner decision 2026-12-04: the pixel is on
+// unless the visitor declines (opt-in hid most ad visits from Meta).
 
 export type CookieChoice = "granted" | "denied";
 
@@ -30,6 +31,7 @@ export function resetCookieChoice(): void {
   window.dispatchEvent(new CustomEvent(CONSENT_EVENT, { detail: null }));
 }
 
+/** On unless the visitor chose Decline. */
 export function adsAllowed(): boolean {
-  return readCookieChoice() === "granted";
+  return readCookieChoice() !== "denied";
 }
