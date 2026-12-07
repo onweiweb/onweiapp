@@ -67,7 +67,7 @@ export default async function WaitlistPage() {
 
   return (
     <main className="flex flex-col items-center bg-onwei-beige">
-      <WaitlistHeader />
+      <WaitlistHeader perks />
 
       <section className="w-full max-w-[90rem]">
         {/* Owner, 2026-11-30: the signup form sits beside the "Join the
@@ -78,14 +78,14 @@ export default async function WaitlistPage() {
               id="join-onwei-insiders"
               instagramUrl={instagramUrl}
               inviteOnly={joinMode === "INVITE_OR_APPLY"}
-              className="flex w-full scroll-mt-20 flex-col gap-6 rounded-[1.875rem] px-0 py-6 desk:w-[41.5625rem] desk:px-14 desk:py-12"
+              className="flex w-full scroll-mt-36 flex-col gap-4 rounded-[1.875rem] px-0 pb-6 pt-2 desk:w-[41.5625rem] desk:scroll-mt-20 desk:gap-6 desk:px-14 desk:py-12"
             />
           }
         >
           {/* py-6/gap-4 on mobile (was py-12/gap-[1.875rem], same as desktop),
               this card sits next to the h-[18.75rem] card viewport on mobile;
               the old desktop-sized padding/gaps alone made that too tall. */}
-          <div className="flex w-full flex-col gap-4 rounded-[1.875rem] bg-onwei-purple px-5 py-6 desk:w-[41.5625rem] desk:gap-[1.875rem] desk:px-14 desk:py-12">
+          <div className="flex w-full flex-col gap-4 rounded-[1.875rem] bg-onwei-purple px-5 py-5 desk:w-[41.5625rem] desk:gap-[1.875rem] desk:px-14 desk:py-12">
             <div className="relative flex flex-col gap-3 desk:gap-6">
               {/* Figma mobile (node 945:4427) puts this line in normal flow
                   ABOVE the heading, right-aligned, ending right where "Join
@@ -114,7 +114,9 @@ export default async function WaitlistPage() {
                   <span className="relative">movement</span>
                 </span>
               </p>
-              <p className="font-grotesk text-[length:max(0.875rem,11px)] leading-[1.3] text-onwei-white desk:text-[length:max(1.125rem,11px)]">
+              {/* Phones show the perks strip under the header instead
+                  (owner, 2026-12-07). */}
+              <p className="font-grotesk text-[length:max(0.875rem,11px)] leading-[1.3] text-onwei-white max-desk:hidden desk:text-[length:max(1.125rem,11px)]">
                 Unlock an{" "}
                 <span className="font-medium">
                   All Access Onwei Insiders Pass
@@ -128,6 +130,11 @@ export default async function WaitlistPage() {
               <WaitlistCountdown
                 launchAt={launchAt.toISOString()}
                 showCountdown={showCountdown}
+                label={
+                  joinMode === "INVITE_OR_APPLY"
+                    ? "Join the Insiders while it's open"
+                    : "Free to join, open to all for a limited time"
+                }
               />
               {/* Owner, 2026-12-02: the dates replace the "I want in!"
                   button (the form now sits right below this card), in the

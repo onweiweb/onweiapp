@@ -94,7 +94,7 @@ export async function exportWaitlistEntriesToCsv(): Promise<string> {
     "Email",
     "Phone",
     "Insider code",
-    "Movement flex",
+    "Fitness level",
     "Source",
     "Country",
     "Region",

@@ -256,9 +256,7 @@ export function WaitlistForm({
             htmlFor={sliderId}
             className="font-cta text-[length:max(0.875rem,11px)] font-medium leading-[1.3] tracking-[-0.0088rem] text-onwei-beige"
           >
-            On a scale of &ldquo;walked to the fridge and back&rdquo; to
-            &ldquo;ran an actual marathon&rdquo; - what&apos;s today&apos;s
-            movement flex?
+            On a scale of 1 to 100, what&apos;s your fitness level like?
           </label>
           {/* Figma shows a two-tone track: a solid fill from the left edge
               up to the thumb, a faint unfilled remainder past it, not a
@@ -276,22 +274,24 @@ export function WaitlistForm({
             <div
               className="pointer-events-none absolute left-0 h-[0.375rem] rounded-full bg-onwei-beige"
               style={{
-                width: `calc(0.75rem + (100% - 1.5rem) * ${movementFlex / 100})`,
+                width: `calc(0.75rem + (100% - 1.5rem) * ${(movementFlex - 1) / 99})`,
               }}
             />
             <input
               id={sliderId}
               type="range"
-              min={0}
+              min={1}
               max={100}
               value={movementFlex}
               onChange={(event) => setMovementFlex(Number(event.target.value))}
               className="relative z-10 h-6 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-onwei-beige [&::-moz-range-track]:bg-transparent [&::-webkit-slider-runnable-track]:h-[0.375rem] [&::-webkit-slider-runnable-track]:bg-transparent [&::-webkit-slider-thumb]:-mt-[0.3125rem] [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-0 [&::-webkit-slider-thumb]:bg-onwei-beige"
             />
           </div>
-          <div className="flex items-center justify-between font-display text-[length:max(0.75rem,11px)] font-medium uppercase text-onwei-beige">
-            <span>fridge run</span>
-            <span>full marathon</span>
+          {/* Owner, 2026-12-07: three markers, left, middle and right. */}
+          <div className="grid grid-cols-3 font-display text-[length:max(0.75rem,11px)] font-medium uppercase text-onwei-beige">
+            <span>fridge runs</span>
+            <span className="text-center">daily walks</span>
+            <span className="text-right">beating my PBs</span>
           </div>
         </div>
 

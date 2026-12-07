@@ -90,7 +90,7 @@ export async function MembersTab({ page, q }: { page: number; q?: string }) {
               <AdminTableHeaderCell>Insider code</AdminTableHeaderCell>
               <AdminTableHeaderCell>Email</AdminTableHeaderCell>
               <AdminTableHeaderCell>Phone</AdminTableHeaderCell>
-              <AdminTableHeaderCell>Movement flex</AdminTableHeaderCell>
+              <AdminTableHeaderCell>Fitness level</AdminTableHeaderCell>
               <AdminTableHeaderCell>Came from</AdminTableHeaderCell>
               <AdminTableHeaderCell>Location</AdminTableHeaderCell>
               <AdminTableHeaderCell>Address link</AdminTableHeaderCell>

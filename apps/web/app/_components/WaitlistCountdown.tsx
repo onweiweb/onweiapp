@@ -54,11 +54,18 @@ function getClockSnapshot(): number {
 export function WaitlistCountdown({
   launchAt,
   showCountdown,
+  label = "Join the Insiders while it's open",
 }: {
   launchAt: string;
   showCountdown: boolean;
+  /** Line above the clock. */
+  label?: string;
 }) {
-  return showCountdown ? <LiveCountdown launchAt={launchAt} /> : <ComingSoon />;
+  return showCountdown ? (
+    <LiveCountdown launchAt={launchAt} label={label} />
+  ) : (
+    <ComingSoon />
+  );
 }
 
 // Same box height as the clock so the card layout does not jump. The brand
@@ -127,7 +134,13 @@ function ComingSoon() {
   );
 }
 
-function LiveCountdown({ launchAt }: { launchAt: string }) {
+function LiveCountdown({
+  launchAt,
+  label,
+}: {
+  launchAt: string;
+  label: string;
+}) {
   const target = new Date(launchAt).getTime();
   // useSyncExternalStore, not useEffect+setState, is React's sanctioned way
   // to read a value that changes outside of React (the clock): it renders
@@ -152,7 +165,7 @@ function LiveCountdown({ launchAt }: { launchAt: string }) {
   return (
     <div className="flex w-full flex-col items-center justify-center gap-3 rounded-[1.25rem] bg-onwei-green px-3 py-5 text-onwei-blue desk:gap-4 desk:px-6 desk:py-8">
       <p className="w-full text-center font-grotesk text-[length:max(0.875rem,12px)] font-bold desk:text-[length:max(1.125rem,12px)]">
-        Join the Insiders while it&apos;s open
+        {label}
       </p>
       <div className="flex w-full items-start justify-around desk:justify-center desk:gap-14">
         {units.map(([label, value]) => (

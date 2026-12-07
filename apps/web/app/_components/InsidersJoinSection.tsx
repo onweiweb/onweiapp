@@ -26,15 +26,17 @@ export function InsidersJoinForm({
     <ScrollReveal as="div" delay={0.1} id={id} className={className}>
       <div className="flex flex-col gap-3 max-desk:px-2">
         <p className="font-display text-[2.25rem] font-bold uppercase leading-[0.9] text-onwei-blue desk:text-[3rem]">
-          join onwei insiders
+          Become an Insider
         </p>
-        <p className="font-grotesk text-[length:max(0.875rem,11px)] leading-[1.3] text-onwei-blue">
-          {inviteOnly
-            ? "Insiders is invite-only. Get in with an Insider's number, or apply and we'll get back to you."
-            : place === "insiders"
-              ? "Takes under a minute. Your personal Insider code comes by email."
-              : "Takes under a minute. You'll get your card right after."}
-        </p>
+        {/* Owner, 2026-12-07: the waitlist page drops the "takes under a
+            minute" line so the form fits on a phone's first screen. */}
+        {inviteOnly || place === "insiders" ? (
+          <p className="font-grotesk text-[length:max(0.875rem,11px)] leading-[1.3] text-onwei-blue">
+            {inviteOnly
+              ? "Insiders is invite-only. Get in with an Insider's number, or apply and we'll get back to you."
+              : "Takes under a minute. Your personal Insider code comes by email."}
+          </p>
+        ) : null}
       </div>
       {inviteOnly ? (
         <InsiderAccessForm />

@@ -4,6 +4,7 @@ import Image from "@/_components/ScaledImage";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { HoverLink } from "./HoverLink";
+import { WaitlistPerks } from "./WaitlistPerks";
 
 // Figma nodes 945:4239 (web, logo lockup 945:4241) and 945:4389 (mobile,
 // 945:4391), a minimal header just for /waitlist, not SiteHeader (which
@@ -25,11 +26,14 @@ export function WaitlistHeader({
   navHref = "/about",
   navLabel = "About Us",
   inverted = false,
+  perks = false,
 }: {
   navHref?: string;
   navLabel?: string;
   // Swaps blue and green (blue strip, green logo and text). Used by /about.
   inverted?: boolean;
+  /** "Insider perks" strip, sticks with the header. */
+  perks?: boolean;
 } = {}) {
   const reduceMotion = useReducedMotion();
 
@@ -71,6 +75,7 @@ export function WaitlistHeader({
           {navLabel}
         </HoverLink>
       </div>
+      {perks ? <WaitlistPerks /> : null}
     </motion.header>
   );
 }
