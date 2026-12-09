@@ -7,6 +7,8 @@ import { ConsentCheckbox } from "./ConsentCheckbox";
 import { FieldError, INVALID_BORDER } from "./FieldError";
 import { PILL_INPUT } from "./formStyles";
 import { WaitlistSuccessModal } from "./WaitlistSuccessModal";
+import { HoneypotInput } from "./HoneypotInput";
+import { HONEYPOT_FIELD } from "../../lib/honeypot";
 import { getFirstTouch } from "../../lib/analytics/attribution";
 import { metaTrack, newMetaEventId } from "../../lib/analytics/metaPixel";
 import { useFormTracking } from "../../lib/analytics/useFormTracking";
@@ -68,7 +70,6 @@ export function WaitlistForm({
   const emailId = useId();
   const phoneId = useId();
   const sliderId = useId();
-  const honeypotId = useId();
 
   function setFieldError(field: Field, message?: string) {
     setFieldErrors((current) => {
@@ -95,8 +96,9 @@ export function WaitlistForm({
     setFieldErrors({});
 
     const form = event.currentTarget;
-    const company = (form.elements.namedItem("company") as HTMLInputElement)
-      ?.value;
+    const honeypot = (
+      form.elements.namedItem(HONEYPOT_FIELD) as HTMLInputElement | null
+    )?.value;
 
     const eventId = newMetaEventId();
     try {
@@ -109,7 +111,7 @@ export function WaitlistForm({
           phone,
           movementFlex,
           consent,
-          company,
+          [HONEYPOT_FIELD]: honeypot,
           source: place === "insiders" ? "insiders_page" : "coming_soon_page",
           attribution: getFirstTouch(),
           eventId,
@@ -171,15 +173,7 @@ export function WaitlistForm({
         instagramUrl={instagramUrl}
       />
       <form onSubmit={handleSubmit} className="flex w-full flex-col gap-4">
-        <input
-          id={honeypotId}
-          name="company"
-          type="text"
-          tabIndex={-1}
-          autoComplete="off"
-          aria-hidden
-          className="absolute left-[-624.9375rem] h-0 w-0 opacity-0"
-        />
+        <HoneypotInput />
 
         <label htmlFor={nameId} className="sr-only">
           Full name

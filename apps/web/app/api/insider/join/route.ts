@@ -42,8 +42,6 @@ const bodySchema = z.object({
   sessionPick: z.string().max(40).nullable().optional(),
   gearWish: z.string().max(600).nullable().optional(),
   consent: z.boolean().optional(),
-  // Honeypot: a real visitor never fills this hidden field.
-  company: z.string().optional(),
   attribution: z.unknown().optional(),
   // Shared with the browser pixel so Meta counts the signup once.
   eventId: z.string().max(64).optional(),
@@ -53,7 +51,6 @@ export async function POST(request: Request) {
   const parsed = await parseJsonBody(request, bodySchema);
   if (!parsed.ok) return invalidInput();
   const body = parsed.data;
-  if (body.company?.trim()) return NextResponse.json({ ok: true });
   if (body.consent !== true)
     return NextResponse.json(
       { ok: false, reason: "CONSENT_REQUIRED" },

@@ -20,6 +20,7 @@ import {
   sendWelcomeEmailInBackground,
 } from "../_lib/sendWelcomeEmail";
 import { renderWaitlistWelcomeEmail } from "@onwei/emails";
+import { HONEYPOT_FIELD, isHoneypotHit } from "../../../lib/honeypot";
 
 // Shape only. Whether a name/email/phone is acceptable is decided by
 // subscribeToWaitlist, which answers with the INVALID_* reasons the form
@@ -39,7 +40,7 @@ const bodySchema = z.object({
   movementFlex: z.number().optional(),
   // Honeypot, a real visitor never fills this hidden field. Present and
   // non-empty means a bot; pretend success without creating a row.
-  company: z.string().optional(),
+  [HONEYPOT_FIELD]: z.string().optional(),
   // Which page the form was on: the waitlist page before launch, /insiders after.
   source: z.enum(["coming_soon_page", "insiders_page"]).optional(),
   // Ticked consent checkbox. Required, enforced below.
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
   if (!parsed.ok) return invalidInput();
   const body = parsed.data;
 
-  if (body.company?.trim()) {
+  if (isHoneypotHit(body[HONEYPOT_FIELD], "waitlist")) {
     return NextResponse.json({ ok: true, alreadyJoined: false });
   }
 

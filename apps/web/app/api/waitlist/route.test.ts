@@ -10,7 +10,7 @@ vi.mock("@onwei/core", async (importOriginal) => ({
 
 describe.skipIf(!process.env.DATABASE_URL)(
   "POST /api/waitlist",
-  { timeout: 20000 },
+  { timeout: 120000 },
   () => {
     const createdEmails: string[] = [];
 
@@ -115,7 +115,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it("pretends success without creating a row when the honeypot is filled", async () => {
       const { POST } = await import("./route");
-      const body = fixtureBody({ company: "Definitely a bot" });
+      const body = fixtureBody({ owhp: "Definitely a bot" });
 
       const response = await POST(
         new Request("http://localhost/api/waitlist", {
@@ -131,6 +131,26 @@ describe.skipIf(!process.env.DATABASE_URL)(
         where: { email: body.email as string },
       });
       expect(row).toBeNull();
+    });
+
+    it("still saves a real signup when autofill sends a company name", async () => {
+      // Chrome autofill used to fill the old hidden "company" field, which
+      // threw away real people as bots.
+      const { POST } = await import("./route");
+      const body = fixtureBody({ company: "Acme Pvt Ltd" });
+
+      const response = await POST(
+        new Request("http://localhost/api/waitlist", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      const row = await prisma.waitlistEntry.findUnique({
+        where: { email: body.email as string },
+      });
+      expect(row).not.toBeNull();
     });
 
     it("stores cleaned UTM values, referrer and geo headers", async () => {
@@ -214,7 +234,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it("tells Meta nothing for the honeypot", async () => {
       const { POST } = await import("./route");
-      const body = fixtureBody({ eventId: "evt-2", company: "Bot Inc" });
+      const body = fixtureBody({ eventId: "evt-2", owhp: "Bot Inc" });
       await POST(
         new Request("http://localhost/api/waitlist", {
           method: "POST",

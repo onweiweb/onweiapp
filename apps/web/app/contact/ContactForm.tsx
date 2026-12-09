@@ -3,6 +3,8 @@
 import { useId, useState } from "react";
 import { FieldError, INVALID_BORDER } from "@/_components/FieldError";
 import { MESSAGE_INPUT, PILL_INPUT } from "@/_components/formStyles";
+import { HoneypotInput } from "@/_components/HoneypotInput";
+import { HONEYPOT_FIELD } from "../../lib/honeypot";
 import { useFormTracking } from "../../lib/analytics/useFormTracking";
 
 type Field = "fullName" | "email" | "phone" | "message";
@@ -64,14 +66,17 @@ export function ContactForm() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const company = new FormData(event.currentTarget).get("company");
+    const honeypot = new FormData(event.currentTarget).get(HONEYPOT_FIELD);
     tracking.submitAttempt();
     setStatus("sending");
     setNotice(null);
     const response = await fetch("/api/contact", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...values, company: company || undefined }),
+      body: JSON.stringify({
+        ...values,
+        [HONEYPOT_FIELD]: honeypot || undefined,
+      }),
     }).catch(() => null);
     const data = (await response?.json().catch(() => null)) as {
       ok: boolean;
@@ -126,14 +131,7 @@ export function ContactForm() {
       noValidate
       className="relative flex w-full flex-col gap-4"
     >
-      <input
-        name="company"
-        type="text"
-        tabIndex={-1}
-        autoComplete="off"
-        aria-hidden
-        className="absolute left-[-624.9375rem] h-0 w-0 opacity-0"
-      />
+      <HoneypotInput />
       {FIELDS.map((field) => {
         const id = `${baseId}-${field.name}`;
         const error = errors[field.name];

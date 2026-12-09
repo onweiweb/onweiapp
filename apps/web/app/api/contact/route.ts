@@ -15,6 +15,7 @@ import {
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { invalidInput } from "../_lib/invalidInput";
+import { HONEYPOT_FIELD, isHoneypotHit } from "../../../lib/honeypot";
 
 // Shape only; the plain-language checks live in validateContactInput.
 const bodySchema = z.object({
@@ -23,7 +24,7 @@ const bodySchema = z.object({
   phone: z.string().default(""),
   message: z.string().default(""),
   // Hidden field real visitors never fill (bots do).
-  company: z.string().optional(),
+  [HONEYPOT_FIELD]: z.string().optional(),
 });
 
 export async function POST(request: Request) {
@@ -41,7 +42,8 @@ export async function POST(request: Request) {
   if (!parsed.ok) return invalidInput();
 
   // Pretend it worked so bots learn nothing.
-  if (parsed.data.company) return NextResponse.json({ ok: true });
+  if (isHoneypotHit(parsed.data[HONEYPOT_FIELD], "contact"))
+    return NextResponse.json({ ok: true });
 
   const checked = validateContactInput(parsed.data);
   if (!checked.ok) {

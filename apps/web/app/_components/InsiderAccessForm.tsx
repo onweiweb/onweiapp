@@ -224,7 +224,6 @@ function JoinForm({
     session: useId(),
     gear: useId(),
     code: useId(),
-    honeypot: useId(),
   };
   const apply = path === "APPLY";
 
@@ -284,9 +283,6 @@ function JoinForm({
       setError("Enter the 6-digit code.");
       return;
     }
-    const company = (
-      event.currentTarget.elements.namedItem("company") as HTMLInputElement
-    )?.value;
     setWorking(true);
     setError(null);
     const eventId = newMetaEventId();
@@ -302,7 +298,6 @@ function JoinForm({
       sessionPick: session === null ? null : SESSIONS[session],
       gearWish: gearWish.trim() || null,
       consent,
-      company,
       attribution: getFirstTouch(),
       eventId,
     });
@@ -324,16 +319,6 @@ function JoinForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <label htmlFor={ids.honeypot} className="sr-only" aria-hidden>
-        Company
-      </label>
-      <input
-        id={ids.honeypot}
-        name="company"
-        tabIndex={-1}
-        autoComplete="off"
-        className="absolute left-[-624.9375rem] h-0 w-0 opacity-0"
-      />
       <label htmlFor={ids.name} className="sr-only">
         Full name
       </label>
