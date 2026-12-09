@@ -23,26 +23,14 @@ import {
   getStorefront,
   storefrontProductWhere,
 } from "./storefront";
-import { resolveCoupons } from "../commerce/couponEligibility";
-import { getCustomerIdentity } from "../commerce/customerIdentity";
-import {
-  cancelPreorder,
-  getPreorderCampaign,
-  getPreorderOverview,
-  nudgePreorderBalance,
-  runPreorderReminders,
-  savePreorderCampaign,
-  suggestPreorderRefund,
-} from "./index";
+import { getPreorderOverview, savePreorderCampaign } from "./index";
 
-// Runs the whole pre-order path against the dev database: fill the bag, pay
-// the reserve (stock held), pay the balance, the nudge and the deadline job,
-// and cancel to a credit. Razorpay is faked by stubbing fetch. Everything
-// made here is removed afterwards.
+// Runs the whole pre-order path against the dev database: Insiders only,
+// fill the bag, pay in full (stock sold). Razorpay is faked by stubbing
+// fetch. Everything made here is removed afterwards.
 
 const TAG = `pre-${crypto.randomUUID().slice(0, 8)}`;
 const razorpay = { keyId: "rzp_test_fake", keySecret: "fake_secret" };
-const DAY = 24 * 60 * 60 * 1000;
 
 function istToday(): string {
   return new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -188,11 +176,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
           name: `Test ${TAG}`,
           isActive: true,
           startDate: istToday(),
-          reserveLow: 500,
-          reserveHigh: 900,
-          reserveThreshold: 4000,
-          nudgeDaysBeforeClose: 7,
-          balanceDueDaysAfterClose: 7,
           expectedShipDate: null,
           productIds: [productId],
           insiderGiftVariantId: null,
@@ -236,12 +219,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
       vi.restoreAllMocks();
       const orders = await prisma.order.findMany({
         where: { customerId: { in: customerIds } },
-        select: { id: true, creditCouponId: true },
+        select: { id: true },
       });
       const orderIds = orders.map((o) => o.id);
-      const creditIds = orders
-        .map((o) => o.creditCouponId)
-        .filter((id): id is string => Boolean(id));
       await prisma.refund.deleteMany({ where: { orderId: { in: orderIds } } });
       await prisma.couponRedemption.deleteMany({
         where: { orderId: { in: orderIds } },
@@ -257,10 +237,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
         where: { orderId: { in: orderIds } },
       });
       await prisma.order.deleteMany({ where: { id: { in: orderIds } } });
-      await prisma.discountRule.deleteMany({
-        where: { couponId: { in: creditIds } },
+      await prisma.waitlistEntry.deleteMany({
+        where: { email: { startsWith: `${TAG}-` } },
       });
-      await prisma.coupon.deleteMany({ where: { id: { in: creditIds } } });
       await prisma.cartItem.deleteMany({
         where: { cart: { customerId: { in: customerIds } } },
       });
@@ -313,15 +292,24 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await prisma.warehouse.deleteMany({ where: { id: warehouseId } });
     }, 240000);
 
-    async function makeCustomer() {
+    /** A signed-in customer; an approved Insider unless `insider` is false. */
+    async function makeCustomer(insider = true) {
+      const email = `${TAG}-${customerIds.length}@example.test`;
       const customer = await prisma.customer.create({
-        data: {
-          email: `${TAG}-${customerIds.length}@example.test`,
-          emailVerifiedAt: new Date(),
-          name: "Pre Buyer",
-        },
+        data: { email, emailVerifiedAt: new Date(), name: "Pre Buyer" },
       });
       customerIds.push(customer.id);
+      if (insider)
+        await prisma.waitlistEntry.create({
+          data: {
+            fullName: "Pre Buyer",
+            email,
+            phone: `+9198${Math.floor(10000000 + Math.random() * 89999999)}`,
+            consentVersion: "test",
+            status: "APPROVED",
+            insiderCode: `T${TAG}${customerIds.length}`.toUpperCase(),
+          },
+        });
       const address = await prisma.address.create({
         data: {
           customerId: customer.id,
@@ -368,7 +356,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       });
     }
 
-    async function reserve(quantity: number) {
+    async function preorder(quantity: number) {
       const buyer = await makeCustomer();
       const owner = { customerId: buyer.id };
       const added = await addToCart(owner, variantId, quantity);
@@ -386,7 +374,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       const paid = await markOrderPaid({
         razorpayOrderId: placed.razorpay!.orderId,
         paymentId: `pay_${TAG}_${++counter}`,
-        amountPaise: placed.reserveTotal!,
+        amountPaise: placed.total,
         razorpay,
       });
       return { buyer, view, preorder: view.preorder, placed, paid };
@@ -427,7 +415,8 @@ describe.skipIf(!process.env.DATABASE_URL)(
     });
 
     it("takes only campaign products in the bag, and shuts it when no lap runs", async () => {
-      const owner = { customerId: null, guestToken: `guest-${TAG}` };
+      const buyer = await makeCustomer();
+      const owner = { customerId: buyer.id };
       try {
         expect(await addToCart(owner, boxVariantId, 1)).toEqual({
           ok: false,
@@ -463,12 +452,38 @@ describe.skipIf(!process.env.DATABASE_URL)(
         }
       } finally {
         await prisma.cartItem.deleteMany({
-          where: { cart: { guestToken: owner.guestToken } },
-        });
-        await prisma.cart.deleteMany({
-          where: { guestToken: owner.guestToken },
+          where: { cart: { customerId: buyer.id } },
         });
       }
+    });
+
+    it("lets only signed-in Insiders pre-order", async () => {
+      const guest = { customerId: null, guestToken: `guest-${TAG}` };
+      expect(await addToCart(guest, variantId, 1)).toEqual({
+        ok: false,
+        reason: "INSIDERS_ONLY",
+      });
+      expect(await quickAddProduct(guest, productId)).toEqual({
+        ok: false,
+        reason: "INSIDERS_ONLY",
+      });
+      const outsider = await makeCustomer(false);
+      expect(
+        await addToCart({ customerId: outsider.id }, variantId, 1),
+      ).toEqual({ ok: false, reason: "INSIDERS_ONLY" });
+      expect(
+        (await getCartView({ customerId: outsider.id })).insidersOnly,
+      ).toBe(true);
+
+      // A waiting application isn't an Insider yet.
+      const waiting = await makeCustomer();
+      await prisma.waitlistEntry.updateMany({
+        where: { email: `${TAG}-${customerIds.length - 1}@example.test` },
+        data: { status: "APPLIED" },
+      });
+      expect(await addToCart({ customerId: waiting.id }, variantId, 1)).toEqual(
+        { ok: false, reason: "INSIDERS_ONLY" },
+      );
     });
 
     it("empties every bag when the site switches to pre-order mode", async () => {
@@ -504,28 +519,19 @@ describe.skipIf(!process.env.DATABASE_URL)(
       }
     });
 
-    it("reserves ₹500 up to ₹4,000 of products and ₹900 above, before discounts", async () => {
+    it("prices the bag with the lap discount and its gifts", async () => {
       const buyer = await makeCustomer();
       const owner = { customerId: buyer.id };
-      await addToCart(owner, variantId, 1);
-      const one = await getCartView(owner);
-      expect(one.preorder).toMatchObject({
+      await addToCart(owner, variantId, 2);
+      const view = await getCartView(owner);
+      expect(view.preorder).toMatchObject({
         tierLabel: "Tier 1",
-        productTotal: 400000,
-        reserveTotal: 50000,
-      });
-      expect(one.pricing.discountTotal).toBe(60000); // 15% of ₹4,000
-      expect(one.preorder!.balanceDue).toBe(one.pricing.total - 50000);
-
-      await setCartQuantity(owner, variantId, 2);
-      const two = await getCartView(owner);
-      expect(two.preorder).toMatchObject({
         productTotal: 800000,
-        reserveTotal: 90000,
       });
-      expect(two.preorder!.gifts).toMatchObject([
+      expect(view.preorder!.gifts).toMatchObject([
         { variantId: boxVariantId, quantity: 2, reason: "Tier 1 mystery box" },
       ]);
+      expect(view.canCheckout).toBe(true);
     });
 
     it("previews each tier's price for everyone and for Insiders", async () => {
@@ -535,18 +541,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
           { label: "Tier 1", percent: 15 },
           { label: "Tier 2", percent: 10 },
         ],
-        reserve: {
-          reserveLow: 50000,
-          reserveHigh: 90000,
-          reserveThreshold: 400000,
-        },
       });
       expect(preview?.price).toBe(400000);
       const [one, two] = preview!.tiers;
       expect(one!.everyone.total).toBeLessThan(two!.everyone.total);
       expect(one!.insider.total).toBeLessThanOrEqual(one!.everyone.total);
-      expect(one!.everyone.reserveTotal).toBe(50000);
-      expect(one!.everyone.balanceDue).toBe(one!.everyone.total - 50000);
     });
 
     it("gives every gift option its value", async () => {
@@ -556,13 +555,15 @@ describe.skipIf(!process.env.DATABASE_URL)(
       expect(box?.value).toBe(100000);
     });
 
-    it("holds stock at reserve, empties the bag, and takes the balance any time", async () => {
+    it("charges the full total, confirms the order and sells the stock", async () => {
       await setStock(3, 0);
-      const first = await reserve(2);
-      expect(first.paid).toMatchObject({ ok: true, status: "RESERVED" });
+      const first = await preorder(2);
+      expect(first.placed).toMatchObject({ ok: true });
+      expect(first.placed.razorpay!.amount).toBe(first.view.pricing.total);
+      expect(first.paid).toMatchObject({ ok: true, status: "CONFIRMED" });
       expect(await stockOf(variantId)).toMatchObject({
-        quantityOnHand: 3,
-        quantityReserved: 2,
+        quantityOnHand: 1,
+        quantityReserved: 0,
       });
       expect(
         await prisma.cartItem.count({
@@ -572,10 +573,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
       const order = await prisma.order.findUniqueOrThrow({
         where: { id: first.placed.orderId },
       });
+      expect(order).toMatchObject({ kind: "PREORDER", status: "CONFIRMED" });
       // No boxes in stock: the order goes ahead, flagged for staff.
       expect(order.needsAttention).toMatch(/out of stock/);
 
-      // Only 1 left: a second customer can't take 2.
+      // Only 1 left: a second Insider can't take 2.
       const buyer = await makeCustomer();
       expect(
         await addToCart({ customerId: buyer.id }, variantId, 2),
@@ -585,135 +587,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
         limited: true,
       });
 
-      const { getBalancePayment } = await import("./balance");
-      const pay = await getBalancePayment(
-        first.buyer.id,
-        first.placed.orderNumber,
-        razorpay,
-      );
-      const balance = await markOrderPaid({
-        razorpayOrderId: pay!.orderId,
-        paymentId: `pay_${TAG}_${++counter}`,
-        amountPaise: first.preorder.balanceDue,
-        razorpay,
-      });
-      expect(balance).toMatchObject({ ok: true, status: "CONFIRMED" });
-      expect(await stockOf(variantId)).toMatchObject({
-        quantityOnHand: 1,
-        quantityReserved: 0,
-      });
-
       const overview = await getPreorderOverview(campaignId);
       expect(overview.orders).toBeGreaterThanOrEqual(1);
-    });
-
-    it("turns a cancelled reservation into a year-long credit and frees the stock", async () => {
-      await setStock(5, 5);
-      const { buyer, placed, preorder } = await reserve(1);
-      expect(await stockOf(variantId)).toMatchObject({ quantityReserved: 1 });
-      const cancelled = await cancelPreorder({
-        orderId: placed.orderId,
-        mode: "CREDIT",
-        reason: "Changed my mind",
-        customerId: buyer.id,
-      });
-      expect(cancelled.ok).toBe(true);
-      if (!cancelled.ok) return;
-      expect(cancelled.amount).toBe(preorder.reserveTotal);
-      expect(cancelled.creditCode).toMatch(/^CR-/);
-      const days = (cancelled.creditEndsAt!.getTime() - Date.now()) / DAY;
-      expect(Math.round(days)).toBe(365);
-      expect(await stockOf(variantId)).toMatchObject({ quantityReserved: 0 });
-      expect(await stockOf(boxVariantId)).toMatchObject({
-        quantityReserved: 0,
-      });
-
-      const identity = await getCustomerIdentity(buyer.id);
-      const resolved = await resolveCoupons({
-        codes: [cancelled.creditCode!],
-        identity,
-        insider: null,
-      });
-      expect(resolved.coupons[0]).toMatchObject({
-        isCredit: true,
-        appliesTo: "BOTH",
-        give: { type: "FLAT", amount: 50000 },
-      });
-    });
-
-    it("locks cancelling once the nudge goes out", async () => {
-      await setStock(5, 5);
-      const { buyer, placed } = await reserve(1);
-      const nudged = await nudgePreorderBalance({
-        orderIds: [placed.orderId],
-        actor: { staffUserId },
-      });
-      expect(nudged.nudged.map((n) => n.orderId)).toEqual([placed.orderId]);
-      const again = await nudgePreorderBalance({
-        orderIds: [placed.orderId],
-        actor: { staffUserId },
-      });
-      expect(again).toMatchObject({ nudged: [], skipped: 1 });
-      expect(
-        await cancelPreorder({
-          orderId: placed.orderId,
-          mode: "CREDIT",
-          reason: "Changed my mind",
-          customerId: buyer.id,
-        }),
-      ).toEqual({ ok: false, reason: "NOT_CANCELLABLE" });
-    });
-
-    it("nudges a week before close, sends a last call, then makes credit after the due date", async () => {
-      await setStock(5, 5);
-      const { placed } = await reserve(1);
-      const campaign = (await getPreorderCampaign(campaignId))!;
-      const { nudgeAt, balanceDueAt } = campaign.deadlines;
-
-      const early = await runPreorderReminders(
-        new Date(nudgeAt.getTime() - DAY),
+      expect(overview.collected).toBeGreaterThanOrEqual(
+        first.view.pricing.total,
       );
-      expect(early.remind.map((r) => r.orderId)).not.toContain(placed.orderId);
-
-      const nudge = await runPreorderReminders(
-        new Date(nudgeAt.getTime() + 1),
-        campaignId,
-      );
-      expect(nudge.remind).toContainEqual({
-        orderId: placed.orderId,
-        orderNumber: placed.orderNumber,
-        reminder: 0,
-      });
-
-      const last = await runPreorderReminders(
-        new Date(balanceDueAt.getTime() - DAY),
-        campaignId,
-      );
-      expect(last.remind).toContainEqual({
-        orderId: placed.orderId,
-        orderNumber: placed.orderNumber,
-        reminder: 1,
-      });
-
-      const due = await runPreorderReminders(balanceDueAt, campaignId);
-      expect(due.creditMade.map((c) => c.orderId)).toContain(placed.orderId);
-      const order = await prisma.order.findUniqueOrThrow({
-        where: { id: placed.orderId },
-      });
-      expect(order.status).toBe("CANCELLED");
-      expect(order.creditCouponId).toBeTruthy();
-    });
-
-    it("suggests a cash refund without the gateway fee", async () => {
-      await setStock(5, 5);
-      const { placed } = await reserve(1);
-      const suggestion = await suggestPreorderRefund(placed.orderId, razorpay);
-      expect(suggestion).toEqual({
-        reserve: 50000,
-        gatewayFee: 1180,
-        suggested: 48820,
-        keepsFee: true,
-      });
     });
   },
 );

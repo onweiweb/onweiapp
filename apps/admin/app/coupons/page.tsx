@@ -97,10 +97,7 @@ export default async function CouponsPage({
         <InsiderDiscountTab canManage={can("waitlist:manage")} />
       ) : null}
       {tab === "preorder" ? (
-        <PreorderTab
-          canManage={can("coupon:update")}
-          canAskBalance={can("order:updateStatus")}
-        />
+        <PreorderTab canManage={can("coupon:update")} />
       ) : null}
       {tab === "checker" ? <CheckerTab /> : null}
     </main>

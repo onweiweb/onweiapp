@@ -314,8 +314,11 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
 - Commerce (pushed 3650c51 onward): Insider codes, coupon builder, sign-in by email, phone (SMS via MSG91, WhatsApp via
   Gupshup) or Insider ID, cart, checkout with Razorpay and COD, account, returns, staff order tools.
 - Printed Insider cards (85af9e4): 500 pre-made codes in `InsiderCode`; the Insider email is sent only from admin.
-- Pre-orders through the bag (reworked 5ac0785): reserve ₹500 up to ₹4,000 and ₹900 above, stock held at reserve,
-  balance nudge, credit if unpaid. Invite-only Insiders with invite rewards (switch in admin). Sections 14a and 20.
+- Pre-orders through the bag, Insiders only, paid in full (owner, 2026-12-09; the reserve/balance/nudge/credit flow was
+  removed). Non-Insiders who try to add a pre-order get `InsidersOnlyPopup` (apply on /insiders, owner approves).
+  Pre-orders are not sent to iThink automatically: staff send them from the order page when stock is ready. Deposit
+  columns, `RESERVED` and the three `PREORDER_*` WhatsApp enum values stay in the DB until a clean-up migration after
+  launch (`RETIRED_PURPOSES`). Invite-only Insiders with invite rewards (switch in admin). Sections 14a and 20.
 - iThink Logistics (0b9c350, fdc5f69, ec1b73d, 9026df1): cards and orders booked automatically, PIN check at checkout,
   shipped and delivered emails, staff paste tracking numbers when iThink doesn't return one, and the webhook
   `POST /api/webhooks/ithink` (Bearer `ITHINK_WEBHOOK_TOKEN`, web) that re-checks with Track Order. Waiting for iThink

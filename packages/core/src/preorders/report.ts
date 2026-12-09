@@ -2,7 +2,7 @@ import { prisma } from "@onwei/database";
 import { toMinorUnits } from "../catalog/helpers";
 
 /**
- * Admin numbers for the pre-order page: what's been reserved per product
+ * Admin numbers for the pre-order page: what's been ordered per product
  * size and colour, what stock there is, how many mystery boxes and Insider
  * gifts are owed, and each tier's count. Counts only, no customer details.
  */
@@ -12,12 +12,8 @@ export interface PreorderDemandRow {
   productId: string;
   name: string;
   variantLabel: string;
-  /** Reserve paid (stock held), balance nudge not sent yet. */
-  waiting: number;
-  /** Balance nudge sent, not paid yet. */
-  asked: number;
-  /** Balance paid. */
-  paid: number;
+  /** Units in paid pre-orders. */
+  ordered: number;
   /** Free stock right now. */
   stock: number;
   isFree: boolean;
@@ -26,24 +22,11 @@ export interface PreorderDemandRow {
 export interface PreorderOverview {
   orders: number;
   units: number;
-  /** Paise. */
-  reserveCollected: number;
-  /** Paise still to come from reserved orders. */
-  balanceOutstanding: number;
+  /** Paise paid for these pre-orders. */
+  collected: number;
   byTier: { label: string; orders: number; units: number }[];
   items: PreorderDemandRow[];
   gifts: PreorderDemandRow[];
-  /** Reserved orders with the balance still to pay, oldest first. */
-  unpaid: {
-    orderId: string;
-    orderNumber: string;
-    tierLabel: string | null;
-    /** Paise. */
-    reserveTotal: number;
-    balanceDue: number;
-    paidAt: Date | null;
-    nudgedAt: Date | null;
-  }[];
 }
 
 export async function getPreorderOverview(
@@ -59,13 +42,8 @@ export async function getPreorderOverview(
     orderBy: [{ paidAt: "asc" }, { id: "asc" }],
     select: {
       id: true,
-      orderNumber: true,
-      paidAt: true,
-      balanceNudgedAt: true,
-      status: true,
       preorderTierLabel: true,
-      reserveTotal: true,
-      balanceDue: true,
+      total: true,
       items: {
         select: {
           productVariantId: true,
@@ -89,30 +67,16 @@ export async function getPreorderOverview(
   const overview: PreorderOverview = {
     orders: orders.length,
     units: 0,
-    reserveCollected: 0,
-    balanceOutstanding: 0,
+    collected: 0,
     byTier: [],
     items: [],
     gifts: [],
-    unpaid: [],
   };
   const tiers = new Map<string, { orders: number; units: number }>();
   const rows = new Map<string, PreorderDemandRow>();
 
   for (const order of orders) {
-    overview.reserveCollected += toMinorUnits(order.reserveTotal ?? 0);
-    if (order.status === "RESERVED") {
-      overview.balanceOutstanding += toMinorUnits(order.balanceDue ?? 0);
-      overview.unpaid.push({
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        tierLabel: order.preorderTierLabel,
-        reserveTotal: toMinorUnits(order.reserveTotal ?? 0),
-        balanceDue: toMinorUnits(order.balanceDue ?? 0),
-        paidAt: order.paidAt,
-        nudgedAt: order.balanceNudgedAt,
-      });
-    }
+    overview.collected += toMinorUnits(order.total);
     const units = order.items
       .filter((i) => !i.isFree)
       .reduce((sum, i) => sum + i.quantity, 0);
@@ -125,12 +89,6 @@ export async function getPreorderOverview(
     tier.units += units;
     tiers.set(order.preorderTierLabel ?? "", tier);
 
-    const stage =
-      order.status !== "RESERVED"
-        ? "paid"
-        : order.balanceNudgedAt
-          ? "asked"
-          : "waiting";
     for (const item of order.items) {
       const key = `${item.isFree ? "g" : "p"}:${item.productVariantId}`;
       const row = rows.get(key) ?? {
@@ -138,16 +96,14 @@ export async function getPreorderOverview(
         productId: item.productVariant.productId,
         name: item.productName,
         variantLabel: item.variantLabel,
-        waiting: 0,
-        asked: 0,
-        paid: 0,
+        ordered: 0,
         stock: item.productVariant.inventory.reduce(
           (sum, r) => sum + Math.max(0, r.quantityOnHand - r.quantityReserved),
           0,
         ),
         isFree: item.isFree,
       };
-      row[stage] += item.quantity;
+      row.ordered += item.quantity;
       rows.set(key, row);
     }
   }

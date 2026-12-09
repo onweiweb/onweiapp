@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { hasPermission } from "@onwei/auth";
 import {
@@ -21,8 +20,6 @@ import {
 } from "../../_lib/orderStatusLabels";
 import { OrderStatusForm } from "../../_components/OrderStatusForm";
 import { OrderDelivery } from "../../_components/OrderDelivery";
-import { CancelPreorderForm } from "../../_components/CancelPreorderForm";
-import { SendNudgeButton } from "../../_components/SendNudgeButton";
 import {
   CancelOrderForm,
   RefundForm,
@@ -197,46 +194,12 @@ export default async function OrderDetailPage({
                   "-"}
               </dd>
             </div>
-            <div>
-              <dt className="text-onwei-blue/60">Paid now (reserve)</dt>
-              <dd>{money(order.reserveTotal ?? 0)}</dd>
-            </div>
-            <div>
-              <dt className="text-onwei-blue/60">Balance</dt>
-              <dd>
-                {money(order.balanceDue ?? 0)}
-                {order.balancePaidAt
-                  ? " (paid)"
-                  : order.balanceNudgedAt
-                    ? ` (nudge sent ${order.balanceNudgedAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}${order.balanceReminderCount ? ", last call sent" : ""}; the customer can't cancel now)`
-                    : " (not paid yet, no nudge sent)"}
-              </dd>
-            </div>
-            {order.creditCouponId ? (
-              <div>
-                <dt className="text-onwei-blue/60">Kept as credit</dt>
-                <dd>
-                  <Link
-                    className="underline"
-                    href={`/coupons/${order.creditCouponId}`}
-                  >
-                    See the credit code
-                  </Link>
-                </dd>
-              </div>
-            ) : null}
           </dl>
-          {order.status === "RESERVED" &&
-          canUpdate &&
-          !order.balanceNudgedAt &&
-          !order.balancePaidAt ? (
-            <div>
-              <SendNudgeButton orderId={order.id} />
-            </div>
-          ) : null}
-          {order.status === "RESERVED" && canUpdate ? (
-            <CancelPreorderForm orderId={order.id} canRefund={canRefund} />
-          ) : null}
+          <p className="text-sm text-onwei-blue/80">
+            Paid in full. Pre-orders aren&apos;t sent to iThink by themselves:
+            when the stock is ready, send it with the delivery tools on this
+            page.
+          </p>
         </AdminCard>
       ) : null}
 

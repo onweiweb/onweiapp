@@ -38,7 +38,6 @@ interface Result {
       short?: number;
     }[];
   };
-  reserve: { reserveTotal: number; balanceDue: number } | null;
   unknownCodes: string[];
   pausedCodes: string[];
 }
@@ -195,18 +194,6 @@ export function PriceChecker({
             value={p.shippingFee === 0 ? "Free" : rupees(p.shippingFee)}
           />
           <Row label="Customer pays" value={rupees(p.total)} bold />
-          {result.reserve ? (
-            <>
-              <Row
-                label="Paid now (reserve)"
-                value={rupees(result.reserve.reserveTotal)}
-              />
-              <Row
-                label="Paid when it's ready"
-                value={rupees(result.reserve.balanceDue)}
-              />
-            </>
-          ) : null}
           <ul className="mt-3 flex flex-col gap-1 text-onwei-blue/70">
             {insider && !p.insiderApplied ? (
               <li>

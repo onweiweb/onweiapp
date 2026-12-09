@@ -42,7 +42,7 @@ export default async function CheckoutAbandonedPage({
           </h1>
           <p className="font-grotesk text-[length:max(0.9375rem,13px)] leading-[1.6]">
             {preorder
-              ? "Your pre-order isn't reserved yet. Pay the reserve to keep your spot at this lap's price."
+              ? "Your pre-order isn't paid yet. Pay now to keep this lap's price."
               : "Your bag's saved, just how you left it. Pick up where you stopped and check out in a couple of taps."}
           </p>
           <p className="flex items-center gap-3 rounded-full bg-onwei-blue px-5 py-3 font-grotesk text-[length:max(0.8125rem,11px)] text-onwei-beige">
@@ -55,14 +55,16 @@ export default async function CheckoutAbandonedPage({
             {order.awaitingPayment
               ? "We're holding your items for a few minutes. After that they go back on sale."
               : preorder
-                ? "The hold has ended. Start again from the product to reserve it."
+                ? "The hold has ended. Start again from the product to pre-order it."
                 : "Items in your bag aren't reserved until you complete checkout."}
           </p>
           <CheckoutSteps current={2} />
           <OrderDetailsCard order={order} title="Your details" />
           <RetryPayment
             orderNumber={order.orderNumber}
-            primaryLabel={preorder ? "Pay the reserve" : "Complete checkout"}
+            primaryLabel={
+              preorder ? "Pay for your pre-order" : "Complete checkout"
+            }
             secondary={{
               label: preorder ? "See pre-orders" : "Continue shopping",
               href: "/collection/all",
@@ -82,7 +84,7 @@ export default async function CheckoutAbandonedPage({
           <OrderSummaryCard
             order={order}
             badge={preorder ? "Pre-order" : "In your cart"}
-            totalLabel={preorder ? "Pay now to reserve" : "Total"}
+            totalLabel="Total"
           />
         </div>
       </div>

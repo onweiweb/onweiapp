@@ -5,10 +5,10 @@ import type { OrderStatus } from "@onwei/database";
  * Terminal states (REFUNDED) have no outgoing transitions.
  */
 const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-  // A pre-order goes PENDING to RESERVED (reserve paid), then CONFIRMED
-  // once the balance is paid.
-  PENDING: ["CONFIRMED", "RESERVED", "CANCELLED"],
-  RESERVED: ["CONFIRMED", "CANCELLED"],
+  PENDING: ["CONFIRMED", "CANCELLED"],
+  // Retired with the pre-order deposit (pre-orders are paid in full now).
+  // The value stays in the database enum until the clean-up migration.
+  RESERVED: ["CANCELLED"],
   // The courier can pick up an order nobody marked packed, and a delivery
   // can be seen without the out-for-delivery scan (iThink updates are read
   // when staff press "Update", so steps get skipped).

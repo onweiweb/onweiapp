@@ -45,12 +45,15 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 - **Launch:** flip prod from WAITLIST to LIVE (admin Settings, site mode). Check Homepage, a collection page and a
   product page right after: those pages are prebuilt.
-- **Pre-orders:** create the campaign and gift-only products, enter stock in Inventory (reserves hold stock), submit the
-  three pre-order WhatsApp templates (Utility), set site mode to PREORDERS when ready.
+- **Pre-orders (Insiders only, paid in full, from 2026-12-09):** create the campaign and gift-only products, enter stock
+  in Inventory (pre-orders sell only what's in stock), replace the "Pre-orders" section of the Terms on prod (Legal
+  pages; prod text still describes the reserve, the new default is in `defaultLegalContent.ts`) and drop the reserve
+  sentence from "Returns and refunds", then set site mode to PREORDERS. Send each paid pre-order to iThink from its
+  order page when the stock is ready.
 - **Insiders:** invite reward rules, flip the join mode to invite-only, Insider tiers (none set), send the Insider email
   (Resend free plan: 100 a day).
-- **Shop:** GST rate and HSN per product; shop rules (free delivery threshold, delivery fee, COD fee and limits, return
-  window); marquee text (still says ₹1500); give a role the refund permission.
+- **Shop:** GST rate and HSN per product; shop rules (free delivery threshold, delivery fee, return window); cash on delivery
+  on or off, its fee and limits are on the COD money page (client wants it off for now, 2026-12-09); marquee text (still says ₹1500); give a role the refund permission.
 - **Delivery:** empty shipper box weights per category; confirm the Yoga box (37 x 17 x 14 in is about 29 kg by volume).
 - **Content:** remove the placeholder photo rows on prod products (then delete the old `placeholder-*.png` files from
   the repo); movers number, and the video links (Website content, Homepage sections, "Reviews number and videos": homepage
@@ -115,5 +118,9 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 - Tests: the two failing tests are fixed, DB tests default to a 60s timeout and DB test files run one at a time
   in every package (2026-11-28). Run the full DB suite once to confirm nothing else is flaky.
+- After launch (site mode LIVE): one clean-up migration drops the unused pre-order deposit columns (`Order.reserveTotal`,
+  `balanceDue`, `balance*`, `creditCouponId`; campaign `reserve*`, `nudgeDaysBeforeClose`, `balanceDueDaysAfterClose`,
+  `reserveAmount`; `StoreSetting.refundKeepsGatewayFee`), `OrderStatus.RESERVED` and the `PREORDER_*` WhatsApp purposes
+  (then remove `RETIRED_PURPOSES`). Check prod has no RESERVED orders first.
 - Dashboard counts may move to summary tables (schema change); `InventoryLog.productVariantId` can be made required in a
   later migration.

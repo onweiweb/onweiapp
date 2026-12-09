@@ -5,7 +5,6 @@ import {
   INDIAN_STATES,
   getAccountSummary,
   listAddresses,
-  listCustomerCredits,
   getInviteProgress,
   listCustomerOrders,
 } from "@onwei/core";
@@ -59,10 +58,7 @@ export default async function AccountPage({
       : null,
     phone: account.phoneVerified ? account.phone : null,
   };
-  const [credits, invites] = await Promise.all([
-    listCustomerCredits(identity),
-    account.insider ? getInviteProgress(identity) : Promise.resolve(null),
-  ]);
+  const invites = account.insider ? await getInviteProgress(identity) : null;
 
   return (
     <CheckoutShell header="site">
@@ -104,35 +100,6 @@ export default async function AccountPage({
         ) : null}
 
         {invites ? <InviteCard progress={invites} /> : null}
-
-        {credits.length ? (
-          <Card className="flex flex-col gap-3">
-            <h2 className="font-display text-[length:max(1.125rem,14px)] font-bold">
-              My credits
-            </h2>
-            <ul className="flex flex-col gap-2">
-              {credits.map((c) => (
-                <li
-                  key={c.code}
-                  className="flex flex-wrap items-center justify-between gap-2 font-grotesk text-[length:max(0.8125rem,11px)]"
-                >
-                  <span>
-                    <strong className="tracking-[0.1em]">{c.code}</strong>
-                    {c.description ? ` · ${c.description}` : ""}
-                  </span>
-                  <span>
-                    {rupees(c.left)} left
-                    {c.endsAt ? `, until ${DATE.format(c.endsAt)}` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="font-grotesk text-[length:max(0.75rem,11px)]">
-              Type the code at checkout. Anything you don&apos;t use stays for
-              next time.
-            </p>
-          </Card>
-        ) : null}
 
         <nav aria-label="Account sections" className="flex gap-2">
           {TABS.map((t) => (
@@ -251,12 +218,9 @@ async function Orders({ customerId }: { customerId: string }) {
                 {DATE.format(order.placedAt)} · {order.itemCount} item
                 {order.itemCount === 1 ? "" : "s"} · {rupees(order.total)}
               </span>
-              {order.preorder ? (
+              {order.isPreorder ? (
                 <span className="block font-grotesk text-[length:max(0.75rem,11px)]">
-                  Pre-order · reserve paid {rupees(order.preorder.reserveTotal)}
-                  {order.preorder.balanceDue > 0
-                    ? ` · balance due ${rupees(order.preorder.balanceDue)}`
-                    : ""}
+                  Pre-order · paid in full
                 </span>
               ) : null}
             </span>
@@ -265,9 +229,7 @@ async function Orders({ customerId }: { customerId: string }) {
             >
               {order.awaitingPayment
                 ? "Finish payment"
-                : order.preorder?.balanceNudged && order.preorder.balanceDue > 0
-                  ? "Balance due"
-                  : ORDER_STATUS_LABELS[order.status]}
+                : ORDER_STATUS_LABELS[order.status]}
             </span>
           </Link>
         </li>

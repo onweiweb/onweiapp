@@ -26,7 +26,7 @@ export default async function SettingsPage({
       <main className="flex flex-col gap-6">
         <PageHeader
           title="Site settings"
-          description="Delivery fee, cash on delivery and return rules for the shop."
+          description="Delivery fee and return rules for the shop. Cash on delivery is on the COD money page."
         />
         <AdminTabLinks basePath="/settings" tabs={TABS} active={tab} />
         <StoreSettingsForm
@@ -35,11 +35,6 @@ export default async function SettingsPage({
             ...store,
             freeShippingThreshold: rupees(store.freeShippingThreshold),
             deliveryFee: rupees(store.deliveryFee),
-            codFee: rupees(store.codFee),
-            codMinOrder:
-              store.codMinOrder === null ? null : rupees(store.codMinOrder),
-            codMaxOrder:
-              store.codMaxOrder === null ? null : rupees(store.codMaxOrder),
           }}
         />
       </main>

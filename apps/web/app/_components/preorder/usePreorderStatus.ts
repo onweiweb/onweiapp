@@ -3,7 +3,7 @@
 import type { PreorderPublicStatus } from "@onwei/core";
 import { useEffect, useState } from "react";
 
-// One request per page load, shared by the banner, pop-up and Reserve
+// One request per page load, shared by the banner, pop-up and Pre-order
 // buttons. Null until it has loaded (nothing pre-order shows until then).
 let pending: Promise<PreorderPublicStatus | null> | null = null;
 
@@ -11,10 +11,6 @@ const NOT_LIVE: PreorderPublicStatus = {
   state: "LIVE",
   live: false,
   opensAt: null,
-  reserveLow: 0,
-  reserveHigh: 0,
-  reserveThreshold: 0,
-  balanceDueBy: null,
   productIds: [],
   tiers: [],
   liveIndex: -1,
@@ -48,7 +44,7 @@ export function usePreorderStatus(): PreorderPublicStatus | null {
   return status;
 }
 
-/** True when this product can be reserved right now. */
+/** True when this product can be pre-ordered right now. */
 export function isOnPreorder(
   status: PreorderPublicStatus | null,
   productId: string | undefined,
@@ -62,13 +58,13 @@ export function isOnPreorder(
  * What a product's buy button does right now. LOADING until the status is
  * known, so a click can never land in the wrong mode.
  * - SHOP: normal add to bag.
- * - RESERVE: pre-order is open for this product: it goes in the bag and
- *   checkout charges the reserve.
+ * - PREORDER: pre-order is open for this product: Insiders put it in the
+ *   bag and pay in full; everyone else gets the "join the Insiders" pop-up.
  * - SOON / CLOSED: on the campaign, but no lap is running.
  * - LAUNCH: pre-order mode, not on the campaign: waits for launch.
  */
 export type BuyMode =
-  "LOADING" | "SHOP" | "RESERVE" | "SOON" | "CLOSED" | "LAUNCH";
+  "LOADING" | "SHOP" | "PREORDER" | "SOON" | "CLOSED" | "LAUNCH";
 
 export function buyModeFor(
   status: PreorderPublicStatus | null,
@@ -80,12 +76,12 @@ export function buyModeFor(
     productId && status.productIds.includes(productId),
   );
   if (!onCampaign) return "LAUNCH";
-  if (status.state === "PREORDER_OPEN") return "RESERVE";
+  if (status.state === "PREORDER_OPEN") return "PREORDER";
   if (status.state === "PREORDER_SOON") return "SOON";
   return "CLOSED";
 }
 
-/** Button and note text for the modes that can't buy or reserve. */
+/** Button and note text for the modes that can't buy or pre-order. */
 export function waitingCopy(
   mode: "SOON" | "CLOSED" | "LAUNCH",
   opensAt: string | null,
@@ -100,7 +96,7 @@ export function waitingCopy(
       : null;
     return {
       button: date ? `pre-orders open ${date}` : "pre-orders open soon",
-      note: "You can reserve this as soon as pre-orders open.",
+      note: "Insiders can pre-order this as soon as pre-orders open.",
     };
   }
   if (mode === "CLOSED")
@@ -133,16 +129,4 @@ export function useNow(ms = 1000): number {
     return () => clearInterval(timer);
   }, [ms]);
   return now;
-}
-
-/** "₹900" from paise. */
-export function reserveText(paise: number): string {
-  return `₹${(paise / 100).toLocaleString("en-IN")}`;
-}
-
-/** "Reserve ₹500 today, ₹900 on bags over ₹4,000." */
-export function reserveRuleText(status: PreorderPublicStatus): string {
-  if (status.reserveLow === status.reserveHigh)
-    return `Reserve ${reserveText(status.reserveLow)} today.`;
-  return `Reserve ${reserveText(status.reserveLow)} today, ${reserveText(status.reserveHigh)} on bags over ${reserveText(status.reserveThreshold)}.`;
 }

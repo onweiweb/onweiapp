@@ -88,7 +88,7 @@ export default async function CheckoutFailedPage({
             {held && minutesLeft
               ? `We're holding your items for ${minutesLeft} more minute${minutesLeft === 1 ? "" : "s"}.`
               : preorder
-                ? "The hold has ended. Start again from the product to reserve it."
+                ? "The hold has ended. Start again from the product to pre-order it."
                 : "The hold on your items has ended, but your bag is saved. Start again to check out."}
           </p>
           {reason ? null : (
@@ -154,8 +154,8 @@ export default async function CheckoutFailedPage({
         <div className="desk:self-start">
           <OrderSummaryCard
             order={order}
-            badge={preorder ? "Reserve not paid" : "Not paid"}
-            totalLabel={preorder ? "Reserve due" : "Amount due"}
+            badge="Not paid"
+            totalLabel="Amount due"
           />
         </div>
       </div>

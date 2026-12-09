@@ -41,7 +41,7 @@ export function QuickAddButton({
       <button
         type="button"
         disabled={
-          !inStock || working || (mode !== "SHOP" && mode !== "RESERVE")
+          !inStock || working || (mode !== "SHOP" && mode !== "PREORDER")
         }
         title={waiting?.note}
         onClick={async () => {
@@ -58,7 +58,7 @@ export function QuickAddButton({
             ? "sold out"
             : working
               ? "adding..."
-              : mode === "RESERVE"
+              : mode === "PREORDER"
                 ? "pre-order now"
                 : "add to cart"}
       </button>

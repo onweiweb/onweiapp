@@ -31,15 +31,10 @@ export type {
 export { renderContactAlertEmail } from "./templates/contactEmails";
 export type { ContactAlertInput } from "./templates/contactEmails";
 export {
-  renderPreorderReservedEmail,
-  renderPreorderBalanceEmail,
-  renderPreorderCreditEmail,
+  renderPreorderConfirmedEmail,
   rupeesText,
 } from "./templates/preorderEmails";
-export type {
-  PreorderEmailInput,
-  PreorderCreditEmailInput,
-} from "./templates/preorderEmails";
+export type { PreorderEmailInput } from "./templates/preorderEmails";
 export {
   renderInsiderApplicationEmail,
   renderInviteRewardEmail,

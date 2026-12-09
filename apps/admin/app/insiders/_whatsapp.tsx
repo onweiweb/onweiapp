@@ -4,10 +4,10 @@ import {
   getInsiderWhatsAppStats,
   listCampaigns,
   listWhatsAppMessages,
-  WHATSAPP_PURPOSES,
   type CampaignCounts,
   type InsiderWhatsAppStats,
   type WhatsAppLogRow,
+  whatsAppPurposeTitle,
 } from "@onwei/core";
 import type { WhatsAppStatus } from "@onwei/database";
 import { after, MESSAGE_WHEN } from "../_lib/messageTiming";
@@ -186,7 +186,7 @@ function MessageTable({
                 <AdminTableCell>
                   {row.purpose === "CAMPAIGN"
                     ? (row.templateName ?? "Insiders send")
-                    : WHATSAPP_PURPOSES[row.purpose].title}
+                    : whatsAppPurposeTitle(row.purpose)}
                 </AdminTableCell>
               ) : null}
               <AdminTableCell>

@@ -96,19 +96,16 @@ export default async function OrderPage({
                 contact: order.address?.phone,
               }}
             />
-          ) : order.status !== "CANCELLED" && order.status !== "RESERVED" ? (
+          ) : order.status !== "CANCELLED" ? (
             <OrderProgress status={order.status} />
           ) : null}
 
-          {order.preorder && order.preorder.stage !== "PAYING_RESERVE" ? (
+          {order.preorder && order.status !== "PENDING" ? (
             <PreorderPanel
-              orderNumber={order.orderNumber}
               info={order.preorder}
-              prefill={{
-                name: order.address?.fullName,
-                email: order.contactEmail,
-                contact: order.address?.phone,
-              }}
+              cancelled={
+                order.status === "CANCELLED" || order.status === "REFUNDED"
+              }
             />
           ) : null}
 
@@ -245,11 +242,7 @@ export default async function OrderPage({
             totalLabel={
               order.paymentMethod === "COD"
                 ? "To pay on delivery"
-                : order.preorder && order.preorder.stage !== "PAID"
-                  ? order.preorder.stage === "PAYING_RESERVE"
-                    ? "Reserve due"
-                    : "Reserve paid"
-                  : "Total paid"
+                : "Total paid"
             }
           />
         </div>

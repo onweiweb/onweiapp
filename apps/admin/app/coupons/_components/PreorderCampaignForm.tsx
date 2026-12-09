@@ -145,7 +145,7 @@ export function PreorderCampaignForm({
       const ok = await confirm({
         title: "Switch the pre-order on?",
         message:
-          "Customers can reserve the chosen products straight away (once the site is in pre-order mode). Prices and gifts come from the live tier.",
+          "Insiders can pre-order the chosen products straight away (once the site is in pre-order mode). They pay in full; prices and gifts come from the live tier.",
         confirmLabel: "Switch on",
       });
       if (!ok) return;
@@ -186,7 +186,7 @@ export function PreorderCampaignForm({
       <FormBar
         standalone
         title={campaignId ? "Pre-order" : "New pre-order"}
-        description="The reserve, the dates and which products are in it."
+        description="The dates, the tiers and which products are in it."
         dirty={dirty}
         saving={saving}
         canSave={canManage}
@@ -199,8 +199,8 @@ export function PreorderCampaignForm({
               The basics
             </h2>
             <p className="text-sm text-onwei-blue/70">
-              Customers pay a reserve today, worked out from their bag at full
-              price, and the balance by the due date below.
+              Only Insiders can pre-order. They pay in full at checkout, and
+              orders ship when the stock is ready.
             </p>
           </div>
           <label className="flex items-center gap-2 text-sm font-semibold text-onwei-blue">
@@ -231,75 +231,6 @@ export function PreorderCampaignForm({
               value={form.startDate}
               disabled={disabled}
               onChange={(e) => set("startDate", e.target.value)}
-            />
-          </Field>
-          <Field
-            label="Reserve for smaller bags (₹)"
-            hint="Paid today when the bag is at or under the amount below, at full price before any discount."
-            error={errors.reserveLow}
-          >
-            <AdminInput
-              type="number"
-              min={1}
-              value={form.reserveLow}
-              disabled={disabled}
-              onChange={(e) => set("reserveLow", Number(e.target.value))}
-            />
-          </Field>
-          <Field
-            label="Bigger reserve starts above (₹)"
-            hint="Bag total at full price. Example: ₹4,000."
-            error={errors.reserveThreshold}
-          >
-            <AdminInput
-              type="number"
-              min={1}
-              value={form.reserveThreshold}
-              disabled={disabled}
-              onChange={(e) => set("reserveThreshold", Number(e.target.value))}
-            />
-          </Field>
-          <Field
-            label="Reserve for bigger bags (₹)"
-            hint="Paid today above that amount. Never more than the order costs."
-            error={errors.reserveHigh}
-          >
-            <AdminInput
-              type="number"
-              min={1}
-              value={form.reserveHigh}
-              disabled={disabled}
-              onChange={(e) => set("reserveHigh", Number(e.target.value))}
-            />
-          </Field>
-          <Field
-            label="Balance reminder, days before pre-orders close"
-            hint="We remind everyone who hasn't paid the balance. After this they can't cancel."
-            error={errors.nudgeDaysBeforeClose}
-          >
-            <AdminInput
-              type="number"
-              min={0}
-              value={form.nudgeDaysBeforeClose}
-              disabled={disabled}
-              onChange={(e) =>
-                set("nudgeDaysBeforeClose", Number(e.target.value))
-              }
-            />
-          </Field>
-          <Field
-            label="Days to pay the balance after pre-orders close"
-            hint="Unpaid after this: nothing ships, and the reserve becomes credit for a year."
-            error={errors.balanceDueDaysAfterClose}
-          >
-            <AdminInput
-              type="number"
-              min={1}
-              value={form.balanceDueDaysAfterClose}
-              disabled={disabled}
-              onChange={(e) =>
-                set("balanceDueDaysAfterClose", Number(e.target.value))
-              }
             />
           </Field>
           <Field
@@ -510,11 +441,6 @@ export function PreorderCampaignForm({
           items={gifts.filter((g) => !g.giftOnly)}
           productIds={form.productIds}
           tiers={form.tiers}
-          reserve={{
-            low: form.reserveLow,
-            high: form.reserveHigh,
-            threshold: form.reserveThreshold,
-          }}
         />
       </AdminCard>
 
@@ -568,8 +494,6 @@ export function PreorderCampaignForm({
 interface PreviewPrice {
   total: number;
   shippingFee: number;
-  reserveTotal: number;
-  balanceDue: number;
 }
 
 /**
@@ -580,14 +504,11 @@ function JourneyPreview({
   items,
   productIds,
   tiers,
-  reserve,
 }: {
   items: GiftOption[];
   /** Products on this pre-order: listed first, and the first one is picked. */
   productIds: string[];
   tiers: PreorderCampaignInput["tiers"];
-  /** Rupees, from the form. */
-  reserve: { low: number; high: number; threshold: number };
 }) {
   const sorted = [
     ...items.filter((i) => productIds.includes(i.productId)),
@@ -613,9 +534,6 @@ function JourneyPreview({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             variantId,
-            reserveLow: Number(reserve.low) || 0,
-            reserveHigh: Number(reserve.high) || 0,
-            reserveThreshold: Number(reserve.threshold) || 0,
             tiers: JSON.parse(tierKey),
           }),
         }).catch(() => null);
@@ -637,7 +555,7 @@ function JourneyPreview({
       live = false;
       clearTimeout(timer);
     };
-  }, [variantId, reserve.low, reserve.high, reserve.threshold, tierKey]);
+  }, [variantId, tierKey]);
 
   if (items.length === 0) return null;
 
@@ -673,11 +591,8 @@ function JourneyPreview({
               <tr className="bg-onwei-beige/40 text-left text-[11px] uppercase tracking-wide">
                 <th className={`${cell} font-medium`}>Tier</th>
                 <th className={`${cell} font-medium`}>Normal price</th>
-                <th className={`${cell} font-medium`}>Everyone pays</th>
                 <th className={`${cell} font-medium`}>Insiders pay</th>
                 <th className={`${cell} font-medium`}>Delivery</th>
-                <th className={`${cell} font-medium`}>Paid now</th>
-                <th className={`${cell} font-medium`}>Balance later</th>
               </tr>
             </thead>
             <tbody>
@@ -685,28 +600,11 @@ function JourneyPreview({
                 <tr key={i} className="border-t border-onwei-beige/60">
                   <td className={cell}>{t.label}</td>
                   <td className={cell}>{rupees(preview.price)}</td>
-                  <td className={cell}>{rupees(t.everyone.total)}</td>
                   <td className={cell}>{rupees(t.insider.total)}</td>
                   <td className={cell}>
-                    {t.everyone.shippingFee
-                      ? rupees(t.everyone.shippingFee)
+                    {t.insider.shippingFee
+                      ? rupees(t.insider.shippingFee)
                       : "Free"}
-                  </td>
-                  <td className={cell}>
-                    {rupees(t.everyone.reserveTotal)}
-                    {t.insider.reserveTotal !== t.everyone.reserveTotal ? (
-                      <span className="text-onwei-blue/60">
-                        {" "}
-                        (Insiders {rupees(t.insider.reserveTotal)})
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className={cell}>
-                    {rupees(t.everyone.balanceDue)}
-                    <span className="text-onwei-blue/60">
-                      {" "}
-                      (Insiders {rupees(t.insider.balanceDue)})
-                    </span>
                   </td>
                 </tr>
               ))}

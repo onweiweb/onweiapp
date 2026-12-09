@@ -8,7 +8,6 @@ import {
   type InsiderStackMode,
 } from "../insiders/insiderTiers";
 import { priceCart } from "../pricing/engine";
-import { reserveForBag, type ReserveSettings } from "./rules";
 
 export { insiderExtraText } from "./journeyText";
 
@@ -29,8 +28,6 @@ export interface JourneyPrice {
   total: number;
   /** Paise, included in total (free above the store's threshold). */
   shippingFee: number;
-  reserveTotal: number;
-  balanceDue: number;
 }
 
 export interface JourneyPreview {
@@ -45,8 +42,6 @@ export interface JourneyPreview {
 export async function previewPreorderJourney(input: {
   variantId: string;
   tiers: JourneyTierInput[];
-  /** Paise, from the unsaved form. */
-  reserve: ReserveSettings;
 }): Promise<JourneyPreview | null> {
   const variant = await prisma.productVariant.findUnique({
     where: { id: input.variantId },
@@ -84,15 +79,7 @@ export async function previewPreorderJourney(input: {
       },
       codFee: 0,
     });
-    const split = reserveForBag(input.reserve, {
-      productTotal: pricing.subtotal,
-      total: pricing.total,
-    });
-    return {
-      total: pricing.total,
-      shippingFee: pricing.shippingFee,
-      ...split,
-    };
+    return { total: pricing.total, shippingFee: pricing.shippingFee };
   }
 
   const label = variantLabelOf(variant.attributes);

@@ -1,8 +1,8 @@
 import { DEFAULT_SITE_URL, escapeHtml, firstNameOf } from "./layout";
 import type { RenderedEmail } from "./otpEmail";
 
-// Pre-order emails: reserve paid, balance due (and reminders), and the
-// reserve kept as credit. Transactional, so no unsubscribe link.
+// Pre-order confirmation: paid in full, ships with its gifts around the
+// expected date. Transactional, so no unsubscribe link.
 
 const NAVY = "#161845";
 const BEIGE = "#eae8d6";
@@ -76,13 +76,9 @@ export interface PreorderEmailInput {
   items: { label: string; quantity: number; total: number }[];
   tierLabel: string | null;
   gifts: string[];
-  /** Paise. */
+  /** Paise, paid in full. */
   total: number;
-  paidNow: number;
-  balance: number;
   expectedShipDate: string | null;
-  /** "6 Jan 2027": the balance must be paid by this day. */
-  balanceDueBy: string | null;
   siteUrl?: string;
 }
 
@@ -93,24 +89,19 @@ function itemRows(input: PreorderEmailInput) {
   }));
 }
 
-export function renderPreorderReservedEmail(
+export function renderPreorderConfirmedEmail(
   input: PreorderEmailInput,
 ): RenderedEmail {
   const siteUrl = input.siteUrl ?? DEFAULT_SITE_URL;
   const first = firstNameOf(input.name);
-  const subject = `Your Onwei pre-order #${input.orderNumber} is reserved`;
+  const subject = `Your Onwei pre-order #${input.orderNumber} is confirmed`;
   const parts: Shell = {
     subject,
     siteUrl,
     kicker: `Pre-order #${input.orderNumber}`,
-    heading: `${first ? `Thanks, ${escapeHtml(first)}!` : "Thank you!"}<br>It's reserved.`,
+    heading: `${first ? `Thanks, ${escapeHtml(first)}!` : "Thank you!"}<br>Your pre-order is in.`,
     paragraphs: [
-      `Your price${input.tierLabel ? ` (${input.tierLabel})` : ""} is locked in. We'll remind you to pay the balance a week before pre-orders close.`,
-      ...(input.balanceDueBy
-        ? [
-            `Pay the balance by ${input.balanceDueBy} and it ships with its gifts. Changed your mind? Cancel from your account before then and what you paid stays with you as credit for a year.`,
-          ]
-        : []),
+      `It's paid in full${input.tierLabel ? ` at the ${input.tierLabel} price` : ""}. We'll pack it with its gifts and send it as soon as it's ready.`,
       ...(input.expectedShipDate
         ? [`Expected to ship around ${input.expectedShipDate}.`]
         : []),
@@ -118,85 +109,12 @@ export function renderPreorderReservedEmail(
     rows: [
       ...itemRows(input),
       ...input.gifts.map((g) => ({ label: g, value: "Free" })),
-      { label: "Order total", value: rupeesText(input.total) },
-      { label: "Paid now", value: rupeesText(input.paidNow), bold: true },
-      {
-        label: input.balanceDueBy
-          ? `Balance, due by ${input.balanceDueBy}`
-          : "Balance",
-        value: rupeesText(input.balance),
-      },
+      { label: "Paid", value: rupeesText(input.total), bold: true },
     ],
     button: {
       label: "See your pre-order",
       url: `${siteUrl}/account/orders/${input.orderNumber}`,
     },
-  };
-  return { subject, html: shell(parts), text: textOf(parts) };
-}
-
-export function renderPreorderBalanceEmail(
-  input: PreorderEmailInput & { reminder: number },
-): RenderedEmail {
-  const siteUrl = input.siteUrl ?? DEFAULT_SITE_URL;
-  const first = firstNameOf(input.name);
-  const due = input.balanceDueBy ? ` by ${input.balanceDueBy}` : "";
-  const subject =
-    input.reminder > 0
-      ? `Last call: pay the balance for pre-order #${input.orderNumber}`
-      : `Time to pay the balance for pre-order #${input.orderNumber}`;
-  const parts: Shell = {
-    subject,
-    siteUrl,
-    kicker: `Pre-order #${input.orderNumber}`,
-    heading: `${first ? `${escapeHtml(first)}, ` : ""}your pre-order<br>is nearly yours.`,
-    paragraphs: [
-      `Pay the balance of ${rupeesText(input.balance)}${due} and it ships with its gifts.`,
-      `If it isn't paid${due}, nothing ships and the pre-order offer ends. The ${rupeesText(input.paidNow)} you already paid stays with you as credit for a year.`,
-    ],
-    rows: [
-      ...itemRows(input),
-      { label: "Already paid", value: `−${rupeesText(input.paidNow)}` },
-      { label: "Balance to pay", value: rupeesText(input.balance), bold: true },
-    ],
-    button: {
-      label: "Pay the balance",
-      url: `${siteUrl}/account/orders/${input.orderNumber}`,
-    },
-  };
-  return { subject, html: shell(parts), text: textOf(parts) };
-}
-
-export interface PreorderCreditEmailInput {
-  name: string | null;
-  orderNumber: string;
-  amount: number;
-  creditCode: string;
-  validUntil: string;
-  siteUrl?: string;
-}
-
-export function renderPreorderCreditEmail(
-  input: PreorderCreditEmailInput,
-): RenderedEmail {
-  const siteUrl = input.siteUrl ?? DEFAULT_SITE_URL;
-  const first = firstNameOf(input.name);
-  const subject = `Your ${rupeesText(input.amount)} Onwei credit`;
-  const parts: Shell = {
-    subject,
-    siteUrl,
-    kicker: `Pre-order #${input.orderNumber} cancelled`,
-    heading: `${first ? `${escapeHtml(first)}, ` : ""}your money<br>is safe.`,
-    paragraphs: [
-      `The ${rupeesText(input.amount)} you paid is now credit on your account. Use code ${input.creditCode} at checkout, on any order or pre-order, until ${input.validUntil}.`,
-      "If an order costs less than your credit, the rest stays for next time. It only works when you're signed in with this email or phone.",
-    ],
-    rows: [
-      { label: "Credit code", value: input.creditCode, bold: true },
-      { label: "Amount", value: rupeesText(input.amount) },
-      { label: "Valid until", value: input.validUntil },
-    ],
-    button: { label: "Shop Onwei", url: siteUrl },
   };
   return { subject, html: shell(parts), text: textOf(parts) };
 }

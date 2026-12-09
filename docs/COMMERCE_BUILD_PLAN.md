@@ -805,6 +805,15 @@ at desktop and mobile and shown to the owner before its phase ships.
 
 ## 14a. Pre-order campaign (Phase H, approved 2026-11-18, pushed f190e5e; reworked 2026-11-26)
 
+**2026-12-09 (owner): no more reserve.** Pre-orders are for approved Insiders only and are paid in full at checkout
+(online only). Removed: reserve and balance, the balance nudge and reminders, deadlines, customer cancel to credit,
+the reserve refund suggestion, the three pre-order WhatsApp messages and the `refundKeepsGatewayFee` setting. A
+non-Insider adding a pre-order gets "Pre-orders are for Insiders" (`INSIDERS_ONLY`, `InsidersOnlyPopup`); checkout
+refuses them too. A paid pre-order is CONFIRMED, gets the pre-order confirmation email, and is NOT sent to iThink by
+itself (staff send it from the order page). Staff cancel with the normal cancel and refund. No migration: the old
+columns, `OrderStatus.RESERVED` and the `PREORDER_*` WhatsApp purposes stay unused until a clean-up migration after
+launch. The rest of this section describes the older reserve flow and is history.
+
 **Rework (owner brief "Onwei website", approved 2026-11-26, pushed 5ac0785, e31c241, 813a9de; prod migrated).**
 It replaces the one-product reserve page, the ₹900 per item reserve, "Stock is in, ask for balance" and the day
 3/7/14 reminders described further down. Migrations `20261127120000_preorder_rework_insider_access` and

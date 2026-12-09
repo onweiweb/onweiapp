@@ -43,8 +43,6 @@ export type PlaceOrderResult =
       orderId: string;
       orderNumber: string;
       total: number;
-      /** Pre-order: paise charged now (the reserve). */
-      reserveTotal?: number;
       paymentMethod: "RAZORPAY" | "COD";
       razorpay?: {
         keyId: string;
@@ -58,6 +56,7 @@ export type PlaceOrderResult =
       reason:
         | "NOT_SIGNED_IN"
         | "PREORDER_ONLY"
+        | "INSIDERS_ONLY"
         | "EMPTY_CART"
         | "CART_NEEDS_ATTENTION"
         | "ADDRESS_REQUIRED"
@@ -156,6 +155,7 @@ export async function placeOrder(input: {
     { paymentMethod: input.paymentMethod },
   );
   if (view.lines.length === 0) return { ok: false, reason: "EMPTY_CART", view };
+  if (view.insidersOnly) return { ok: false, reason: "INSIDERS_ONLY", view };
   if (!view.canCheckout)
     return { ok: false, reason: "CART_NEEDS_ATTENTION", view };
   const preorder = view.preorder;
@@ -323,8 +323,6 @@ export async function placeOrder(input: {
                     kind: "PREORDER" as const,
                     preorderCampaignId: preorder.campaignId,
                     preorderTierLabel: preorder.tierLabel,
-                    reserveTotal: toRupees(preorder.reserveTotal),
-                    balanceDue: toRupees(preorder.balanceDue),
                   }
                 : {}),
               ...(preorder && missingGifts
@@ -418,7 +416,7 @@ export async function placeOrder(input: {
                     note: isCod
                       ? "Cash on delivery"
                       : preorder
-                        ? "Pre-order, waiting for the reserve payment"
+                        ? "Pre-order, waiting for payment"
                         : "Waiting for payment",
                     changedBy: "customer",
                   },
@@ -491,14 +489,11 @@ export async function placeOrder(input: {
     };
   }
 
-  const chargeNow = preorder ? preorder.reserveTotal : pricing.total;
   try {
     const rzp = await createRazorpayOrder(input.razorpay!, {
-      amountPaise: chargeNow,
+      amountPaise: pricing.total,
       receipt: order.orderNumber,
-      notes: preorder
-        ? { orderId: order.id, stage: "reserve" }
-        : { orderId: order.id },
+      notes: { orderId: order.id },
     });
     await prisma.order.update({
       where: { id: order.id },
@@ -509,12 +504,11 @@ export async function placeOrder(input: {
       orderId: order.id,
       orderNumber: order.orderNumber,
       total: pricing.total,
-      ...(preorder ? { reserveTotal: preorder.reserveTotal } : {}),
       paymentMethod: "RAZORPAY",
       razorpay: {
         keyId: input.razorpay!.keyId,
         orderId: rzp.id,
-        amount: chargeNow,
+        amount: pricing.total,
         currency: "INR",
       },
     };
@@ -618,8 +612,7 @@ export async function releaseExpiredOrders(
 export type MarkPaidResult =
   | {
       ok: true;
-      /** RESERVED: a pre-order's reserve was paid. */
-      status: "CONFIRMED" | "RESERVED" | "ALREADY_CONFIRMED";
+      status: "CONFIRMED" | "ALREADY_CONFIRMED";
       orderId: string;
       orderNumber: string;
     }
@@ -632,44 +625,24 @@ export type MarkPaidResult =
  * changes nothing. Paid after the hold expired, or paid twice: the money is
  * refunded automatically and the order is flagged for staff.
  */
-/**
- * Which order a Razorpay order pays for, and what it should pay. A normal
- * order pays its total. A pre-order pays twice: the reserve (its first
- * Razorpay order, while PENDING) and later the balance (its own Razorpay
- * order, while RESERVED).
- */
+/** Which order a Razorpay order pays for, and what it should pay (its total). */
 async function paymentTarget(razorpayOrderId: string) {
   const order = await prisma.order.findFirst({
-    where: {
-      OR: [{ razorpayOrderId }, { balanceRazorpayOrderId: razorpayOrderId }],
-    },
+    where: { razorpayOrderId },
     select: {
       id: true,
       orderNumber: true,
       total: true,
       status: true,
       customerId: true,
-      kind: true,
-      reserveTotal: true,
-      balanceDue: true,
-      balanceRazorpayOrderId: true,
     },
   });
   if (!order) return null;
-  const stage =
-    order.kind !== "PREORDER"
-      ? ("FULL" as const)
-      : order.balanceRazorpayOrderId === razorpayOrderId
-        ? ("BALANCE" as const)
-        : ("RESERVE" as const);
-  const expected =
-    stage === "RESERVE"
-      ? toMinorUnits(order.reserveTotal ?? 0)
-      : stage === "BALANCE"
-        ? toMinorUnits(order.balanceDue ?? 0)
-        : toMinorUnits(order.total);
-  const waitingStatus = stage === "BALANCE" ? "RESERVED" : "PENDING";
-  return { order, stage, expected, waitingStatus } as const;
+  return {
+    order,
+    expected: toMinorUnits(order.total),
+    waitingStatus: "PENDING",
+  } as const;
 }
 
 export async function markOrderPaid(input: {
@@ -681,7 +654,7 @@ export async function markOrderPaid(input: {
 }): Promise<MarkPaidResult> {
   const target = await paymentTarget(input.razorpayOrderId);
   if (!target) return { ok: false, reason: "NOT_FOUND" };
-  const { order, stage } = target;
+  const { order } = target;
 
   const existing = await prisma.payment.findUnique({
     where: {
@@ -716,78 +689,14 @@ export async function markOrderPaid(input: {
 
   const outcome = await prisma.$transaction(async (tx) => {
     await upsertPayment(tx, order.id, input, "SUCCESS");
-    // A pre-order whose reserve covers the whole total has nothing left
-    // to pay: it is confirmed like a normal paid order.
-    if (stage === "RESERVE" && toMinorUnits(order.balanceDue ?? 0) > 0) {
-      const reserved = await tx.order.updateMany({
-        where: { id: order.id, status: "PENDING" },
-        data: {
-          status: "RESERVED",
-          paidAt: new Date(),
-          reservationExpiresAt: null,
-        },
-      });
-      if (reserved.count === 1) {
-        await tx.couponRedemption.updateMany({
-          where: { orderId: order.id, status: "RESERVED" },
-          data: { status: "CONFIRMED" },
-        });
-        await tx.orderStatusHistory.create({
-          data: {
-            orderId: order.id,
-            status: "RESERVED",
-            note: "Reserve paid online",
-            changedBy: "system",
-          },
-        });
-        const items = await tx.orderItem.findMany({
-          where: { orderId: order.id },
-          select: { productVariantId: true },
-        });
-        await removeOrderedItems(
-          order.customerId,
-          items.map((i) => i.productVariantId),
-          tx,
-        );
-        return "RESERVED" as const;
-      }
-    }
-    if (stage === "BALANCE") {
-      const balance = await tx.order.updateMany({
-        where: {
-          id: order.id,
-          status: "RESERVED",
-          balancePaidAt: null,
-        },
-        data: { status: "CONFIRMED", balancePaidAt: new Date() },
-      });
-      if (balance.count === 1) {
-        await convertHoldToSale(tx, order.id);
-        await tx.orderStatusHistory.create({
-          data: {
-            orderId: order.id,
-            status: "CONFIRMED",
-            note: "Balance paid online",
-            changedBy: "system",
-          },
-        });
-        return "CONFIRMED" as const;
-      }
-    }
-    const settlesInFull =
-      stage === "FULL" ||
-      (stage === "RESERVE" && toMinorUnits(order.balanceDue ?? 0) === 0);
-    const claimed = settlesInFull
-      ? await tx.order.updateMany({
-          where: { id: order.id, status: "PENDING" },
-          data: {
-            status: "CONFIRMED",
-            paidAt: new Date(),
-            reservationExpiresAt: null,
-            ...(stage === "RESERVE" ? { balancePaidAt: new Date() } : {}),
-          },
-        })
-      : { count: 0 };
+    const claimed = await tx.order.updateMany({
+      where: { id: order.id, status: "PENDING" },
+      data: {
+        status: "CONFIRMED",
+        paidAt: new Date(),
+        reservationExpiresAt: null,
+      },
+    });
     if (claimed.count === 1) {
       await convertHoldToSale(tx, order.id);
       await tx.couponRedemption.updateMany({
@@ -825,7 +734,7 @@ export async function markOrderPaid(input: {
     return "REFUND" as const;
   });
 
-  if (outcome === "CONFIRMED" || outcome === "RESERVED") {
+  if (outcome === "CONFIRMED") {
     return {
       ok: true,
       status: outcome,
@@ -1024,8 +933,6 @@ export async function getRetryPayment(
     select: {
       razorpayOrderId: true,
       total: true,
-      kind: true,
-      reserveTotal: true,
       reservationExpiresAt: true,
       orderNumber: true,
     },
@@ -1036,9 +943,7 @@ export async function getRetryPayment(
   return {
     keyId: razorpay.keyId,
     orderId: order.razorpayOrderId,
-    amount: toMinorUnits(
-      order.kind === "PREORDER" ? (order.reserveTotal ?? 0) : order.total,
-    ),
+    amount: toMinorUnits(order.total),
     orderNumber: order.orderNumber,
   };
 }

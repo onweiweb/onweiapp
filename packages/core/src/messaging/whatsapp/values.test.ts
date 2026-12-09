@@ -90,9 +90,9 @@ describe("same text for everyone", () => {
       checkWhatsAppTemplate({
         ...base,
         purpose: "WAITLIST_JOINED",
-        variables: ["orderNumber"],
+        variables: ["code"],
       }),
-    ).toBe("“Order number” can't be filled in for this message.");
+    ).toBe("“The 6-digit sign-in code” can't be filled in for this message.");
   });
 });
 

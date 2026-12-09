@@ -34,13 +34,12 @@ export interface AnalyticsEvents {
   payment_failed: { reason: string };
 
   // Pre-order events.
-  preorder_reserve_clicked: { product_slug: string; variant_id: string };
+  preorder_clicked: { product_slug: string; variant_id: string };
   preorder_popup_shown: { tier: string };
   preorder_banner_clicked: { tier: string };
-  preorder_reserved: { tier: string; reserve: number; total: number };
+  preorder_placed: { tier: string; total: number };
   /** The Insider box in the bag or at checkout was used. */
   insider_box_opened: { signed_in: boolean };
-  preorder_balance_paid: { order_number: string };
 
   // Blog events.
   blog_card_clicked: {

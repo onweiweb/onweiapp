@@ -19,7 +19,6 @@ import {
   type PricingResult,
 } from "../pricing/engine";
 import { getPreorderCampaignForAdmin, liveTier } from "./campaign";
-import { reserveForBag } from "./rules";
 
 /**
  * The admin price checker: "what would this customer pay?" for one product,
@@ -45,7 +44,6 @@ export type PriceCheckResult =
       insiderMode: "ADD" | "BEST";
       tier: { label: string; percent: number } | null;
       pricing: PricingResult;
-      reserve: { reserveTotal: number; balanceDue: number } | null;
       unknownCodes: string[];
       pausedCodes: string[];
     }
@@ -143,13 +141,6 @@ export async function checkPrice(
     insiderMode,
     tier: tier ? { label: tier.label, percent: tier.percent } : null,
     pricing,
-    reserve:
-      campaign && input.preorder
-        ? reserveForBag(campaign, {
-            productTotal: pricing.subtotal,
-            total: pricing.total,
-          })
-        : null,
     unknownCodes: codes.filter((c) => !found.has(c)),
     pausedCodes,
   };

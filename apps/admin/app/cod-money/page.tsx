@@ -7,6 +7,7 @@ import {
   istDateOf,
   listCodPayouts,
   listUnpaidCodOrders,
+  getStoreSettings,
   readIthinkConfig,
 } from "@onwei/core";
 import { requirePageSession } from "../_lib/requirePageSession";
@@ -26,6 +27,7 @@ import {
   PageHeader,
 } from "../_components/ui";
 import { ImportCodButton } from "./_import";
+import { CodSettingsForm } from "./_codSettings";
 
 const TABS = [
   { id: "waiting", label: "Not paid yet" },
@@ -49,6 +51,8 @@ export default async function CodMoneyPage({
   const tab = params.tab === "payouts" ? "payouts" : "waiting";
   const page = parsePage(params.page);
   const connected = readIthinkConfig() !== null;
+  const store = await getStoreSettings();
+  const rupees = (paise: number) => paise / 100;
 
   return (
     <main className="flex flex-col gap-6">
@@ -56,6 +60,17 @@ export default async function CodMoneyPage({
         title="COD money"
         description="iThink collects cash on delivery and pays it into your bank in payouts. Press Update from iThink to read the payouts of the last 14 days: each cash on delivery order is marked as paid out, and an amount that doesn't match is flagged on the order."
         actions={canImport && connected ? <ImportCodButton /> : undefined}
+      />
+      <CodSettingsForm
+        canManage={hasPermission(staff.permissions, "settings:manage")}
+        initial={{
+          codEnabled: store.codEnabled,
+          codFee: rupees(store.codFee),
+          codMinOrder:
+            store.codMinOrder === null ? null : rupees(store.codMinOrder),
+          codMaxOrder:
+            store.codMaxOrder === null ? null : rupees(store.codMaxOrder),
+        }}
       />
       {!connected ? (
         <p className="text-sm text-onwei-blue/70">

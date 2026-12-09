@@ -182,7 +182,7 @@ export function suggestTemplateValues(
   const info = WHATSAPP_PURPOSES[purpose];
   const usual = info.variables.map((v) => v.key);
   // Button links end in a token or an order number, never in body text.
-  const buttonOnly = ["addressToken", "orderPath"];
+  const buttonOnly = ["addressToken"];
   const buttonKey =
     info.available.find((key) => buttonOnly.includes(key)) ??
     usual[0] ??

@@ -25,7 +25,6 @@ import {
 } from "../_components/ui";
 import { PreorderCampaignForm } from "./_components/PreorderCampaignForm";
 import { DEFAULT_CAMPAIGN } from "./_components/defaultCampaign";
-import { BalanceNudgeList } from "./_components/BalanceNudgeList";
 
 const STATE_LABEL = { CLOSED: "Over", LIVE: "Live now", LOCKED: "Coming up" };
 const STATE_TONE = {
@@ -35,13 +34,7 @@ const STATE_TONE = {
 } as const;
 
 /** Coupons and discounts > Pre-order. */
-export async function PreorderTab({
-  canManage,
-  canAskBalance,
-}: {
-  canManage: boolean;
-  canAskBalance: boolean;
-}) {
+export async function PreorderTab({ canManage }: { canManage: boolean }) {
   const [campaign, products, gifts, site, insiderTerms] = await Promise.all([
     getPreorderCampaignForAdmin(),
     prisma.product.findMany({
@@ -67,11 +60,6 @@ export async function PreorderTab({
         name: campaign.name,
         isActive: campaign.isActive,
         startDate: istDateOf(campaign.startsAt),
-        reserveLow: campaign.reserveLow / 100,
-        reserveHigh: campaign.reserveHigh / 100,
-        reserveThreshold: campaign.reserveThreshold / 100,
-        nudgeDaysBeforeClose: campaign.nudgeDaysBeforeClose,
-        balanceDueDaysAfterClose: campaign.balanceDueDaysAfterClose,
         expectedShipDate: campaign.expectedShipDate
           ? istDateOf(campaign.expectedShipDate)
           : null,
@@ -93,24 +81,20 @@ export async function PreorderTab({
         <h2 className="text-lg font-semibold text-onwei-blue">How it works</h2>
         <ol className="list-decimal pl-5 text-sm text-onwei-blue/80">
           <li>
-            Customers fill their bag with pre-order products and pay only the
-            reserve today: the smaller amount for bags up to the limit below at
-            full price, the bigger one above it. The live tier&apos;s discount
-            and gifts are locked in, and the stock is held for them.
+            Only Onwei Insiders can pre-order. Anyone else who tries sees a
+            pop-up asking them to apply to become an Insider.
           </li>
           <li>
-            They can pay the balance any time from their account. A week (or the
-            days set below) before pre-orders close, everyone who hasn&apos;t
-            paid gets a balance nudge by email and WhatsApp. You can also send
-            it earlier from the list below.
+            Insiders fill their bag with pre-order products and pay in full at
+            checkout, online only. The live tier&apos;s discount and gifts are
+            locked in, and the stock is held for them.
           </li>
           <li>
-            Customers can cancel until pre-orders close, unless the nudge has
-            gone out. What they paid becomes credit for a year.
+            Pre-orders are not sent to iThink by themselves. When the stock is
+            ready, open each order and send it to iThink from the order page.
           </li>
           <li>
-            Balance not paid by the due date: nothing ships, the offer ends, the
-            stock goes back on sale and the reserve becomes credit for a year.
+            To cancel one, use the normal cancel and refund on the order page.
           </li>
         </ol>
         {site.siteMode !== "PREORDERS" ? (
@@ -139,16 +123,16 @@ export async function PreorderTab({
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Number label="Pre-orders" value={String(overview?.orders ?? 0)} />
             <Number
-              label="Items reserved"
+              label="Items ordered"
               value={String(overview?.units ?? 0)}
             />
             <Number
-              label="Paid so far (reserves)"
-              value={formatCurrency(overview?.reserveCollected ?? 0)}
+              label="Paid so far"
+              value={formatCurrency(overview?.collected ?? 0)}
             />
             <Number
-              label="Balance still to come"
-              value={formatCurrency(overview?.balanceOutstanding ?? 0)}
+              label="Pre-orders close"
+              value={istDateOf(new Date(campaign.endsAt.getTime() - 1))}
             />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -182,30 +166,9 @@ export async function PreorderTab({
 
       {campaign && overview && overview.orders > 0 ? (
         <AdminCard className="flex flex-col gap-4">
-          <div>
-            <h2 className="text-lg font-semibold text-onwei-blue">
-              Balance still to pay
-            </h2>
-            <p className="text-sm text-onwei-blue/70">
-              Pre-orders close on{" "}
-              {istDateOf(new Date(campaign.deadlines.closesAt.getTime() - 1))}.
-              The balance is due by{" "}
-              {istDateOf(
-                new Date(campaign.deadlines.balanceDueAt.getTime() - 1),
-              )}
-              .
-            </p>
-          </div>
-          <BalanceNudgeList
-            campaignId={campaign.id}
-            canNudge={canAskBalance}
-            nudgeDate={istDateOf(campaign.deadlines.nudgeAt)}
-            orders={overview.unpaid.map((o) => ({
-              ...o,
-              paidAt: o.paidAt?.toISOString() ?? null,
-              nudgedAt: o.nudgedAt?.toISOString() ?? null,
-            }))}
-          />
+          <h2 className="text-lg font-semibold text-onwei-blue">
+            What&apos;s been ordered
+          </h2>
           <DemandTable title="By size and colour" rows={overview.items} />
           {overview.gifts.length ? (
             <DemandTable title="Free gifts owed" rows={overview.gifts} />
@@ -213,8 +176,8 @@ export async function PreorderTab({
         </AdminCard>
       ) : campaign ? (
         <EmptyState
-          title="No reservations yet"
-          description="Numbers show up here once customers start reserving."
+          title="No pre-orders yet"
+          description="Numbers show up here once Insiders start pre-ordering."
         />
       ) : null}
 
@@ -248,9 +211,7 @@ function DemandTable({
     variantId: string;
     name: string;
     variantLabel: string;
-    waiting: number;
-    asked: number;
-    paid: number;
+    ordered: number;
     stock: number;
   }[];
 }) {
@@ -260,9 +221,7 @@ function DemandTable({
       <AdminTable>
         <AdminTableHead>
           <AdminTableHeaderCell>Item</AdminTableHeaderCell>
-          <AdminTableHeaderCell>Reserved</AdminTableHeaderCell>
-          <AdminTableHeaderCell>Nudged, not paid</AdminTableHeaderCell>
-          <AdminTableHeaderCell>Fully paid</AdminTableHeaderCell>
+          <AdminTableHeaderCell>Ordered</AdminTableHeaderCell>
           <AdminTableHeaderCell>Free stock now</AdminTableHeaderCell>
         </AdminTableHead>
         <tbody>
@@ -277,9 +236,7 @@ function DemandTable({
                   </span>
                 ) : null}
               </AdminTableCell>
-              <AdminTableCell>{r.waiting}</AdminTableCell>
-              <AdminTableCell>{r.asked}</AdminTableCell>
-              <AdminTableCell>{r.paid}</AdminTableCell>
+              <AdminTableCell>{r.ordered}</AdminTableCell>
               <AdminTableCell>{r.stock}</AdminTableCell>
             </AdminTableRow>
           ))}

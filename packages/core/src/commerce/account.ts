@@ -10,7 +10,6 @@ import {
 import type { AddressSnapshot } from "./orders";
 import { getStoreSettings } from "./storeSettings";
 import { getPreorderCampaign } from "../preorders/campaign";
-import { customerCanCancel } from "../preorders/rules";
 import { ithinkTrackingUrl } from "../logistics/ithinkClient";
 
 /** Everything the account page and checkout need about the customer. */
@@ -274,12 +273,8 @@ export interface OrderListItem {
   isCurrent: boolean;
   /** Waiting for payment, still within the hold. */
   awaitingPayment: boolean;
-  /** Set on pre-orders. Paise; balanceDue is 0 once paid or cancelled. */
-  preorder: {
-    reserveTotal: number;
-    balanceDue: number;
-    balanceNudged: boolean;
-  } | null;
+  /** A pre-order (paid in full, ships when it's ready). */
+  isPreorder: boolean;
 }
 
 export async function listCustomerOrders(
@@ -302,9 +297,6 @@ export async function listCustomerOrders(
       paymentMethod: true,
       reservationExpiresAt: true,
       kind: true,
-      reserveTotal: true,
-      balanceDue: true,
-      balanceNudgedAt: true,
       items: {
         select: { productName: true, imageUrl: true, quantity: true },
         orderBy: { id: "asc" },
@@ -327,17 +319,7 @@ export async function listCustomerOrders(
       order.status === "PENDING" &&
       order.paymentMethod === "RAZORPAY" &&
       (order.reservationExpiresAt?.getTime() ?? 0) > now,
-    preorder:
-      order.kind === "PREORDER"
-        ? {
-            reserveTotal: toMinorUnits(order.reserveTotal ?? 0),
-            balanceDue:
-              order.status === "RESERVED"
-                ? toMinorUnits(order.balanceDue ?? 0)
-                : 0,
-            balanceNudged: Boolean(order.balanceNudgedAt),
-          }
-        : null,
+    isPreorder: order.kind === "PREORDER",
   }));
 }
 
@@ -367,22 +349,7 @@ export interface OrderPreorderInfo {
   tierLabel: string | null;
   /** The lap discount locked in, e.g. "Lap 1, 15% off". */
   lapText: string | null;
-  reserveTotal: number;
-  balanceDue: number;
-  /**
-   * PAYING_RESERVE: reserve not paid yet. RESERVED: reserve paid, balance can
-   * be paid any time. DUE: the balance nudge went out. PAID: balance paid.
-   */
-  stage: "PAYING_RESERVE" | "RESERVED" | "DUE" | "PAID" | "CANCELLED";
-  /** Pay by this moment (exclusive), or it turns into credit. */
-  balanceDueBy: Date | null;
-  /** The customer can cancel now (until the window closes, before the nudge). */
-  canCancel: boolean;
-  /** When cancelling closes, if it still can. */
-  cancelUntil: Date | null;
   expectedShipDate: Date | null;
-  creditCode: string | null;
-  creditEndsAt: Date | null;
 }
 
 export interface OrderDetail {
@@ -515,42 +482,15 @@ export async function getCustomerOrder(
 
   let preorder: OrderPreorderInfo | null = null;
   if (order.kind === "PREORDER") {
-    const [campaign, credit] = await Promise.all([
-      order.preorderCampaignId
-        ? getPreorderCampaign(order.preorderCampaignId)
-        : Promise.resolve(null),
-      order.creditCouponId
-        ? prisma.coupon.findUnique({
-            where: { id: order.creditCouponId },
-            select: { code: true, endsAt: true },
-          })
-        : Promise.resolve(null),
-    ]);
-    const closesAt = campaign?.deadlines.closesAt ?? null;
-    const canCancel = customerCanCancel(order, closesAt);
+    const campaign = order.preorderCampaignId
+      ? await getPreorderCampaign(order.preorderCampaignId)
+      : null;
     preorder = {
       tierLabel: order.preorderTierLabel,
       lapText:
         order.discounts.find((d) => d.kind === "PREORDER")?.label ??
         order.preorderTierLabel,
-      reserveTotal: toMinorUnits(order.reserveTotal ?? 0),
-      balanceDue: toMinorUnits(order.balanceDue ?? 0),
-      stage:
-        order.status === "PENDING"
-          ? "PAYING_RESERVE"
-          : order.status === "CANCELLED" || order.status === "REFUNDED"
-            ? "CANCELLED"
-            : order.status !== "RESERVED"
-              ? "PAID"
-              : order.balanceNudgedAt
-                ? "DUE"
-                : "RESERVED",
-      balanceDueBy: campaign?.deadlines.balanceDueAt ?? null,
-      canCancel,
-      cancelUntil: canCancel ? closesAt : null,
       expectedShipDate: campaign?.expectedShipDate ?? null,
-      creditCode: credit?.code.toUpperCase() ?? null,
-      creditEndsAt: credit?.endsAt ?? null,
     };
   }
 

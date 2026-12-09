@@ -222,7 +222,6 @@ describe("templateFitFor", () => {
     expect(
       templateFitFor("INSIDER_CODE", { ...ok, header: "UNSUPPORTED" }),
     ).toBe("UNSUPPORTED_HEADER");
-    expect(templateFitFor("PREORDER_CREDIT", ok)).toBe("IMAGE_NOT_ALLOWED");
   });
 
   it("explains it in plain words", () => {

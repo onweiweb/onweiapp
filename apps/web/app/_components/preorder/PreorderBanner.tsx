@@ -4,12 +4,7 @@ import type { PreorderPublicTier } from "@onwei/core";
 import Link from "next/link";
 import Image from "@/_components/ScaledImage";
 import { track } from "../../../lib/analytics/track";
-import {
-  reserveText,
-  timeLeft,
-  useNow,
-  usePreorderStatus,
-} from "./usePreorderStatus";
+import { timeLeft, useNow, usePreorderStatus } from "./usePreorderStatus";
 
 // Figma "Pre-order banner_draft 2" (1257:7003): sits directly under the site
 // header and stays pinned to the top while scrolling. One card per tier:
@@ -111,10 +106,9 @@ export function PreorderBanner() {
   const live = status.tiers[status.liveIndex];
   if (!live) return null;
   const isLast = status.liveIndex === status.tiers.length - 1;
-  const reserve = reserveText(status.reserveLow);
   const line = isLast
-    ? `Last lap! Reserve yours from ${reserve} before pre-orders close.`
-    : `Reserve yours from ${reserve}. The earlier you move, the more you save.`;
+    ? "Last lap! Insiders, pre-order yours before pre-orders close."
+    : "Insiders, pre-order yours now. The earlier you move, the more you save.";
   const mobileOrder = [
     live,
     ...status.tiers.filter((_, i) => i !== status.liveIndex),

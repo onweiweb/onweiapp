@@ -1,6 +1,8 @@
 export {
   WHATSAPP_PURPOSES,
   WHATSAPP_PURPOSE_LIST,
+  RETIRED_PURPOSES,
+  whatsAppPurposeTitle,
   buildTemplateParams,
   firstNameOf,
   isAllowedVariable,

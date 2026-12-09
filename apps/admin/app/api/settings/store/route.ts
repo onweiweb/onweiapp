@@ -13,10 +13,6 @@ const money = (label: string) =>
 const bodySchema = z.object({
   freeShippingThreshold: money("the free delivery amount"),
   deliveryFee: money("the delivery fee"),
-  codEnabled: z.boolean(),
-  codFee: money("the cash on delivery fee"),
-  codMinOrder: money("the smallest cash on delivery order").nullable(),
-  codMaxOrder: money("the largest cash on delivery order").nullable(),
   paymentHoldMinutes: z
     .number()
     .int("Use whole minutes.")
@@ -30,7 +26,6 @@ const bodySchema = z.object({
   returnsAllowRefund: z.boolean(),
   returnsAllowExchange: z.boolean(),
   returnSaleItems: z.boolean(),
-  refundKeepsGatewayFee: z.boolean(),
   returnReasons: z
     .array(z.string().max(80))
     .min(1, "Keep at least one reason.")
@@ -58,20 +53,6 @@ const bodySchema = z.object({
 export const PATCH = defineAdminRoute(
   { permission: "settings:manage", body: bodySchema },
   async ({ staff, body }) => {
-    if (
-      body.codMinOrder !== null &&
-      body.codMaxOrder !== null &&
-      body.codMinOrder > body.codMaxOrder
-    ) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "The smallest cash on delivery order is bigger than the largest. Swap them.",
-        },
-        { status: 400 },
-      );
-    }
     if (
       !body.returnsAllowRefund &&
       !body.returnsAllowExchange &&

@@ -104,7 +104,7 @@ const TERMS: DefaultLegalPage = {
     },
     {
       heading: "Pre-orders",
-      body: "- A pre-order is paid in two parts: a reserve when you order, and the balance later. The reserve and the balance are shown in your bag and at checkout before you pay, and the reserve counts towards your final price.\n- The pre-order discount and gifts live when you pay the reserve are locked in for that order. If you cancel and order again, you get the offer live at that time.\n- You can cancel a pre-order from your account until pre-orders close, unless we have already sent you the reminder to pay the balance. What you paid becomes credit on your account, valid for 12 months.\n- Pay the balance by the date shown on your order. If it is not paid by then, nothing ships, the pre-order offer ends, and what you paid becomes credit on your account, valid for 12 months.\n- Credit cannot be exchanged for cash. If we agree to refund a reserve in cash instead, the refund excludes the payment gateway fee.",
+      body: "- Pre-orders are open to Onwei Insiders only. A pre-order is paid in full when you order, and the price, discount and any gifts are shown in your bag and at checkout before you pay.\n- The pre-order discount and gifts live when you pay are locked in for that order.\n- We ship your pre-order as soon as it is ready. The expected date shown is an estimate.\n- To cancel a pre-order before it ships, write to us at admin@onwei.in. We refund the amount you paid to your original payment method.",
     },
     {
       heading: "Shipping and delivery",
@@ -112,7 +112,7 @@ const TERMS: DefaultLegalPage = {
     },
     {
       heading: "Returns and refunds",
-      body: "If something is wrong with your order, tell us at admin@onwei.in within [number of days] days of delivery. To be eligible for a return, the item must be unused and in its original packaging. Once we approve a return, we refund the amount you paid to your original payment method. Cash refunds of a pre-order reserve exclude the payment gateway fee.",
+      body: "If something is wrong with your order, tell us at admin@onwei.in within [number of days] days of delivery. To be eligible for a return, the item must be unused and in its original packaging. Once we approve a return, we refund the amount you paid to your original payment method.",
     },
     {
       heading: "Coupons and offers",

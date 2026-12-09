@@ -361,9 +361,7 @@ function Totals() {
       <p className="font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/70">
         Inclusive of all taxes
       </p>
-      {cart.preorder ? (
-        <PreorderSummary preorder={cart.preorder} total={p.total} />
-      ) : null}
+      {cart.preorder ? <PreorderSummary preorder={cart.preorder} /> : null}
     </div>
   );
 }
@@ -557,9 +555,7 @@ export function CartDrawer() {
                   onClick={close}
                   className="flex h-12 items-center justify-center rounded-full bg-onwei-blue px-6 font-grotesk text-[length:max(0.875rem,12px)] uppercase tracking-[0.04em] text-onwei-beige"
                 >
-                  {cart.preorder
-                    ? `Continue to reserve - ${rupees(cart.preorder.reserveTotal)}`
-                    : `Continue to checkout - ${rupees(cart.pricing.total)}`}
+                  {`Continue to checkout - ${rupees(cart.pricing.total)}`}
                 </Link>
               ) : (
                 <p

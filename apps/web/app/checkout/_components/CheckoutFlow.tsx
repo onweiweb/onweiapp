@@ -118,9 +118,7 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
           {rupees(p.total)}
         </span>
       </div>
-      {view.preorder ? (
-        <PreorderSummary preorder={view.preorder} total={p.total} />
-      ) : null}
+      {view.preorder ? <PreorderSummary preorder={view.preorder} /> : null}
       {p.discountTotal + p.shippingSaved > 0 ? (
         <p className="rounded-[0.75rem] bg-onwei-green px-3 py-2 text-center font-grotesk text-[length:max(0.75rem,11px)]">
           You&apos;re saving {rupees(p.discountTotal + p.shippingSaved)} on this
@@ -234,6 +232,27 @@ export function CheckoutFlow({
         >
           Back to your bag
         </button>
+      </div>
+    );
+  }
+
+  if (view?.insidersOnly && !view.preorderOnly) {
+    return (
+      <div className="mx-auto flex max-w-[34rem] flex-col items-start gap-4">
+        <h1 className="font-display text-[length:max(2.5rem,30px)] font-bold uppercase leading-none">
+          Pre-orders are for Insiders
+        </h1>
+        <p className="font-grotesk leading-[1.6]">
+          Pre-orders are open to Onwei Insiders only. Apply to become an
+          Insider, and once you&apos;re approved you can order with your Insider
+          price. Everyone else can order when we launch.
+        </p>
+        <Link
+          href="/insiders"
+          className="rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
+        >
+          Become an Insider
+        </Link>
       </div>
     );
   }
@@ -353,9 +372,8 @@ export function CheckoutFlow({
       total: data.total ?? 0,
     });
     if (preorder)
-      track("preorder_reserved", {
+      track("preorder_placed", {
         tier: preorder.tierLabel,
-        reserve: preorder.reserveTotal,
         total: data.total ?? 0,
       });
     if ((method === "COD" && !preorder) || !data.razorpay) {
@@ -411,7 +429,7 @@ export function CheckoutFlow({
           {step === "details"
             ? "Where should we send it?"
             : preorder
-              ? "Pay the reserve"
+              ? "Pay for your pre-order"
               : "How would you like to pay?"}
         </h1>
 
@@ -571,27 +589,30 @@ export function CheckoutFlow({
                   </span>
                 </span>
               </label>
-              <label
-                className={`flex gap-3 rounded-[1.25rem] border bg-onwei-white p-5 ${codBlocked ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${method === "COD" ? "border-onwei-blue ring-1 ring-onwei-blue" : "border-onwei-blue/30"}`}
-              >
-                <input
-                  type="radio"
-                  name="method"
-                  disabled={Boolean(codBlocked)}
-                  checked={method === "COD" && !preorder}
-                  onChange={() => setMethod("COD")}
-                  className="mt-1 accent-onwei-blue"
-                />
-                <span>
-                  <span className="block font-display text-[length:max(1rem,13px)] font-bold">
-                    Cash on delivery
+              {/* Switched off on the COD money page: online payment only. */}
+              {cod.enabled ? (
+                <label
+                  className={`flex gap-3 rounded-[1.25rem] border bg-onwei-white p-5 ${codBlocked ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${method === "COD" ? "border-onwei-blue ring-1 ring-onwei-blue" : "border-onwei-blue/30"}`}
+                >
+                  <input
+                    type="radio"
+                    name="method"
+                    disabled={Boolean(codBlocked)}
+                    checked={method === "COD" && !preorder}
+                    onChange={() => setMethod("COD")}
+                    className="mt-1 accent-onwei-blue"
+                  />
+                  <span>
+                    <span className="block font-display text-[length:max(1rem,13px)] font-bold">
+                      Cash on delivery
+                    </span>
+                    <span className="block font-grotesk text-[length:max(0.75rem,11px)]">
+                      {codBlocked ??
+                        `Pay in cash or UPI when it arrives.${cod.fee > 0 ? ` Adds ${rupees(cod.fee)}.` : ""}`}
+                    </span>
                   </span>
-                  <span className="block font-grotesk text-[length:max(0.75rem,11px)]">
-                    {codBlocked ??
-                      `Pay in cash or UPI when it arrives.${cod.fee > 0 ? ` Adds ${rupees(cod.fee)}.` : ""}`}
-                  </span>
-                </span>
-              </label>
+                </label>
+              ) : null}
             </fieldset>
 
             <InsiderBox />
@@ -605,11 +626,9 @@ export function CheckoutFlow({
                 ? method === "COD"
                   ? "Placing your order..."
                   : "Opening payment..."
-                : preorder
-                  ? `Pay ${rupees(preorder.reserveTotal)} reserve`
-                  : method === "COD"
-                    ? `Place order (cash on delivery) - ${rupees(total)}`
-                    : `Pay ${rupees(total)}`}
+                : method === "COD" && !preorder
+                  ? `Place order (cash on delivery) - ${rupees(total)}`
+                  : `Pay ${rupees(total)}`}
             </button>
             <p className="font-grotesk text-[length:max(0.6875rem,10px)]">
               By placing your order you agree to our{" "}

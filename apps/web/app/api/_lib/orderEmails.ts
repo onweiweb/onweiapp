@@ -1,8 +1,7 @@
 import {
   getOrderDetailById,
-  notifyPreorder,
+  notifyPreorderConfirmed,
   sendOrderToIthink,
-  type PreorderEvent,
 } from "@onwei/core";
 import {
   renderNewOrderAlertEmail,
@@ -15,7 +14,8 @@ import { after } from "next/server";
 /**
  * Sends the order confirmation (and the staff alert when ORDER_ALERT_EMAIL is
  * set) after the response has gone out. Called only when an order is newly
- * confirmed, so each order gets one confirmation.
+ * confirmed, so each order gets one confirmation. A pre-order gets the
+ * pre-order confirmation (tier price, gifts, expected ship date) instead.
  */
 export function sendOrderEmailsInBackground(orderId: string): void {
   const task = async () => {
@@ -40,11 +40,16 @@ export function sendOrderEmailsInBackground(orderId: string): void {
         address: order.address,
         siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
       };
-      if (order.contactEmail)
+      if (order.preorder) {
+        await notifyPreorderConfirmed(orderId, {
+          siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
+        });
+      } else if (order.contactEmail) {
         await sendEmailSafely(
           order.contactEmail,
           renderOrderConfirmationEmail(input),
         );
+      }
       const alertTo = process.env.ORDER_ALERT_EMAIL;
       if (alertTo) {
         const adminUrl = `${process.env.ADMIN_APP_URL ?? "https://admin.onwei.in"}/orders`;
@@ -68,11 +73,15 @@ export function sendOrderEmailsInBackground(orderId: string): void {
  * A newly confirmed order: the confirmation email (and staff alert), and the
  * order goes to iThink so it shows up in the portal for a label. A send that
  * fails stays on the order in admin with a "Send to iThink" button.
+ * Pre-orders are not sent: they ship when the stock is ready, so staff send
+ * them to iThink from the order page.
  */
 export function afterOrderConfirmed(orderId: string): void {
   sendOrderEmailsInBackground(orderId);
   const task = async () => {
     try {
+      const order = await getOrderDetailById(orderId);
+      if (!order || order.preorder) return;
       const result = await sendOrderToIthink(orderId, null);
       if (!result.ok && result.reason !== "NOT_SET_UP") {
         console.warn("[ithink] order not sent", orderId, result.reason);
@@ -83,22 +92,6 @@ export function afterOrderConfirmed(orderId: string): void {
       console.error("[ithink] order send failed", orderId, error);
     }
   };
-  try {
-    after(task);
-  } catch {
-    void task();
-  }
-}
-
-/** Pre-order messages (reserved, balance, credit), after the response. */
-export function sendPreorderMessageInBackground(
-  orderId: string,
-  event: PreorderEvent,
-): void {
-  const task = () =>
-    notifyPreorder(orderId, event, {
-      siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
-    });
   try {
     after(task);
   } catch {

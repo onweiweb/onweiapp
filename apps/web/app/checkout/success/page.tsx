@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getAccountSummary } from "@onwei/core";
-import { rupees } from "../../../lib/messages/commerce";
+import { formatIstDate, getAccountSummary } from "@onwei/core";
 import { CheckoutShell, HelpCard } from "../_components/CheckoutShell";
 import { loadResultOrder } from "../_components/loadOrder";
 import {
@@ -20,11 +19,6 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 // Figma "Checkout – Payment successful" (1257:7316 desktop, 1257:7898 mobile).
-const DUE = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  timeZone: "Asia/Kolkata",
-});
 
 export default async function CheckoutSuccessPage({
   searchParams,
@@ -38,7 +32,7 @@ export default async function CheckoutSuccessPage({
     order.address?.fullName.split(/\s+/)[0] ??
     null;
   const confirming = order.status === "PENDING";
-  const reserved = order.status === "RESERVED" && order.preorder !== null;
+  const preorder = order.preorder && !confirming ? order.preorder : null;
 
   return (
     <CheckoutShell>
@@ -46,7 +40,7 @@ export default async function CheckoutSuccessPage({
         <div className="flex flex-col gap-6">
           <ResultIcon tone="ok" />
           <ResultTag
-            label={`Order #${order.orderNumber} · ${confirming ? "Confirming" : reserved ? "Reserved" : "Confirmed"}`}
+            label={`Order #${order.orderNumber} · ${confirming ? "Confirming" : "Confirmed"}`}
             note="Good move!"
           />
           <h1 className="font-display text-[length:max(3rem,34px)] font-bold uppercase leading-[0.95]">
@@ -58,7 +52,7 @@ export default async function CheckoutSuccessPage({
             {confirming ? null : (
               <>
                 <br />
-                {reserved ? "It's reserved." : "You're all set."}
+                {preorder ? "Your pre-order is in." : "You're all set."}
               </>
             )}
           </h1>
@@ -72,22 +66,21 @@ export default async function CheckoutSuccessPage({
                 refund.
               </p>
             </>
-          ) : reserved && order.preorder ? (
+          ) : preorder ? (
             <p className="font-grotesk text-[length:max(0.9375rem,13px)] leading-[1.6]">
-              You paid {rupees(order.preorder.reserveTotal)} and your
-              {order.preorder.tierLabel
-                ? ` ${order.preorder.tierLabel}`
-                : ""}{" "}
-              price is locked in.{" "}
+              It&apos;s paid in full
+              {preorder.tierLabel
+                ? ` at the ${preorder.tierLabel} price`
+                : ""}.{" "}
               {order.contactEmail
                 ? `We've sent the details to ${order.contactEmail}. `
                 : ""}
-              Pay the remaining {rupees(order.preorder.balanceDue)} from your
-              account any time
-              {order.preorder.balanceDueBy
-                ? ` before ${DUE.format(new Date(new Date(order.preorder.balanceDueBy).getTime() - 1))}`
+              We&apos;ll pack it with its gifts and send it as soon as it&apos;s
+              ready
+              {preorder.expectedShipDate
+                ? `, expected around ${formatIstDate(new Date(preorder.expectedShipDate))}`
                 : ""}
-              . We&apos;ll remind you a week before pre-orders close.
+              .
             </p>
           ) : (
             <p className="font-grotesk text-[length:max(0.9375rem,13px)] leading-[1.6]">
@@ -98,7 +91,7 @@ export default async function CheckoutSuccessPage({
               details as soon as it ships.
             </p>
           )}
-          {reserved ? null : <OrderProgress status={order.status} />}
+          <OrderProgress status={order.status} />
           <OrderDetailsCard order={order} />
           <div className="flex flex-wrap gap-3">
             <Link
@@ -127,16 +120,12 @@ export default async function CheckoutSuccessPage({
                 ? "Cash on delivery"
                 : confirming
                   ? "Confirming"
-                  : reserved
-                    ? "Reserve paid"
-                    : "Paid"
+                  : "Paid"
             }
             totalLabel={
               order.paymentMethod === "COD"
                 ? "To pay on delivery"
-                : reserved
-                  ? "Reserve paid"
-                  : "Total paid"
+                : "Total paid"
             }
           />
         </div>

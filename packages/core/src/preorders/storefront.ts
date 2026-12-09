@@ -14,7 +14,7 @@ import {
  *
  * - LIVE: the normal shop.
  * - PREORDER_OPEN: pre-order mode and a lap is running. Only campaign
- *   products show; they go in the bag and checkout charges the reserve.
+ *   products show; Insiders put them in the bag and pay in full.
  * - PREORDER_SOON: pre-order mode, the campaign starts later.
  * - PREORDER_CLOSED: pre-order mode with no campaign switched on, or the
  *   last lap has ended.
@@ -122,14 +122,6 @@ export interface PreorderPublicStatus {
   state: StorefrontState;
   /** True only when a lap is running and pre-orders can be placed. */
   live: boolean;
-  /** Paise: reserve for a bag at or under `reserveThreshold` (product prices). */
-  reserveLow: number;
-  /** Paise: reserve above the threshold. */
-  reserveHigh: number;
-  /** Paise. */
-  reserveThreshold: number;
-  /** When the balance must be paid by (exclusive). */
-  balanceDueBy: string | null;
   /** Campaign products, in every pre-order state. */
   productIds: string[];
   tiers: PreorderPublicTier[];
@@ -144,7 +136,7 @@ export interface PreorderPublicStatus {
 }
 
 /**
- * What the storefront shows: banner, pop-up, Reserve and the "opens at
+ * What the storefront shows: banner, pop-up, Pre-order and the "opens at
  * launch" buttons all read this one answer.
  */
 export async function getPreorderPublicStatus(
@@ -162,10 +154,6 @@ export async function getPreorderPublicStatus(
   const empty: PreorderPublicStatus = {
     state,
     live: false,
-    reserveLow: 0,
-    reserveHigh: 0,
-    reserveThreshold: 0,
-    balanceDueBy: null,
     productIds: preorderMode ? (campaign?.productIds ?? []) : [],
     tiers: [],
     liveIndex: -1,
@@ -198,10 +186,6 @@ export async function getPreorderPublicStatus(
   return {
     ...empty,
     live: true,
-    reserveLow: campaign.reserveLow,
-    reserveHigh: campaign.reserveHigh,
-    reserveThreshold: campaign.reserveThreshold,
-    balanceDueBy: campaign.deadlines.balanceDueAt.toISOString(),
     tiers,
     liveIndex: campaign.tiers.findIndex((t) => t.id === live.id),
     day: Math.floor((now.getTime() - campaign.startsAt.getTime()) / DAY_MS) + 1,

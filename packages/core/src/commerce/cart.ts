@@ -20,7 +20,6 @@ import { getStoreSettings, type StoreSettings } from "./storeSettings";
 import { getStorefront, type Storefront } from "../preorders/storefront";
 import { liveTier } from "../preorders/campaign";
 import { preorderGiftsFor, type PreorderGift } from "../preorders/quote";
-import { reserveForBag } from "../preorders/rules";
 import {
   getInsiderStackMode,
   type InsiderStackMode,
@@ -79,7 +78,7 @@ function sellable(variant: CartItemRow["productVariant"]): boolean {
 /**
  * The bag is shut: pre-order mode with no lap running (before the campaign
  * starts, or after it ends). While a lap runs, the bag takes campaign
- * products only and checkout charges the reserve.
+ * products only, Insiders only, paid in full at checkout.
  */
 export async function shopIsPreorderOnly(): Promise<boolean> {
   const storefront = await getStorefront();
@@ -161,8 +160,25 @@ export type CartActionResult =
   | {
       ok: false;
       reason:
-        "NOT_AVAILABLE" | "OUT_OF_STOCK" | "INVALID_QUANTITY" | "PREORDER_ONLY";
+        | "NOT_AVAILABLE"
+        | "OUT_OF_STOCK"
+        | "INVALID_QUANTITY"
+        | "PREORDER_ONLY"
+        | "INSIDERS_ONLY";
     };
+
+/**
+ * Pre-orders are for Onwei Insiders only: a signed-in customer whose email or
+ * phone belongs to an approved Insider. Everyone else gets the "join the
+ * Insiders" pop-up. After launch (site mode LIVE) anyone can buy.
+ */
+export async function preorderNeedsInsider(owner: CartOwner): Promise<boolean> {
+  const storefront = await getStorefront();
+  if (!storefront.preorderMode) return false;
+  if (!owner.customerId) return true;
+  const identity = await getCustomerIdentity(owner.customerId);
+  return !identity || !(await getInsiderStatus(identity));
+}
 
 /** Adds to a line (or creates it), capped by stock and the per-line limit. */
 export async function addToCart(
@@ -182,6 +198,8 @@ export async function addToCart(
   ]);
   if (variant && !bagTakes(storefront, variant.productId))
     return { ok: false, reason: "PREORDER_ONLY" };
+  if (storefront.preorderMode && (await preorderNeedsInsider(owner)))
+    return { ok: false, reason: "INSIDERS_ONLY" };
   if (
     !variant ||
     variant.status !== "ACTIVE" ||
@@ -375,7 +393,12 @@ export interface CartView {
    * added or checked out until a lap opens or the shop goes live.
    */
   preorderOnly: boolean;
-  /** A lap is running: this bag is a pre-order and pays the reserve now. */
+  /**
+   * Pre-orders are open but this shopper isn't a signed-in Insider: show the
+   * "join the Insiders" pop-up, checkout stays shut.
+   */
+  insidersOnly: boolean;
+  /** A lap is running: this bag is a pre-order, paid in full now. */
   preorder: CartPreorder | null;
 }
 
@@ -383,19 +406,11 @@ export interface CartPreorder {
   campaignId: string;
   tierLabel: string;
   percent: number;
-  /** Paise. Bag at product price, before any discount (sets the reserve). */
+  /** Paise. Bag at product price, before any discount. */
   productTotal: number;
-  /** Paise, paid today. */
-  reserveTotal: number;
-  /** Paise, paid later. */
-  balanceDue: number;
-  /** Paise. Bag total above this pays the higher reserve. */
-  reserveThreshold: number;
-  reserveLow: number;
-  reserveHigh: number;
   gifts: PreorderGift[];
+  /** Pre-orders close (the end of the last lap). */
   closesAt: string;
-  balanceDueBy: string;
 }
 
 export interface CartContext {
@@ -573,22 +588,15 @@ export async function getCartView(
     };
   });
 
+  const insidersOnly = storefront.preorderMode && !context.insider;
   let preorder: CartPreorder | null = null;
   if (campaign && tier) {
     const itemCount = priceable.reduce((sum, line) => sum + line.quantity, 0);
-    const split = reserveForBag(campaign, {
-      productTotal: pricing.subtotal,
-      total: pricing.total,
-    });
     preorder = {
       campaignId: campaign.id,
       tierLabel: tier.label,
       percent: tier.percent,
       productTotal: pricing.subtotal,
-      ...split,
-      reserveThreshold: campaign.reserveThreshold,
-      reserveLow: campaign.reserveLow,
-      reserveHigh: campaign.reserveHigh,
       gifts: await preorderGiftsFor({
         campaign,
         tier,
@@ -596,8 +604,7 @@ export async function getCartView(
         insider: insiderOn,
         freeItems: pricing.freeItems,
       }),
-      closesAt: campaign.deadlines.closesAt.toISOString(),
-      balanceDueBy: campaign.deadlines.balanceDueAt.toISOString(),
+      closesAt: campaign.endsAt.toISOString(),
     };
   }
 
@@ -623,9 +630,11 @@ export async function getCartView(
     signedIn: Boolean(context.identity),
     canCheckout:
       !preorderOnly &&
+      !insidersOnly &&
       priceable.length > 0 &&
       lines.every((line) => line.issue === null),
     preorderOnly,
+    insidersOnly,
     preorder,
   };
 }
@@ -736,8 +745,11 @@ export async function quickAddProduct(
   owner: CartOwner,
   productId: string,
 ): Promise<CartActionResult | QuickAddChoice> {
-  if (!bagTakes(await getStorefront(), productId))
+  const storefront = await getStorefront();
+  if (!bagTakes(storefront, productId))
     return { ok: false, reason: "PREORDER_ONLY" };
+  if (storefront.preorderMode && (await preorderNeedsInsider(owner)))
+    return { ok: false, reason: "INSIDERS_ONLY" };
   const product = await prisma.product.findFirst({
     where: {
       id: productId,

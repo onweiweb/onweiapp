@@ -6,18 +6,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "@/_components/ScaledImage";
 import { track } from "../../../lib/analytics/track";
-import {
-  reserveRuleText,
-  reserveText,
-  timeLeft,
-  useNow,
-  usePreorderStatus,
-} from "./usePreorderStatus";
+import { timeLeft, useNow, usePreorderStatus } from "./usePreorderStatus";
 
 // Figma "Pre-order Pop-up" desktop (1257:6055) and mobile sheet (1257:6666).
 // Shown once per visit while pre-orders are live, in place of the sign-in
-// pop-up. "Reserve" goes to the shop, where every pre-order product has a
-// Reserve button.
+// pop-up. "Pre-order now" goes to the shop, where every pre-order product
+// has a Pre-order button (Insiders only).
 export const PREORDER_POPUP_SEEN = "onwei_preorder_popup_seen";
 const SKIP_PREFIXES = [
   "/ontheway",
@@ -273,22 +267,22 @@ function Body({
 }) {
   const live = status.tiers[status.liveIndex]!;
   const next = status.tiers[status.liveIndex + 1];
-  const reserve = reserveText(status.reserveLow);
   const daysLeft = status.endsAt
     ? Math.max(1, Math.ceil((Date.parse(status.endsAt) - now) / 86_400_000))
     : 0;
   const urgency = next
     ? `${next.label} starts in ${timeLeft(next.startsAt, now)} and the saving drops to ${next.percent}%.`
     : `Pre-orders close in ${timeLeft(live.endsAt, now)}.`;
-  const holds = `${reserveRuleText(status)} It holds your order and counts towards the final discounted price.`;
+  const holds =
+    "Open to Onwei Insiders. Pay in full today and it ships with its gifts.";
   const others = status.tiers.filter((_, i) => i !== status.liveIndex);
-  const reserveButton = (mobile: boolean) => (
+  const preorderButton = (mobile: boolean) => (
     <Link
       href="/collection/all"
       onClick={onClose}
       className={`flex items-center justify-center rounded-full bg-onwei-blue font-display font-medium uppercase text-onwei-white ${mobile ? "w-full px-6 py-4 text-[length:max(0.9375rem,13px)] tracking-[0.06em]" : "w-[21.25rem] px-10 py-5 text-[length:max(1rem,13px)] tracking-[0.06em]"}`}
     >
-      Reserve from {reserve}
+      Pre-order now
     </Link>
   );
 
@@ -351,7 +345,7 @@ function Body({
         </div>
         <div className="h-px w-full bg-onwei-blue" />
         <div className="flex w-full items-center gap-10">
-          {reserveButton(false)}
+          {preorderButton(false)}
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <p className="font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.5]">
               {holds}
@@ -429,7 +423,7 @@ function Body({
           <p className="w-full text-center font-display text-[length:max(1rem,13px)] font-semibold leading-[1.25]">
             {urgency}
           </p>
-          {reserveButton(true)}
+          {preorderButton(true)}
           <p className="w-full text-center font-grotesk text-[length:max(0.6875rem,10px)] leading-[1.5]">
             {holds}
           </p>

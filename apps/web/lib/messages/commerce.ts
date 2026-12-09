@@ -20,6 +20,8 @@ export const CART_ERRORS: Record<string, string> = {
   PREORDER_ONLY:
     "We're only taking pre-orders right now, and this one isn't on pre-order. It opens at launch.",
   INVALID_QUANTITY: "Pick a quantity from 1 to 10.",
+  INSIDERS_ONLY:
+    "Pre-orders are for Onwei Insiders. Apply to become one, or sign in if you already are.",
   NETWORK: "We couldn't update your bag. Check your connection and try again.",
 };
 
@@ -199,23 +201,3 @@ export function paymentFailureMessage(code: string | undefined): string | null {
   }
   return null;
 }
-
-export const PREORDER_ERRORS: Record<string, string> = {
-  NOT_SIGNED_IN: "Sign in to reserve.",
-  NOT_OPEN: "Pre-orders aren't open right now.",
-  NOT_AVAILABLE: "This item isn't on pre-order right now.",
-  INVALID_QUANTITY: "Pick a quantity from 1 to 10.",
-  ADDRESS_REQUIRED: "Add the address we should deliver to.",
-  PIN_NOT_SERVICEABLE:
-    "We can't deliver to this PIN code yet. Check it, or choose another address.",
-  PRICE_CHANGED:
-    "Your price changed while you were checking out (the tier may have moved on). Have a look at the new numbers, then reserve.",
-  COUPON_USED_UP: "A code you used just ran out. We've updated your total.",
-  PAYMENT_UNAVAILABLE:
-    "Online payment isn't working right now. Try again in a minute.",
-  RATE_LIMITED: "That's a lot of tries. Wait a few minutes and try again.",
-  NOT_DUE: "There's nothing to pay on this order right now.",
-  NOT_CANCELLABLE:
-    "This pre-order can't be cancelled any more: cancelling closes when pre-orders close or once the balance reminder has gone out. Get in touch and we'll help.",
-  NETWORK: "Something went wrong. Check your connection and try again.",
-};

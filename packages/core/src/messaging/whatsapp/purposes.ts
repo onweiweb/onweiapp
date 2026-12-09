@@ -44,20 +44,24 @@ const MEMBER: WhatsAppValueKey[] = [
   "fullName",
   "email",
 ];
-const ORDER: WhatsAppValueKey[] = [
-  "firstName",
-  "fullName",
-  "orderNumber",
-  "orderPath",
-  "product",
-  "paidNow",
-  "balance",
-  "balanceDueBy",
-  "shipDate",
-];
+
+/**
+ * The deposit pre-order messages, removed with the deposit flow (pre-orders
+ * are paid in full now). The values stay in the database enum until the
+ * clean-up migration, so old log rows still need a name.
+ */
+export const RETIRED_PURPOSES = [
+  "PREORDER_RESERVED",
+  "PREORDER_BALANCE",
+  "PREORDER_CREDIT",
+] as const;
+type RetiredPurpose = (typeof RETIRED_PURPOSES)[number];
 
 /** Messages with one fixed template each. Campaigns pick any template. */
-export type TemplatePurpose = Exclude<WhatsAppPurpose, "CAMPAIGN">;
+export type TemplatePurpose = Exclude<
+  WhatsAppPurpose,
+  "CAMPAIGN" | RetiredPurpose
+>;
 
 export interface WhatsAppPurposeInfo {
   purpose: TemplatePurpose;
@@ -116,58 +120,17 @@ export const WHATSAPP_PURPOSES: Record<TemplatePurpose, WhatsAppPurposeInfo> = {
     respectsOptOut: true,
     allowsImage: true,
   },
-  PREORDER_RESERVED: {
-    purpose: "PREORDER_RESERVED",
-    title: "Pre-order reserved",
-    whenSent: "Right after a customer pays the reserve for a pre-order.",
-    category: "Utility",
-    variables: values(
-      "firstName",
-      "orderNumber",
-      "product",
-      "paidNow",
-      "balance",
-    ),
-    available: [...ORDER, ...SITE_WIDE],
-    allowsFixedText: true,
-    respectsOptOut: true,
-    allowsImage: true,
-  },
-  PREORDER_BALANCE: {
-    purpose: "PREORDER_BALANCE",
-    title: "Pre-order ready, pay the balance",
-    whenSent:
-      'When staff press "Stock is in" on the pre-order page, and as reminders after 3 and 7 days if it\'s still unpaid.',
-    category: "Utility",
-    variables: values("firstName", "orderNumber", "balance", "orderPath"),
-    available: [...ORDER, ...SITE_WIDE],
-    allowsFixedText: true,
-    respectsOptOut: true,
-    allowsImage: true,
-  },
-  PREORDER_CREDIT: {
-    purpose: "PREORDER_CREDIT",
-    title: "Pre-order credit",
-    whenSent:
-      "When a pre-order is cancelled (by the customer, by staff, or because the balance wasn't paid in 14 days) and the reserve becomes credit.",
-    category: "Utility",
-    variables: values("firstName", "amount", "creditCode", "validUntil"),
-    available: [
-      "firstName",
-      "fullName",
-      "orderNumber",
-      "amount",
-      "creditCode",
-      "validUntil",
-      ...SITE_WIDE,
-    ],
-    allowsFixedText: true,
-    respectsOptOut: true,
-    allowsImage: false,
-  },
 };
 
 export const WHATSAPP_PURPOSE_LIST = Object.values(WHATSAPP_PURPOSES);
+
+/** The admin name of a message kind, including retired ones in old logs. */
+export function whatsAppPurposeTitle(purpose: WhatsAppPurpose): string {
+  if (purpose === "CAMPAIGN") return "Sent from Insiders";
+  if ((RETIRED_PURPOSES as readonly string[]).includes(purpose))
+    return "Old pre-order message";
+  return WHATSAPP_PURPOSES[purpose as TemplatePurpose].title;
+}
 
 /** Whether a saved entry (a value key, or fixed text) fits this message. */
 export function isAllowedVariable(

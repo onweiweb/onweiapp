@@ -11,6 +11,7 @@ import {
   templateFitFor,
   templateFitMessage,
   type WhatsAppTemplateView,
+  whatsAppPurposeTitle,
 } from "@onwei/core";
 import { hasPermission } from "@onwei/auth";
 import {
@@ -368,7 +369,7 @@ async function LogTab({ params }: { params: SearchParams }) {
                   <AdminTableCell>
                     {row.purpose === "CAMPAIGN"
                       ? `Insiders send: ${row.templateName ?? "template"}`
-                      : WHATSAPP_PURPOSES[row.purpose].title}
+                      : whatsAppPurposeTitle(row.purpose)}
                   </AdminTableCell>
                   <AdminTableCell>
                     <p>{row.name ?? "Test send or not linked"}</p>

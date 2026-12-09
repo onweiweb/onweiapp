@@ -59,7 +59,7 @@ export async function getInsiderStatus(
   if (or.length === 0) return null;
 
   const entry = await prisma.waitlistEntry.findFirst({
-    where: { OR: or, insiderCode: { not: null } },
+    where: { OR: or, status: "APPROVED", insiderCode: { not: null } },
     orderBy: { submittedAt: "asc" },
     select: {
       id: true,

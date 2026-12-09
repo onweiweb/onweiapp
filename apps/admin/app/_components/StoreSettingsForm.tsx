@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
@@ -14,10 +15,6 @@ import {
 export interface StoreSettingsValues {
   freeShippingThreshold: number;
   deliveryFee: number;
-  codEnabled: boolean;
-  codFee: number;
-  codMinOrder: number | null;
-  codMaxOrder: number | null;
   paymentHoldMinutes: number;
   returnWindowDays: number;
   returnsAllowRefund: boolean;
@@ -30,13 +27,9 @@ export interface StoreSettingsValues {
   parcelWidthCm: number;
   parcelHeightCm: number;
   defaultItemWeightKg: number;
-  refundKeepsGatewayFee: boolean;
 }
 
-const numberOrNull = (value: string) =>
-  value.trim() === "" ? null : Number(value);
-
-/** Delivery fee, cash on delivery and return rules. Money in rupees. */
+/** Delivery fee and return rules. Money in rupees. */
 export function StoreSettingsForm({
   initial,
   canManage,
@@ -105,7 +98,7 @@ export function StoreSettingsForm({
         title="Shop rules"
         description={
           canManage
-            ? "Delivery, cash on delivery and returns."
+            ? "Delivery and returns."
             : "Ask someone who can manage settings to change these."
         }
         dirty={dirty}
@@ -225,54 +218,18 @@ export function StoreSettingsForm({
         </div>
       </AdminCard>
 
-      <AdminCard className="flex flex-col gap-4">
-        <div>
-          <h2 className="text-lg font-semibold text-onwei-blue">
-            Cash on delivery
-          </h2>
-          <p className="text-sm text-onwei-blue/70">
-            Customers still sign in with a code before ordering. Coupons can be
-            set to online payment only.
-          </p>
-        </div>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            disabled={disabled}
-            checked={values.codEnabled}
-            onChange={(e) => set("codEnabled", e.target.checked)}
-          />
-          Offer cash on delivery
-        </label>
-        <div className="grid gap-4 md:grid-cols-3">
-          <Field label="Cash on delivery fee (₹)" hint="0 for no fee.">
-            <AdminInput
-              type="number"
-              min={0}
-              disabled={disabled || !values.codEnabled}
-              value={values.codFee}
-              onChange={(e) => set("codFee", Number(e.target.value))}
-            />
-          </Field>
-          <Field label="Smallest order (₹)" hint="Leave empty for no minimum.">
-            <AdminInput
-              type="number"
-              min={0}
-              disabled={disabled || !values.codEnabled}
-              value={values.codMinOrder ?? ""}
-              onChange={(e) => set("codMinOrder", numberOrNull(e.target.value))}
-            />
-          </Field>
-          <Field label="Largest order (₹)" hint="Leave empty for no maximum.">
-            <AdminInput
-              type="number"
-              min={0}
-              disabled={disabled || !values.codEnabled}
-              value={values.codMaxOrder ?? ""}
-              onChange={(e) => set("codMaxOrder", numberOrNull(e.target.value))}
-            />
-          </Field>
-        </div>
+      <AdminCard className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold text-onwei-blue">
+          Cash on delivery
+        </h2>
+        <p className="text-sm text-onwei-blue/70">
+          Switching cash on delivery on or off, its fee and its order limits are
+          on the{" "}
+          <Link href="/cod-money" className="underline">
+            COD money
+          </Link>{" "}
+          page.
+        </p>
       </AdminCard>
 
       <AdminCard className="flex flex-col gap-4">
@@ -325,16 +282,6 @@ export function StoreSettingsForm({
               onChange={(e) => set("returnSaleItems", e.target.checked)}
             />
             Items bought on sale can be returned
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              disabled={disabled}
-              checked={values.refundKeepsGatewayFee}
-              onChange={(e) => set("refundKeepsGatewayFee", e.target.checked)}
-            />
-            Cash refunds of a cancelled pre-order keep the payment fee Razorpay
-            charged us (staff can still change the amount)
           </label>
         </div>
         <Field label="Reasons customers pick from" hint="One per line.">

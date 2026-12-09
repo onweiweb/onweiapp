@@ -1,22 +1,17 @@
 import { Prisma, prisma } from "@onwei/database";
 import { writeAuditLog } from "../admin/auditLog";
 import type { AuditActor } from "../admin/types";
-import { toMinorUnits } from "../catalog/helpers";
 import { istDayStart } from "../insiders/insiderTiers";
-import { preorderDeadlines, type PreorderDeadlines } from "./rules";
 
 /**
  * The pre-order campaign (docs/COMMERCE_BUILD_PLAN.md section 14a). Tiers
  * run back to back from the start date, each for its number of days, so
  * extending a tier pushes the later ones back. Orders keep their own copy of
- * the tier, discount and gifts, so editing the campaign never changes a
- * reservation that's already paid.
+ * the tier, discount and gifts, so editing the campaign never changes an
+ * order that's already paid.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-export const DEFAULT_RESERVE_LOW_RUPEES = 500;
-export const DEFAULT_RESERVE_HIGH_RUPEES = 900;
-export const DEFAULT_RESERVE_THRESHOLD_RUPEES = 4000;
 export const MAX_PREORDER_TIERS = 5;
 
 export interface PreorderTierView {
@@ -37,21 +32,12 @@ export interface PreorderCampaignView {
   name: string;
   isActive: boolean;
   startsAt: Date;
-  /** Paise. Reserve for a bag at or under the threshold (product prices). */
-  reserveLow: number;
-  /** Paise. Reserve above the threshold. */
-  reserveHigh: number;
-  /** Paise. Bag total at product price, before any discount. */
-  reserveThreshold: number;
-  nudgeDaysBeforeClose: number;
-  balanceDueDaysAfterClose: number;
   expectedShipDate: Date | null;
   productIds: string[];
   insiderGiftVariantId: string | null;
   tiers: PreorderTierView[];
-  /** Exclusive: the end of the last tier. */
+  /** Exclusive: the end of the last tier, when pre-orders close. */
   endsAt: Date;
-  deadlines: PreorderDeadlines;
 }
 
 export type TierState = "CLOSED" | "LIVE" | "LOCKED";
@@ -116,21 +102,11 @@ function toView(row: CampaignRow): PreorderCampaignView {
     name: row.name,
     isActive: row.isActive,
     startsAt: row.startsAt,
-    reserveLow: toMinorUnits(row.reserveLow),
-    reserveHigh: toMinorUnits(row.reserveHigh),
-    reserveThreshold: toMinorUnits(row.reserveThreshold),
-    nudgeDaysBeforeClose: row.nudgeDaysBeforeClose,
-    balanceDueDaysAfterClose: row.balanceDueDaysAfterClose,
     expectedShipDate: row.expectedShipDate,
     productIds: row.productIds,
     insiderGiftVariantId: row.insiderGiftVariantId,
     tiers,
     endsAt,
-    deadlines: preorderDeadlines({
-      endsAt,
-      nudgeDaysBeforeClose: row.nudgeDaysBeforeClose,
-      balanceDueDaysAfterClose: row.balanceDueDaysAfterClose,
-    }),
   };
 }
 
@@ -168,16 +144,6 @@ export interface PreorderCampaignInput {
   isActive: boolean;
   /** First day, "YYYY-MM-DD" in India time. */
   startDate: string;
-  /** Rupees. Reserve for a bag at or under the threshold. */
-  reserveLow: number;
-  /** Rupees. Reserve above the threshold. */
-  reserveHigh: number;
-  /** Rupees. Bag total at product price, before any discount. */
-  reserveThreshold: number;
-  /** The balance nudge goes out this many days before the window closes. */
-  nudgeDaysBeforeClose: number;
-  /** Days after the window closes to pay the balance. */
-  balanceDueDaysAfterClose: number;
   /** "YYYY-MM-DD" in India time, or null. */
   expectedShipDate: string | null;
   productIds: string[];
@@ -204,22 +170,6 @@ export function validatePreorderCampaign(
   if (name.length < 2 || name.length > 80)
     errors.name = "Give the campaign a name (2 to 80 characters).";
   if (!istDayStart(input.startDate)) errors.startDate = "Pick a start date.";
-  const wholeRupees = (n: number) =>
-    Number.isInteger(n) && n >= 1 && n <= 100000;
-  if (!wholeRupees(input.reserveLow))
-    errors.reserveLow = "Enter a whole amount in rupees, at least ₹1.";
-  if (!wholeRupees(input.reserveHigh))
-    errors.reserveHigh = "Enter a whole amount in rupees, at least ₹1.";
-  if (!wholeRupees(input.reserveThreshold))
-    errors.reserveThreshold = "Enter a whole amount in rupees, at least ₹1.";
-  const days = (n: number) => Number.isInteger(n) && n >= 0 && n <= 60;
-  if (!days(input.nudgeDaysBeforeClose))
-    errors.nudgeDaysBeforeClose = "Enter whole days, from 0 to 60.";
-  if (
-    !days(input.balanceDueDaysAfterClose) ||
-    input.balanceDueDaysAfterClose < 1
-  )
-    errors.balanceDueDaysAfterClose = "Enter whole days, from 1 to 60.";
   if (input.expectedShipDate && !istDayStart(input.expectedShipDate))
     errors.expectedShipDate = "Pick a date, or leave it empty.";
   if (input.isActive && input.productIds.length === 0)
@@ -283,11 +233,6 @@ export async function savePreorderCampaign(
     name: input.name.trim(),
     isActive: input.isActive,
     startsAt: istDayStart(input.startDate)!,
-    reserveLow: new Prisma.Decimal(input.reserveLow),
-    reserveHigh: new Prisma.Decimal(input.reserveHigh),
-    reserveThreshold: new Prisma.Decimal(input.reserveThreshold),
-    nudgeDaysBeforeClose: input.nudgeDaysBeforeClose,
-    balanceDueDaysAfterClose: input.balanceDueDaysAfterClose,
     expectedShipDate: input.expectedShipDate
       ? istDayStart(input.expectedShipDate)
       : null,

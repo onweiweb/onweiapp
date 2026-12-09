@@ -8,7 +8,6 @@ import { useCart } from "./commerce/CartProvider";
 import { rupees } from "../../lib/messages/commerce";
 import {
   buyModeFor,
-  reserveRuleText,
   usePreorderStatus,
   waitingCopy,
 } from "./preorder/usePreorderStatus";
@@ -46,8 +45,8 @@ export function ProductVariantPicker({
   const { add, busy, freeShippingThreshold } = useCart();
   const preorder = usePreorderStatus();
   const mode = buyModeFor(preorder, productId);
-  const reserving = mode === "RESERVE";
-  // Pre-order mode: anything that can't be reserved waits.
+  const preordering = mode === "PREORDER";
+  // Pre-order mode: anything that can't be pre-ordered waits.
   const waiting =
     mode === "SOON" || mode === "CLOSED" || mode === "LAUNCH"
       ? waitingCopy(mode, preorder?.opensAt ?? null)
@@ -114,10 +113,10 @@ export function ProductVariantPicker({
           disabled={
             !selectedVariant.inStock ||
             busy ||
-            (mode !== "SHOP" && mode !== "RESERVE")
+            (mode !== "SHOP" && mode !== "PREORDER")
           }
           onClick={() => {
-            track(reserving ? "preorder_reserve_clicked" : "add_to_cart", {
+            track(preordering ? "preorder_clicked" : "add_to_cart", {
               product_slug: productSlug,
               variant_id: selectedVariant.id,
             });
@@ -132,7 +131,7 @@ export function ProductVariantPicker({
             : selectedVariant.inStock
               ? busy
                 ? "adding..."
-                : reserving
+                : preordering
                   ? "pre-order now"
                   : "add to cart"
               : "sold out"}
@@ -141,8 +140,8 @@ export function ProductVariantPicker({
           {waiting
             ? waiting.note
             : selectedVariant.inStock
-              ? reserving && preorder
-                ? reserveRuleText(preorder)
+              ? preordering
+                ? "For Onwei Insiders. Pay in full today, ships with its gifts."
                 : freeShippingThreshold
                   ? `Free shipping on orders over ${rupees(freeShippingThreshold)}`
                   : "Free shipping on bigger orders"
