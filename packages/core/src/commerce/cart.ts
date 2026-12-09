@@ -366,6 +366,11 @@ export interface CartView {
     switchedOn: boolean;
     applied: boolean;
     blockedBy: string | null;
+    /**
+     * Insider week: the lap's price is the Insider's whole discount, so the
+     * usual Insider % isn't added. The lap's name and percent, else null.
+     */
+    lap: { label: string; percent: number } | null;
   } | null;
   signedIn: boolean;
   /** Nothing in the cart stops checkout. */
@@ -508,6 +513,10 @@ export async function getCartView(
     Boolean(context.insider) && (cart?.applyInsider ?? true);
   // In Insider week the lap percent is the Insider's whole discount.
   const insiderOn = insiderWanted && lap.insiderExtra;
+  const insiderLap =
+    context.insider && tier && lap.lapApplies && !lap.insiderExtra
+      ? { label: tier.label, percent: tier.percent }
+      : null;
   const pricing = priceCart({
     lines: pricingLines,
     insider:
@@ -557,7 +566,7 @@ export async function getCartView(
     if (check.isInsiderCode) {
       return {
         code: check.code,
-        applied: pricing.insiderApplied,
+        applied: pricing.insiderApplied || Boolean(insiderLap),
         isInsiderCode: true,
         problem: null,
       };
@@ -614,6 +623,7 @@ export async function getCartView(
           switchedOn: insiderWanted,
           applied: pricing.insiderApplied,
           blockedBy: pricing.insiderBlockedBy,
+          lap: insiderLap,
         }
       : null,
     signedIn: Boolean(context.identity),

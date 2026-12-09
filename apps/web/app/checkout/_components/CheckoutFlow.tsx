@@ -197,7 +197,7 @@ export function CheckoutFlow({
     return () => {
       alive = false;
     };
-  }, [method, providerCart]);
+  }, [method, providerCart, signedIn]);
 
   useEffect(() => {
     if (view)
@@ -238,7 +238,9 @@ export function CheckoutFlow({
     );
   }
 
-  if (view?.insidersOnly && !view.preorderOnly) {
+  // Only trust a bag read after this sign-in: one read while signed out says
+  // "not an Insider" and would show the join pop-up to a real Insider.
+  if (view?.insidersOnly && !view.preorderOnly && view.signedIn === signedIn) {
     // Anyone can fill a bag; pre-order checkout is where non-Insiders are
     // stopped (client, 2026-12-09). The pop-up sits over the same message.
     return (

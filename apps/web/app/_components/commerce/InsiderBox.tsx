@@ -41,6 +41,24 @@ export function InsiderBox() {
   if (cart.insider) {
     const insider = cart.insider;
     const gift = cart.preorder?.gifts.find((g) => g.reason === "Insider gift");
+    if (insider.lap) {
+      return (
+        <div className={`${BOX} border-transparent bg-onwei-green`}>
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-bold tracking-[0.04em]">
+              {insider.code} <span aria-hidden>✓</span>
+              <span className="sr-only">Insider ID</span>
+            </span>
+            <span className="text-[length:max(0.75rem,11px)] uppercase">
+              Applied
+            </span>
+          </div>
+          <p>
+            {`${insider.lap.label}: your Insider price, ${insider.lap.percent}% off, is on this order${gift ? `, plus a free ${gift.itemLabel}` : ""}.`}
+          </p>
+        </div>
+      );
+    }
     return (
       <div className={`${BOX} border-transparent bg-onwei-green`}>
         <div className="flex items-center justify-between gap-3">
