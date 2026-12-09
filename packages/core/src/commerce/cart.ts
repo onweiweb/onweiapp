@@ -434,6 +434,8 @@ export interface CartPreorder {
   gifts: PreorderGift[];
   /** Pre-orders close (the end of the last lap). */
   closesAt: string;
+  /** When deliveries start (the campaign's expected ship date), or null. */
+  shipsFrom: string | null;
 }
 
 export interface CartContext {
@@ -639,6 +641,7 @@ export async function getCartView(
         freeItems: pricing.freeItems,
       }),
       closesAt: campaign.endsAt.toISOString(),
+      shipsFrom: campaign.expectedShipDate?.toISOString() ?? null,
     };
   }
 

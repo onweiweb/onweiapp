@@ -14,7 +14,7 @@ const PRIMARY =
 const SECONDARY =
   "flex h-12 w-full items-center justify-center rounded-full border border-onwei-blue px-6 font-grotesk text-[length:max(0.875rem,12px)] uppercase tracking-[0.04em] text-onwei-blue disabled:opacity-60";
 
-function looksLikePhone(value: string): boolean {
+export function looksLikePhone(value: string): boolean {
   return /^[+\d\s()-]{8,}$/.test(value.trim()) && !value.includes("@");
 }
 

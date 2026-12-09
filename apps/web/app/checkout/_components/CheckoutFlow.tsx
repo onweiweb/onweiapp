@@ -21,7 +21,11 @@ import {
 import { SignInPanel } from "@/_components/commerce/SignInPanel";
 import { InsidersOnlyPopup } from "@/_components/preorder/InsidersOnlyPopup";
 import { track } from "../../../lib/analytics/track";
-import { CHECKOUT_ERRORS, rupees } from "../../../lib/messages/commerce";
+import {
+  CHECKOUT_ERRORS,
+  deliveryLine,
+  rupees,
+} from "../../../lib/messages/commerce";
 import { Card, CheckoutSteps } from "./parts";
 
 type Method = "RAZORPAY" | "COD";
@@ -555,7 +559,7 @@ export function CheckoutFlow({
               )}
             </Card>
             <p className="font-grotesk text-[length:max(0.75rem,11px)]">
-              Standard delivery, usually 3 to 5 working days.
+              {deliveryLine(view?.preorder ?? null)}
             </p>
             <button
               type="button"

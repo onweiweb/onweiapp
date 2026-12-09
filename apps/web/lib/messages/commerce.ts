@@ -201,3 +201,25 @@ export function paymentFailureMessage(code: string | undefined): string | null {
   }
   return null;
 }
+
+const SHIP_DATE = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Asia/Kolkata",
+});
+
+/**
+ * The delivery line at checkout and on orders. Pre-orders say when
+ * deliveries start (owner, 2026-12-10); other orders the usual time.
+ */
+export function deliveryLine(
+  preorder: {
+    shipsFrom: string | Date | null;
+  } | null,
+): string {
+  if (!preorder) return "Standard delivery, usually 3 to 5 working days.";
+  return preorder.shipsFrom
+    ? `Deliveries begin after ${SHIP_DATE.format(new Date(preorder.shipsFrom))}, and we'll keep you posted at every step.`
+    : "Pre-order: it ships as soon as it's ready, and we'll keep you posted at every step.";
+}

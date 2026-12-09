@@ -1,6 +1,6 @@
 import type { OrderDetail } from "@onwei/core";
 import { ProductImage } from "@/_components/ProductImage";
-import { rupees } from "../../../lib/messages/commerce";
+import { deliveryLine, rupees } from "../../../lib/messages/commerce";
 import { Card } from "./parts";
 
 /** Round icon at the top of a result page: tick, or "!" for problems. */
@@ -128,8 +128,14 @@ export function OrderDetailsCard({
           <div>
             <p className={label}>Delivery</p>
             <p className={text}>
-              Standard delivery
-              <br />3 to 5 working days
+              {order.preorder ? (
+                deliveryLine({ shipsFrom: order.preorder.expectedShipDate })
+              ) : (
+                <>
+                  Standard delivery
+                  <br />3 to 5 working days
+                </>
+              )}
             </p>
           </div>
           {order.trackingNumber ? (

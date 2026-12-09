@@ -197,7 +197,7 @@ function Recommendations({ excludeIds }: { excludeIds: string[] }) {
           >
             <Link
               href={`/product/${product.slug}`}
-              className="relative h-[11rem] w-full overflow-hidden rounded-[1.25rem] bg-onwei-green"
+              className="relative h-[11rem] w-full overflow-hidden rounded-[1.25rem] bg-[#f0e9da]"
             >
               <ProductImage
                 src={product.image?.url}

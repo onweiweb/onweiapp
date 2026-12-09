@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { track } from "../../../lib/analytics/track";
 import { useCart } from "./CartProvider";
-import { looksLikeInsiderId, SignInPanel } from "./SignInPanel";
+import { looksLikeInsiderId, looksLikePhone, SignInPanel } from "./SignInPanel";
 
 const BOX =
   "flex flex-col gap-2 rounded-[0.75rem] border border-onwei-blue px-3 py-2.5 font-grotesk text-[length:max(0.8125rem,11px)] text-onwei-blue";
 const INPUT =
-  "h-10 min-w-0 flex-1 rounded-full border border-onwei-blue bg-onwei-white px-4 font-grotesk text-[length:max(0.875rem,16px)] uppercase text-onwei-blue placeholder:normal-case placeholder:text-onwei-blue/50";
+  "h-10 min-w-0 flex-1 rounded-full border border-onwei-blue bg-onwei-white px-4 font-grotesk text-[length:max(0.875rem,16px)] text-onwei-blue placeholder:text-onwei-blue/50";
 const BUTTON =
   "h-10 shrink-0 rounded-full bg-onwei-blue px-5 font-grotesk text-[length:max(0.75rem,11px)] uppercase text-onwei-beige disabled:opacity-60";
 
@@ -114,9 +114,20 @@ export function InsiderBox() {
           className={BOX}
           onSubmit={(event) => {
             event.preventDefault();
-            const value = id.replace(/\s+/g, "").toUpperCase();
-            if (!looksLikeInsiderId(value)) {
-              setError("An Insider ID looks like WEI1234.");
+            const raw = id.trim();
+            // Insider ID, mobile number or email: the code goes to that
+            // Insider's phone or email (owner, 2026-12-10).
+            const value = looksLikeInsiderId(raw)
+              ? raw.replace(/\s+/g, "").toUpperCase()
+              : raw;
+            if (
+              !looksLikeInsiderId(value) &&
+              !looksLikePhone(value) &&
+              !/^\S+@\S+\.\S+$/.test(value)
+            ) {
+              setError(
+                "Enter your Insider ID (like WEI1234), mobile number or email.",
+              );
               return;
             }
             setError(null);
@@ -133,12 +144,12 @@ export function InsiderBox() {
               id={inputId}
               value={id}
               onChange={(event) => {
-                setId(event.target.value.toUpperCase());
+                setId(event.target.value);
                 setError(null);
               }}
               autoComplete="off"
-              autoCapitalize="characters"
-              placeholder="Your Insider ID, e.g. WEI1234"
+              autoCapitalize="none"
+              placeholder="Insider ID, mobile or email"
               className={INPUT}
             />
             <button type="submit" disabled={!id.trim()} className={BUTTON}>
@@ -269,7 +280,7 @@ function InsiderDialog({
           <div id={titleId}>
             <SignInPanel
               heading="Insider log in"
-              intro="We'll send a code to the number on your membership. Your bag stays as it is."
+              intro="We'll send you a one-time code. Your bag stays as it is."
               initialContact={dialog.insiderId}
               onUnknownInsider={() =>
                 onChange({ kind: "join", signedIn: false })
