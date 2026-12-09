@@ -40,10 +40,10 @@ export function HelpCard({ title, body }: { title: string; body: string }) {
   );
 }
 
-const STEPS = ["Cart", "Details", "Payment"] as const;
+const STEPS = ["Bag", "Checkout"] as const;
 
-/** "Cart, Details, Payment" from the abandoned-checkout frame. */
-export function CheckoutSteps({ current }: { current: 0 | 1 | 2 | 3 }) {
+/** "Bag, Checkout": one-page checkout (owner, 2026-12-10). */
+export function CheckoutSteps({ current }: { current: 0 | 1 | 2 }) {
   return (
     <ol className="flex w-full max-w-[28rem] items-start">
       {STEPS.map((label, index) => {

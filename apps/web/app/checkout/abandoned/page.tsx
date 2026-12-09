@@ -58,7 +58,7 @@ export default async function CheckoutAbandonedPage({
                 ? "The hold has ended. Start again from the product to pre-order it."
                 : "Items in your bag aren't reserved until you complete checkout."}
           </p>
-          <CheckoutSteps current={2} />
+          <CheckoutSteps current={1} />
           <OrderDetailsCard order={order} title="Your details" />
           <RetryPayment
             orderNumber={order.orderNumber}

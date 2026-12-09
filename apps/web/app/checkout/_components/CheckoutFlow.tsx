@@ -164,11 +164,6 @@ export function CheckoutFlow({
   const router = useRouter();
   const { cart: providerCart, refresh, refreshSession, setOpen } = useCart();
   const [insidersPopup, setInsidersPopup] = useState(true);
-  const [step, setStep] = useState<"details" | "payment">(
-    preferCod && signedIn && initialAddresses.length > 0
-      ? "payment"
-      : "details",
-  );
   const [addresses, setAddresses] = useState(initialAddresses);
   const [addressId, setAddressId] = useState<string | null>(
     initialAddresses.find((a) => a.isDefault)?.id ??
@@ -330,11 +325,13 @@ export function CheckoutFlow({
             ? `Cash on delivery is available for orders from ${rupees(cod.min)}.`
             : null;
 
-  /** Checks the PIN can be delivered to, then moves on to payment. */
-  async function continueToPayment() {
-    if (!address) return;
+  /**
+   * Checks the PIN can be delivered to (and takes cash on delivery). False
+   * stops the payment with a message. One-page checkout (owner, 2026-12-10).
+   */
+  async function checkPin(): Promise<boolean> {
+    if (!address) return false;
     setCheckingPin(true);
-    setError(null);
     const response = await fetch(
       `/api/checkout/pincode?pin=${encodeURIComponent(address.postalCode)}`,
     ).catch(() => null);
@@ -349,18 +346,23 @@ export function CheckoutFlow({
     const known = Boolean(data?.ok && data.known);
     if (known && !data?.deliverable) {
       setError(CHECKOUT_ERRORS.PIN_NOT_SERVICEABLE!);
-      return;
+      return false;
     }
     const codOff = known && !data?.cod;
     setCodOffForPin(codOff);
-    if (codOff && method === "COD") setMethod("RAZORPAY");
-    setStep("payment");
+    if (codOff && method === "COD" && !preorder) {
+      setMethod("RAZORPAY");
+      setError(CHECKOUT_ERRORS.COD_NOT_AVAILABLE_HERE!);
+      return false;
+    }
+    return true;
   }
 
   async function place() {
     if (!view || !address) return;
-    setPlacing(true);
     setError(null);
+    if (!(await checkPin())) return;
+    setPlacing(true);
     const response = await fetch("/api/checkout/place", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -444,13 +446,9 @@ export function CheckoutFlow({
   return (
     <div className="grid grid-cols-1 gap-8 desk:grid-cols-[1fr_27.5rem] desk:gap-14">
       <div className="flex flex-col gap-6">
-        <CheckoutSteps current={step === "details" ? 1 : 2} />
+        <CheckoutSteps current={1} />
         <h1 className="font-display text-[length:max(2.5rem,30px)] font-bold uppercase leading-[0.95]">
-          {step === "details"
-            ? "Where should we send it?"
-            : preorder
-              ? "Pay for your pre-order"
-              : "How would you like to pay?"}
+          {preorder ? "Pay for your pre-order" : "Checkout"}
         </h1>
 
         {error ? (
@@ -468,132 +466,99 @@ export function CheckoutFlow({
           </p>
         ) : null}
 
-        {step === "details" ? (
-          <>
-            <Card className="flex flex-col gap-1">
-              <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
-                Contact
-              </p>
-              <p className="font-grotesk text-[length:max(0.875rem,12px)]">
-                {account?.email ?? account?.phone}
-              </p>
-              <button
-                type="button"
-                onClick={async () => {
-                  await fetch("/api/auth/logout", { method: "POST" }).catch(
-                    () => null,
-                  );
-                  await Promise.all([refresh(), refreshSession()]);
-                  router.refresh();
-                }}
-                className="w-fit font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
-              >
-                Not you? Sign out
-              </button>
-            </Card>
-
-            <Card className="flex flex-col gap-4">
-              <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
-                Delivery address
-              </p>
-              {addresses.length > 0 && !adding ? (
-                <fieldset className="flex flex-col gap-2">
-                  <legend className="sr-only">Choose an address</legend>
-                  {addresses.map((a) => (
-                    <label
-                      key={a.id}
-                      className={`flex cursor-pointer gap-3 rounded-[1rem] border p-4 ${a.id === addressId ? "border-onwei-blue bg-onwei-green/40" : "border-onwei-blue/30"}`}
-                    >
-                      <input
-                        type="radio"
-                        name="address"
-                        checked={a.id === addressId}
-                        onChange={() => setAddressId(a.id)}
-                        className="mt-1 accent-onwei-blue"
-                      />
-                      <span className="font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.5]">
-                        <span className="font-bold">{a.fullName}</span>
-                        <br />
-                        {a.line1}
-                        {a.line2 ? `, ${a.line2}` : ""}, {a.city}, {a.state}{" "}
-                        {a.postalCode}
-                        <br />
-                        {a.phone}
-                      </span>
-                    </label>
-                  ))}
-                </fieldset>
-              ) : null}
-              {adding ? (
-                <AddressForm
-                  states={states}
-                  prefill={addresses.length ? null : suggestedAddress}
-                  note={
-                    !addresses.length && suggestedAddress
-                      ? "We've filled in the address from your Insider card. Check it and tap Use this address, or change anything."
-                      : undefined
-                  }
-                  defaultName={account?.name}
-                  defaultPhone={account?.phone}
-                  submitLabel="Use this address"
-                  onCancel={
-                    addresses.length ? () => setAdding(false) : undefined
-                  }
-                  onSaved={(saved) => {
-                    setAddresses((list) => [
-                      saved,
-                      ...list.filter((a) => a.id !== saved.id),
-                    ]);
-                    setAddressId(saved.id);
-                    setAdding(false);
-                  }}
-                />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setAdding(true)}
-                  className="w-fit font-grotesk text-[length:max(0.8125rem,11px)] underline underline-offset-2"
-                >
-                  + Add a new address
-                </button>
-              )}
-            </Card>
-            <p className="font-grotesk text-[length:max(0.75rem,11px)]">
-              {deliveryLine(view?.preorder ?? null)}
+        <>
+          <Card className="flex flex-col gap-1">
+            <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
+              Contact
+            </p>
+            <p className="font-grotesk text-[length:max(0.875rem,12px)]">
+              {account?.email ?? account?.phone}
             </p>
             <button
               type="button"
-              disabled={!address || adding || !view?.canCheckout || checkingPin}
-              onClick={continueToPayment}
-              className={PRIMARY}
+              onClick={async () => {
+                await fetch("/api/auth/logout", { method: "POST" }).catch(
+                  () => null,
+                );
+                await Promise.all([refresh(), refreshSession()]);
+                router.refresh();
+              }}
+              className="w-fit font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
             >
-              {checkingPin ? "Checking delivery..." : "Continue to payment"}
+              Not you? Sign out
             </button>
-          </>
-        ) : (
-          <>
-            <Card className="flex items-start justify-between gap-4">
-              <div className="font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.5]">
-                <p className="text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
-                  Delivering to
-                </p>
-                {address ? (
-                  <p>
-                    {address.fullName}, {address.line1}
-                    {address.line2 ? `, ${address.line2}` : ""}, {address.city},{" "}
-                    {address.state} {address.postalCode}
-                  </p>
-                ) : null}
-              </div>
+          </Card>
+
+          <Card className="flex flex-col gap-4">
+            <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
+              Delivery address
+            </p>
+            {addresses.length > 0 && !adding ? (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="sr-only">Choose an address</legend>
+                {addresses.map((a) => (
+                  <label
+                    key={a.id}
+                    className={`flex cursor-pointer gap-3 rounded-[1rem] border p-4 ${a.id === addressId ? "border-onwei-blue bg-onwei-green/40" : "border-onwei-blue/30"}`}
+                  >
+                    <input
+                      type="radio"
+                      name="address"
+                      checked={a.id === addressId}
+                      onChange={() => setAddressId(a.id)}
+                      className="mt-1 accent-onwei-blue"
+                    />
+                    <span className="font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.5]">
+                      <span className="font-bold">{a.fullName}</span>
+                      <br />
+                      {a.line1}
+                      {a.line2 ? `, ${a.line2}` : ""}, {a.city}, {a.state}{" "}
+                      {a.postalCode}
+                      <br />
+                      {a.phone}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            ) : null}
+            {adding ? (
+              <AddressForm
+                states={states}
+                prefill={addresses.length ? null : suggestedAddress}
+                note={
+                  !addresses.length && suggestedAddress
+                    ? "We've filled in the address from your Insider card. Check it and tap Use this address, or change anything."
+                    : undefined
+                }
+                defaultName={account?.name}
+                defaultPhone={account?.phone}
+                submitLabel="Use this address"
+                onCancel={addresses.length ? () => setAdding(false) : undefined}
+                onSaved={(saved) => {
+                  setAddresses((list) => [
+                    saved,
+                    ...list.filter((a) => a.id !== saved.id),
+                  ]);
+                  setAddressId(saved.id);
+                  setAdding(false);
+                }}
+              />
+            ) : (
               <button
                 type="button"
-                onClick={() => setStep("details")}
-                className="shrink-0 font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
+                onClick={() => setAdding(true)}
+                className="w-fit font-grotesk text-[length:max(0.8125rem,11px)] underline underline-offset-2"
               >
-                Change
+                + Add a new address
               </button>
-            </Card>
+            )}
+            <p className="font-grotesk text-[length:max(0.75rem,11px)]">
+              {deliveryLine(view?.preorder ?? null)}
+            </p>
+          </Card>
 
+          {/* Pre-orders are online only, so there's nothing to choose. */}
+          {preorder || !cod.enabled ? null : (
             <fieldset className="flex flex-col gap-3">
               <legend className="sr-only">Payment method</legend>
               <label
@@ -640,44 +605,48 @@ export function CheckoutFlow({
                 </label>
               ) : null}
             </fieldset>
+          )}
 
-            <InsiderBox />
-            <button
-              type="button"
-              disabled={placing || !view?.canCheckout || !address}
-              onClick={place}
-              className={PRIMARY}
-            >
-              {placing
+          <InsiderBox />
+        </>
+      </div>
+
+      <div className="flex flex-col desk:sticky desk:top-6 desk:self-start">
+        {view ? (
+          <Summary view={view} method={preorder ? "RAZORPAY" : method} />
+        ) : (
+          <Card>
+            <p className="font-grotesk">Loading your bag...</p>
+          </Card>
+        )}
+        {/* Pay sits right under the order summary (owner, 2026-12-10). */}
+        <div className="mt-4 flex flex-col gap-3">
+          <button
+            type="button"
+            disabled={
+              placing || checkingPin || adding || !view?.canCheckout || !address
+            }
+            onClick={place}
+            className={PRIMARY}
+          >
+            {checkingPin
+              ? "Checking delivery..."
+              : placing
                 ? method === "COD"
                   ? "Placing your order..."
                   : "Opening payment..."
                 : method === "COD" && !preorder
                   ? `Place order (cash on delivery) - ${rupees(total)}`
                   : `Pay ${rupees(total)}`}
-            </button>
-            <p className="font-grotesk text-[length:max(0.6875rem,10px)]">
-              By placing your order you agree to our{" "}
-              <Link href="/terms" className="underline">
-                Terms
-              </Link>
-              . Prices include GST.
-            </p>
-          </>
-        )}
-      </div>
-
-      <div className="desk:sticky desk:top-6 desk:self-start">
-        {view ? (
-          <Summary
-            view={view}
-            method={step === "payment" ? method : "RAZORPAY"}
-          />
-        ) : (
-          <Card>
-            <p className="font-grotesk">Loading your bag...</p>
-          </Card>
-        )}
+          </button>
+          <p className="font-grotesk text-[length:max(0.6875rem,10px)]">
+            By placing your order you agree to our{" "}
+            <Link href="/terms" className="underline">
+              Terms
+            </Link>
+            . Prices include GST.
+          </p>
+        </div>
       </div>
     </div>
   );
