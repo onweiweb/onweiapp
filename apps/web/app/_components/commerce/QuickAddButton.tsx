@@ -20,12 +20,15 @@ export function QuickAddButton({
   productId,
   inStock,
   className,
+  compact = false,
 }: {
   productId: string;
   /** Product page slug (not used any more; callers still pass it). */
   slug?: string;
   inStock: boolean;
   className: string;
+  /** A small "+ Add" for tight spots, like the bag's suggestions. */
+  compact?: boolean;
 }) {
   const { quickAdd } = useCart();
   const [working, setWorking] = useState(false);
@@ -58,9 +61,11 @@ export function QuickAddButton({
             ? "sold out"
             : working
               ? "adding..."
-              : mode === "PREORDER"
-                ? "pre-order now"
-                : "add to cart"}
+              : compact
+                ? "+ Add"
+                : mode === "PREORDER"
+                  ? "pre-order now"
+                  : "add to cart"}
       </button>
       {choice ? (
         <QuickPicker

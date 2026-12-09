@@ -186,43 +186,40 @@ function Recommendations({ excludeIds }: { excludeIds: string[] }) {
   if (products.length === 0) return null;
   return (
     <section className="flex flex-col gap-4 border-t border-onwei-blue pt-6">
-      <h3 className="font-display text-[length:max(1.75rem,22px)] font-bold uppercase leading-none text-onwei-blue">
+      {/* Owner, 2026-12-10: kept small so the bag's own items stay the focus. */}
+      <h3 className="font-grotesk text-[length:max(0.8125rem,11px)] font-medium uppercase tracking-[0.06em] text-onwei-blue">
         You&apos;ll also love
       </h3>
-      <div className="-mx-6 flex gap-4 overflow-x-auto px-6 pb-2 desk:-mx-8 desk:px-8">
+      <div className="-mx-6 flex gap-3 overflow-x-auto px-6 pb-2 desk:-mx-8 desk:px-8">
         {products.map((product) => (
           <div
             key={product.id}
-            className="flex w-[11rem] shrink-0 flex-col gap-2"
+            className="flex w-[7.5rem] shrink-0 flex-col gap-1.5"
           >
             <Link
               href={`/product/${product.slug}`}
-              className="relative h-[11rem] w-full overflow-hidden rounded-[1.25rem] bg-[#f0e9da]"
+              className="relative size-[6rem] overflow-hidden rounded-[1rem] bg-[#f0e9da]"
             >
               <ProductImage
                 src={product.image?.url}
                 alt={product.image?.altText ?? product.name}
                 fill
-                sizes="176px"
+                sizes="96px"
                 loading="eager"
-                className="object-contain p-3"
+                className="object-contain p-2"
               />
             </Link>
-            <div className="flex items-start justify-between gap-2 font-display text-[length:max(0.875rem,12px)] font-semibold uppercase text-onwei-blue">
-              <span className="min-w-0">{product.name}</span>
-              <span className="shrink-0 font-grotesk text-[length:max(0.75rem,11px)] normal-case">
-                {rupees(product.priceRangeMinorUnits.min)}
-              </span>
-            </div>
-            {product.highlightTags.length ? (
-              <p className="font-display text-[length:max(0.6875rem,10px)] text-onwei-blue">
-                {product.highlightTags.slice(0, 2).join(" · ")}
-              </p>
-            ) : null}
+            <p className="truncate font-display text-[length:max(0.75rem,11px)] font-semibold uppercase text-onwei-blue">
+              {product.name}
+            </p>
+            <p className="font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue">
+              {rupees(product.priceRangeMinorUnits.min)}
+            </p>
             <QuickAddButton
               productId={product.id}
               inStock={product.inStock}
-              className="mt-auto rounded-full bg-onwei-blue py-2 font-grotesk text-[length:max(0.75rem,11px)] uppercase text-onwei-beige"
+              compact
+              className="w-fit rounded-full border border-onwei-blue px-3 py-1 font-grotesk text-[length:max(0.6875rem,10px)] uppercase text-onwei-blue"
             />
           </div>
         ))}
