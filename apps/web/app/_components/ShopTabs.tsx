@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import Image from "@/_components/ScaledImage";
+import { HandDrawnOval } from "./HandDrawnOval";
 
 // Homepage "shop our gear" (Figma 758:2325 with pickle ball picked, 758:2632
 // with yoga mats picked): the heading, two tabs, and a grid that swaps with
 // the tab. Each panel is rendered on the server and passed in, so this file
 // only holds the picked tab and never pulls catalog code into the browser.
 // The picked tab is drawn with the hand-drawn oval on desktop and an
-// underline on mobile (761:4880), the other tab is plain.
+// the same hand-drawn circle on mobile (owner, 2026-12-10; Figma 761:4880
+// had an underline), the other tab is plain.
 export interface ShopTab {
   key: string;
   label: string;
@@ -22,7 +24,7 @@ export function ShopTabs({ tabs }: { tabs: readonly ShopTab[] }) {
 
   return (
     <>
-      <section className="flex items-end justify-center bg-onwei-white px-3 pb-0 pt-12 desk:px-14 desk:pb-12 desk:pt-[4.5rem]">
+      <section className="flex items-end justify-center bg-onwei-white px-3 pb-8 pt-12 desk:px-14 desk:pb-12 desk:pt-[4.5rem]">
         <div className="flex w-full max-w-[90rem] flex-col items-center gap-3 desk:flex-row desk:flex-wrap desk:items-end desk:justify-between desk:gap-8">
           {/* Client feedback 2026-11-16: a positioning statement before the
               product slider, "Shop our gear" in body text over a bold line. */}
@@ -62,27 +64,17 @@ export function ShopTabs({ tabs }: { tabs: readonly ShopTab[] }) {
                       active ? "font-medium" : "font-medium desk:font-normal"
                     }`}
                   >
-                    <span
-                      className={
-                        tab.mobileLabel ? "max-desk:hidden" : undefined
-                      }
-                    >
-                      {tab.label}
+                    <span className="max-desk:hidden">{tab.label}</span>
+                    <span className="desk:hidden">
+                      {active ? (
+                        <HandDrawnOval variant="tab">
+                          {tab.mobileLabel ?? tab.label}
+                        </HandDrawnOval>
+                      ) : (
+                        (tab.mobileLabel ?? tab.label)
+                      )}
                     </span>
-                    {tab.mobileLabel ? (
-                      <span className="desk:hidden">{tab.mobileLabel}</span>
-                    ) : null}
                   </span>
-                  {active ? (
-                    <Image
-                      src="/images/shop/underline-mobile.svg"
-                      alt=""
-                      width={93}
-                      height={2}
-                      aria-hidden
-                      className="pointer-events-none h-[0.1369rem] w-[5.82rem] desk:hidden"
-                    />
-                  ) : null}
                 </button>
               );
             })}
