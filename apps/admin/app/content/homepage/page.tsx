@@ -20,7 +20,8 @@ type TabId = (typeof TABS)[number]["id"];
 const DESCRIPTIONS: Record<TabId, string> = {
   "value-props":
     "The three cards shown on the homepage and every product page.",
-  instagram: "The photo strip shown on the homepage and every product page.",
+  instagram:
+    "The photo strip on the homepage, shop and product pages. Every photo opens your Instagram page. Upload your favourite posts and put them in order.",
   "reviews-videos":
     "The number in the reviews heading, and the YouTube videos on the homepage and the Shop all page.",
   marquee:

@@ -2,16 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  AdminButton,
-  AdminInput,
-  AdminTable,
-  AdminTableCell,
-  AdminTableHead,
-  AdminTableHeaderCell,
-  AdminTableRow,
-  useConfirm,
-} from "./ui";
+import { IMAGE_PRESETS, UPLOAD_HELP, uploadImage } from "../_lib/imageUpload";
+import { AdminButton, AdminInput, Field, useConfirm, useToast } from "./ui";
 
 export interface InstagramPhotoRow {
   id: string;
@@ -19,6 +11,11 @@ export interface InstagramPhotoRow {
   altText: string | null;
 }
 
+/**
+ * The Instagram strip on the site (every photo opens the Instagram page).
+ * Upload photos, put them in order, remove them. Owner 2026-12-10: upload
+ * instead of pasting image links.
+ */
 export function InstagramPhotosEditor({
   items,
 }: {
@@ -26,93 +23,147 @@ export function InstagramPhotosEditor({
 }) {
   const router = useRouter();
   const confirm = useConfirm();
-  const [form, setForm] = useState({ imageUrl: "", altText: "" });
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const toast = useToast();
+  const [altText, setAltText] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  async function add() {
-    setError(null);
-    setSubmitting(true);
-    try {
-      const response = await fetch("/api/content/instagram-photos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      const data = (await response.json()) as { ok: boolean; error?: string };
-      if (!data.ok) {
-        setError(data.error ?? "Couldn't add that photo.");
-        return;
-      }
-      setForm({ imageUrl: "", altText: "" });
-      router.refresh();
-    } finally {
-      setSubmitting(false);
+  async function upload(file: File) {
+    setBusy(true);
+    const result = await uploadImage(
+      "/api/content/instagram-photos/upload",
+      file,
+      IMAGE_PRESETS.catalog,
+      { altText },
+    );
+    setBusy(false);
+    if (!result.ok) {
+      toast(result.error, "error");
+      return;
     }
+    setAltText("");
+    toast("Photo added to the end of the strip.", "success");
+    router.refresh();
+  }
+
+  async function move(index: number, direction: -1 | 1) {
+    const other = items[index + direction];
+    const item = items[index];
+    if (!other || !item) return;
+    setBusy(true);
+    // Write every photo's position once, so the order is exact.
+    const order = items.map((i) => i.id);
+    order[index] = other.id;
+    order[index + direction] = item.id;
+    await Promise.all(
+      order.map((id, position) =>
+        fetch(`/api/content/instagram-photos/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sortOrder: position }),
+        }).catch(() => null),
+      ),
+    );
+    setBusy(false);
+    router.refresh();
   }
 
   async function remove(id: string) {
     const ok = await confirm({
-      title: "Delete this Instagram photo?",
-      message: "This can't be undone.",
-      confirmLabel: "Delete",
+      title: "Remove this photo from the strip?",
+      message: "It stops showing on the site.",
+      confirmLabel: "Remove",
       danger: true,
     });
     if (!ok) return;
-    setSubmitting(true);
+    setBusy(true);
     await fetch(`/api/content/instagram-photos/${id}`, { method: "DELETE" });
-    setSubmitting(false);
+    setBusy(false);
     router.refresh();
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       {items.length > 0 ? (
-        <AdminTable>
-          <AdminTableHead>
-            <AdminTableHeaderCell>Image URL</AdminTableHeaderCell>
-            <AdminTableHeaderCell>Alt text</AdminTableHeaderCell>
-            <AdminTableHeaderCell>Action</AdminTableHeaderCell>
-          </AdminTableHead>
-          <tbody>
-            {items.map((item) => (
-              <AdminTableRow key={item.id}>
-                <AdminTableCell>{item.imageUrl}</AdminTableCell>
-                <AdminTableCell>{item.altText ?? "-"}</AdminTableCell>
-                <AdminTableCell>
-                  <AdminButton
-                    type="button"
-                    variant="danger"
-                    disabled={submitting}
-                    onClick={() => remove(item.id)}
-                  >
-                    Remove
-                  </AdminButton>
-                </AdminTableCell>
-              </AdminTableRow>
-            ))}
-          </tbody>
-        </AdminTable>
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {items.map((item, index) => (
+            <li key={item.id} className="flex flex-col gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={item.imageUrl}
+                alt={item.altText ?? ""}
+                className="aspect-[3/4] w-full rounded-xl bg-onwei-beige object-cover"
+              />
+              <p className="truncate text-xs text-onwei-blue/70">
+                {index + 1}. {item.altText || "No description"}
+              </p>
+              <div className="flex flex-wrap gap-1">
+                <AdminButton
+                  type="button"
+                  variant="secondary"
+                  className="!px-3 !py-1 text-xs"
+                  disabled={busy || index === 0}
+                  onClick={() => void move(index, -1)}
+                  aria-label="Move earlier"
+                >
+                  ←
+                </AdminButton>
+                <AdminButton
+                  type="button"
+                  variant="secondary"
+                  className="!px-3 !py-1 text-xs"
+                  disabled={busy || index === items.length - 1}
+                  onClick={() => void move(index, 1)}
+                  aria-label="Move later"
+                >
+                  →
+                </AdminButton>
+                <AdminButton
+                  type="button"
+                  variant="danger"
+                  className="!px-3 !py-1 text-xs"
+                  disabled={busy}
+                  onClick={() => void remove(item.id)}
+                >
+                  Remove
+                </AdminButton>
+              </div>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <p className="text-sm text-onwei-blue/70">No Instagram photos yet.</p>
+        <p className="text-sm text-onwei-blue/70">
+          No photos yet. Upload a few of your best Instagram posts.
+        </p>
       )}
 
-      <div className="flex flex-wrap items-end gap-3">
-        <AdminInput
-          placeholder="Image URL"
-          value={form.imageUrl}
-          onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))}
-        />
-        <AdminInput
-          placeholder="Alt text (what the photo shows)"
-          value={form.altText}
-          onChange={(e) => setForm((f) => ({ ...f, altText: e.target.value }))}
-        />
-        <AdminButton type="button" disabled={submitting} onClick={add}>
-          Add
-        </AdminButton>
+      <div className="flex flex-col gap-3 rounded-2xl border border-onwei-blue/15 p-4 sm:max-w-xl">
+        <p className="text-sm font-medium">Add a photo</p>
+        <Field
+          label="What the photo shows"
+          hint="Optional, read out to people using screen readers, e.g. Two players at the net."
+        >
+          <AdminInput
+            value={altText}
+            onChange={(e) => setAltText(e.target.value)}
+            maxLength={200}
+          />
+        </Field>
+        <label className="w-fit cursor-pointer rounded-full bg-onwei-blue px-5 py-2 text-sm text-onwei-white">
+          {busy ? "Uploading..." : "Choose photo"}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            disabled={busy}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void upload(file);
+            }}
+          />
+        </label>
+        <p className="text-xs text-onwei-blue/70">{UPLOAD_HELP}</p>
       </div>
-      {error ? <p className="text-xs text-onwei-black">{error}</p> : null}
     </div>
   );
 }

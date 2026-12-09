@@ -147,10 +147,13 @@ export async function uploadImage(
   url: string,
   file: File,
   preset: ImagePreset,
+  /** Extra form fields sent with the photo, e.g. its description. */
+  fields: Record<string, string> = {},
 ): Promise<UploadResult> {
   const prepared = await shrinkImage(file, preset);
   const form = new FormData();
   form.set("file", prepared);
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
   const response = await fetch(url, { method: "POST", body: form }).catch(
     () => null,
   );
