@@ -557,12 +557,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
       const owner = { customerId: buyer.id };
       await addToCart(owner, variantId, 2);
       const view = await getCartView(owner);
+      // Two items, one lap gift: it's one per order.
       expect(view.preorder).toMatchObject({
         tierLabel: "Tier 1",
         productTotal: 800000,
       });
       expect(view.preorder!.gifts).toMatchObject([
-        { variantId: boxVariantId, quantity: 2, reason: "Tier 1 mystery box" },
+        { variantId: boxVariantId, quantity: 1, reason: "Tier 1 mystery box" },
       ]);
       expect(view.canCheckout).toBe(true);
     });

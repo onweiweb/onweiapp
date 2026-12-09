@@ -4,7 +4,8 @@ import type { FreeItem } from "../pricing/engine";
 import type { PreorderCampaignView, PreorderTierView } from "./campaign";
 
 /**
- * The free items on a pre-order: the lap's mystery box (one per item), the
+ * The free items on a pre-order: the lap's gift (one per order, owner
+ * 2026-12-10, however many items are in the bag), the
  * Insider gift (one per order) and free items from coupons. The price, the
  * reserve and the balance are worked out by the bag (`getCartView`), with
  * the same engine as every other order.
@@ -55,7 +56,7 @@ export async function preorderGiftsFor(input: {
   if (box && labels.has(box) && input.itemCount > 0)
     gifts.push({
       variantId: box,
-      quantity: input.itemCount,
+      quantity: 1,
       reason: input.tier.giftLabel?.trim() || `${input.tier.label} mystery box`,
       itemLabel: labels.get(box)!,
     });

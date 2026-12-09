@@ -892,7 +892,7 @@ Built (2026-11-18, local, not pushed). Migrations `20261120120000_preorders_and_
   credits". Daily cron (`/api/cron/release-orders`) sends reminders and makes credits.
 - Figma copy typos fixed: "and and" to "and", "wont" to "won't". The pre-order marquee (Design page 1233:3238) is not on
   Dev Ready and was not built. Lap names, percentages and gift names come from admin, so the site shows 15/10/8%.
-- Gifts: the tier's mystery box is one per item; the Insider gift is one per pre-order.
+- Gifts: the lap's gift (goodies or mystery box) is one per order, however many items (owner, 2026-12-10); the Insider gift is one per pre-order.
 - **Pre-order journey table (2026-11-19, local):** admin Pre-order tab shows tiers like the owner's sheet: tier and
   dates, days, discount, mystery box (with its worth, the gift product's price), and "Insiders get" worked out from the
   Insider discount tab (`insiderExtraText`, browser-safe at `@onwei/core/preorder-text`). Insider gift sits under the

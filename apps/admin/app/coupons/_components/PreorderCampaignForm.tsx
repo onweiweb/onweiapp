@@ -271,7 +271,7 @@ export function PreorderCampaignForm({
               "Tier",
               "Days",
               "Discount %",
-              "Mystery box (one per item)",
+              "Gift (one per order)",
               "Insiders get",
               "",
             ].map((h, i) => (
