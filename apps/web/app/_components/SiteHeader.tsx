@@ -1,5 +1,7 @@
 import Image from "@/_components/ScaledImage";
 import Link from "next/link";
+import { getStoreSettings } from "@onwei/core";
+import { rupees } from "../../lib/messages/commerce";
 import { MobileNav } from "./MobileNav";
 import { SearchLink } from "./SearchLink";
 import { NAV_LINKS } from "./navLinks";
@@ -14,7 +16,10 @@ import { showsCategoryLink } from "../../lib/hiddenCategories";
 // The same header on every page (owner, 2026-11-24). About Us and Contact
 // used to have their own (wordmark logo, no insiders, shipping line only).
 export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
-  const hiddenSlugs = await cachedListHiddenCategorySlugs();
+  const [hiddenSlugs, { freeShippingThreshold }] = await Promise.all([
+    cachedListHiddenCategorySlugs(),
+    getStoreSettings(),
+  ]);
   const links = NAV_LINKS.filter((link) =>
     showsCategoryLink(link.href, hiddenSlugs),
   );
@@ -35,7 +40,9 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
           <p
             className={`truncate font-display text-[length:max(0.875rem,11px)] font-normal uppercase leading-[normal] ${inverted ? "text-onwei-blue" : "text-onwei-white"} desk:whitespace-nowrap`}
           >
-            Free shipping on orders over &#8377;1500
+            {freeShippingThreshold > 0
+              ? `Free shipping on orders over ${rupees(freeShippingThreshold)}`
+              : "Free shipping on every order"}
           </p>
           <Image
             src={`${dir}/vector-divider.svg`}

@@ -357,6 +357,12 @@ function Totals() {
           <dt>Delivery</dt>
           <dd>{p.shippingFee === 0 ? "Free" : rupees(p.shippingFee)}</dd>
         </div>
+        <div
+          className={`${row} border-t border-onwei-blue/20 pt-1 font-semibold`}
+        >
+          <dt>Total</dt>
+          <dd>{rupees(p.total)}</dd>
+        </div>
       </dl>
       <p className="font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/70">
         Inclusive of all taxes
@@ -549,13 +555,22 @@ export function CartDrawer() {
                 <Totals />
                 <InsiderBox />
               </div>
-              {cart.canCheckout ? (
+              {cart.canCheckout ||
+              (cart.insidersOnly &&
+                cart.lines.length > 0 &&
+                cart.lines.every((line) => line.issue === null)) ? (
+                // Insider week: an Insider who isn't signed in yet signs in
+                // at checkout; anyone else gets the Insiders pop-up there.
                 <Link
                   href="/checkout"
                   onClick={close}
                   className="flex h-12 items-center justify-center rounded-full bg-onwei-blue px-6 font-grotesk text-[length:max(0.875rem,12px)] uppercase tracking-[0.04em] text-onwei-beige"
                 >
-                  {`Continue to checkout - ${rupees(cart.pricing.total)}`}
+                  {cart.canCheckout
+                    ? `Continue to checkout - ${rupees(cart.pricing.total)}`
+                    : cart.signedIn
+                      ? "Continue to checkout"
+                      : "Sign in to check out"}
                 </Link>
               ) : (
                 <p

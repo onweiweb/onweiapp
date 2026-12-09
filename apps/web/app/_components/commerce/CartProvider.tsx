@@ -1,5 +1,6 @@
 "use client";
 
+import { dismissPreorderPopup } from "../preorder/PreorderPopup";
 import type { CartView, ProductVariantDTO } from "@onwei/core";
 import { usePathname } from "next/navigation";
 import {
@@ -128,6 +129,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const add = useCallback(
     async (variantId: string, quantity = 1) => {
+      dismissPreorderPopup();
       setBusy(true);
       setNotice(null);
       const data = await call<{ cart: CartView; limited?: boolean }>(
@@ -160,6 +162,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const quickAdd = useCallback(
     async (productId: string): Promise<QuickChoice | null> => {
+      dismissPreorderPopup();
       setBusy(true);
       setNotice(null);
       const data = await call<{ cart?: CartView; choice?: QuickChoice }>(

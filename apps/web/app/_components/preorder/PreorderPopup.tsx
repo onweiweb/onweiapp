@@ -13,6 +13,20 @@ import { timeLeft, useNow, usePreorderStatus } from "./usePreorderStatus";
 // pop-up. "Pre-order now" goes to the shop, where every pre-order product
 // has a Pre-order button (Insiders only in Insider week, everyone after).
 export const PREORDER_POPUP_SEEN = "onwei_preorder_popup_seen";
+const DISMISS_EVENT = "onwei:preorder-popup-dismiss";
+
+/**
+ * The shopper has started shopping (added to the bag): the launch pop-up
+ * shouldn't open on top of the bag, now or later this visit.
+ */
+export function dismissPreorderPopup() {
+  try {
+    sessionStorage.setItem(PREORDER_POPUP_SEEN, "1");
+  } catch {
+    // Private mode: the event below still closes it for this page.
+  }
+  window.dispatchEvent(new Event(DISMISS_EVENT));
+}
 const SKIP_PREFIXES = [
   "/ontheway",
   "/insider",
@@ -466,6 +480,14 @@ export function PreorderPopup() {
       return;
     }
     const timer = setInterval(() => {
+      try {
+        if (sessionStorage.getItem(PREORDER_POPUP_SEEN)) {
+          clearInterval(timer);
+          return;
+        }
+      } catch {
+        // Keep going: it only shows once on this page anyway.
+      }
       if (document.querySelector('[role="dialog"]')) return;
       clearInterval(timer);
       setVisible(true);
@@ -484,6 +506,12 @@ export function PreorderPopup() {
       // Private mode: it just shows again next page.
     }
   }
+
+  useEffect(() => {
+    const onDismiss = () => setVisible(false);
+    window.addEventListener(DISMISS_EVENT, onDismiss);
+    return () => window.removeEventListener(DISMISS_EVENT, onDismiss);
+  }, []);
 
   useEffect(() => {
     if (!visible) return;
