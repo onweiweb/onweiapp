@@ -9,8 +9,11 @@ import { QuickAddButton } from "./commerce/QuickAddButton";
 export function ProductCard({
   product,
   eager = false,
+  fluid = false,
 }: {
   product: ProductListItem;
+  /** Fill a grid cell instead of the fixed card width (search results). */
+  fluid?: boolean;
   // Pass true only from a caller that's actually inside a horizontally-
   // scrolling row (ScrollCarousel, or a manual overflow-x-auto row that's
   // genuinely scrolling at the current breakpoint), next/image's default
@@ -40,12 +43,16 @@ export function ProductCard({
   const tags = product.highlightTags.slice(0, 3);
 
   return (
-    <div className="flex w-[14.375rem] max-w-[14.375rem] shrink-0 flex-col items-start gap-3 desk:w-[17.625rem] desk:max-w-[17.625rem] desk:gap-6">
+    <div
+      className={`flex flex-col items-start gap-3 desk:gap-6 ${fluid ? "w-full min-w-0" : "w-[14.375rem] max-w-[14.375rem] shrink-0 desk:w-[17.625rem] desk:max-w-[17.625rem]"}`}
+    >
       <Link
         href={`/product/${product.slug}`}
         className="flex w-full flex-col items-start gap-3"
       >
-        <div className="relative h-[16.0625rem] w-full overflow-hidden rounded-[1.25rem] bg-[#f0e9da] desk:h-[19.6875rem] desk:rounded-[1.875rem]">
+        <div
+          className={`relative w-full overflow-hidden rounded-[1.25rem] bg-[#f0e9da] desk:rounded-[1.875rem] ${fluid ? "aspect-[17.625/19.6875]" : "h-[16.0625rem] desk:h-[19.6875rem]"}`}
+        >
           <ProductImage
             src={product.image?.url}
             alt={product.image?.altText ?? product.name}
@@ -60,7 +67,11 @@ export function ProductCard({
             <ProductRating summary={product.reviewSummary} />
           ) : null}
           <div className="flex w-full items-start justify-between gap-2 font-display font-medium uppercase text-onwei-blue">
-            <p className="min-w-0 flex-1 text-[1.125rem] leading-[1.15] desk:text-[1.25rem]">
+            {/* One line, cut with "…" when long (owner, 2026-12-10). */}
+            <p
+              title={product.name}
+              className="min-w-0 flex-1 truncate text-[1rem] leading-[1.15] desk:text-[1.25rem]"
+            >
               {product.name}
             </p>
             <div className="flex shrink-0 flex-col items-end gap-0.5">

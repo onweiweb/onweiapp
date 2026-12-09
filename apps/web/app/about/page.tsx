@@ -501,7 +501,7 @@ export default async function AboutPage() {
               href={
                 isWaitlistMode
                   ? "/ontheway#join-onwei-insiders"
-                  : "/collection/pickleball"
+                  : "/collection/all"
               }
               className="rounded-[1.875rem] bg-onwei-blue px-6 py-3 font-grotesk text-body uppercase text-onwei-beige"
               whileHover={{ scale: 1.04 }}
