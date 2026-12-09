@@ -76,6 +76,22 @@ const ALWAYS_ALLOWED_PREFIXES = [
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // The waitlist page only makes sense in waitlist mode. Once the shop is
+  // open, old /ontheway links (ads, emails, bookmarks) land on the homepage
+  // with their UTM values (owner, 2026-12-10). Temporary redirect, so
+  // switching back to waitlist mode brings the page back at once.
+  if (pathname === "/ontheway" || pathname.startsWith("/ontheway/")) {
+    const mode = await getSiteSetting()
+      .then((setting) => setting.siteMode)
+      .catch(() => "WAITLIST");
+    if (mode !== "WAITLIST") {
+      const target = new URL("/", request.url);
+      target.search = request.nextUrl.search;
+      return NextResponse.redirect(target);
+    }
+    return NextResponse.next();
+  }
+
   if (
     ALWAYS_ALLOWED_PREFIXES.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),

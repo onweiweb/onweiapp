@@ -12,7 +12,7 @@ export function InsiderShell({ children }: { children: ReactNode }) {
     <main className="flex min-h-dvh flex-col bg-onwei-green text-onwei-blue">
       <header className="w-full border-b border-onwei-blue">
         <div className="mx-auto flex w-full max-w-[90rem] items-center justify-between px-5 py-4 desk:px-14 desk:py-5">
-          <Link href="/ontheway" aria-label="Onwei home">
+          <Link href="/" aria-label="Onwei home">
             <Image
               src="/images/waitlist/header/logo-lockup.svg"
               alt="Onwei"
