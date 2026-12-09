@@ -30,7 +30,10 @@ export function ProductVariantPicker({
   full = false,
   preorderNote,
   warrantyText,
+  freeShippingOver,
 }: {
+  /** Paise, from the shop settings (the bag's own value loads later). */
+  freeShippingOver?: number;
   /** Product page: a second "pre-order now" / "buy now" button that adds
    * and goes to checkout, plus the warranty and pre-order lines. */
   full?: boolean;
@@ -53,7 +56,8 @@ export function ProductVariantPicker({
     setSelectedSize,
     selectedVariant,
   } = useProductVariant();
-  const { add, busy, freeShippingThreshold } = useCart();
+  const { add, busy, freeShippingThreshold: bagThreshold } = useCart();
+  const freeShippingThreshold = freeShippingOver ?? bagThreshold;
   const preorder = usePreorderStatus();
   const mode = buyModeFor(preorder, productId);
   const preordering = mode === "PREORDER";

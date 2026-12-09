@@ -6,6 +6,7 @@ import {
   findRedirect,
   formatCurrency,
   getProductDisplayPrices,
+  getStoreSettings,
   summarizeReviews,
 } from "@onwei/core";
 import {
@@ -118,6 +119,7 @@ export default async function ProductPage({
     valueProps,
     instagramPhotos,
     displayPrices,
+    storeSettings,
   ] = await Promise.all([
     listSurfaceReviews({ surface: "PRODUCT_WALL", productId: product.id }),
     listRelatedProducts(product.id, 4),
@@ -131,6 +133,7 @@ export default async function ProductPage({
       categoryId: product.category.id,
       variants: product.variants,
     }),
+    getStoreSettings(),
   ]);
 
   // The stars show only for this product's own reviews, not brand reviews
@@ -250,6 +253,7 @@ export default async function ProductPage({
                 full
                 preorderNote={product.preorderNote}
                 warrantyText={product.warrantyText}
+                freeShippingOver={storeSettings.freeShippingThreshold}
               />
 
               <PlayCharacteristics
