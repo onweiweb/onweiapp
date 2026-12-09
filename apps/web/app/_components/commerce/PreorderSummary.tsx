@@ -20,7 +20,9 @@ export function PreorderSummary({ preorder }: { preorder: CartPreorder }) {
                 Free
               </span>
               <span className="font-medium">
-                {gift.reason}
+                {/* The gift by its product name, as in the order summary
+                    (owner, 2026-12-10), not "Goodies worth ₹2,500". */}
+                {gift.itemLabel}
                 {gift.quantity > 1 ? ` × ${gift.quantity}` : ""}
               </span>
             </li>
