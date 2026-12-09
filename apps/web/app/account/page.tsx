@@ -133,7 +133,17 @@ export default async function AccountPage({
                   <span className="text-[0.75rem]">✓ verified</span>
                 </p>
               ) : (
-                <AddContact kind="email" />
+                <>
+                  {account.signup?.email ? (
+                    <p className="font-grotesk">
+                      {account.signup.email}{" "}
+                      <span className="text-[0.75rem]">
+                        from your Insider signup, not verified yet
+                      </span>
+                    </p>
+                  ) : null}
+                  <AddContact kind="email" />
+                </>
               )}
             </div>
             <div className="flex flex-col gap-2">
@@ -146,7 +156,17 @@ export default async function AccountPage({
                   <span className="text-[0.75rem]">✓ verified</span>
                 </p>
               ) : (
-                <AddContact kind="phone" />
+                <>
+                  {account.signup?.phone ? (
+                    <p className="font-grotesk">
+                      {account.signup.phone}{" "}
+                      <span className="text-[0.75rem]">
+                        from your Insider signup, not verified yet
+                      </span>
+                    </p>
+                  ) : null}
+                  <AddContact kind="phone" />
+                </>
               )}
             </div>
             <p className="font-grotesk text-[length:max(0.75rem,11px)]">

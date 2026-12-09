@@ -21,6 +21,11 @@ export interface AccountSummary {
   phone: string | null;
   phoneVerified: boolean;
   insider: InsiderStatus | null;
+  /**
+   * The email and phone from their Insider or waitlist signup, for the
+   * profile to show when the account hasn't verified them yet.
+   */
+  signup: { email: string; phone: string } | null;
 }
 
 export async function getAccountSummary(
@@ -39,15 +44,44 @@ export async function getAccountSummary(
   });
   if (!customer) return null;
   const identity = await getCustomerIdentity(customerId);
+  const signup = identity ? await findSignupEntry(identity) : null;
+  // Signing in only saves the email or phone, so an Insider's name lives on
+  // their signup. Copy it across the first time (they can still edit it).
+  let name = customer.name;
+  if (!name && signup?.fullName) {
+    name = signup.fullName.replace(/\s+/g, " ").trim().slice(0, 80) || null;
+    if (name)
+      await prisma.customer.updateMany({
+        where: { id: customer.id, name: null },
+        data: { name },
+      });
+  }
   return {
     id: customer.id,
-    name: customer.name,
+    name,
     email: customer.email,
     emailVerified: Boolean(customer.emailVerifiedAt),
     phone: customer.phone,
     phoneVerified: Boolean(customer.phoneVerifiedAt),
     insider: identity ? await getInsiderStatus(identity) : null,
+    signup: signup ? { email: signup.email, phone: signup.phone } : null,
   };
+}
+
+/** Their waitlist or Insider signup, matched by a verified email or phone. */
+async function findSignupEntry(identity: {
+  email: string | null;
+  phone: string | null;
+}) {
+  const or: { email?: string; phone?: string }[] = [];
+  if (identity.email) or.push({ email: identity.email });
+  if (identity.phone) or.push({ phone: identity.phone });
+  if (or.length === 0) return null;
+  return prisma.waitlistEntry.findFirst({
+    where: { OR: or },
+    orderBy: { submittedAt: "asc" },
+    select: { fullName: true, email: true, phone: true },
+  });
 }
 
 export async function updateCustomerName(
