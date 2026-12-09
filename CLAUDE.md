@@ -298,7 +298,8 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 
 ## Current phase
 
-**Status (audited 2026-11-26).** Everything below is pushed and live; prod is migrated. Prod is still in WAITLIST mode,
+**Status (updated 2026-12-10).** Everything below is pushed and live; prod is migrated (latest migration
+`20261211180000_lap_insiders_only`). Prod is still in WAITLIST mode,
 so the storefront is hidden behind `/ontheway` until the owner flips it to LIVE. **Every open item lives in
 `docs/OPEN_DECISIONS.md`** (owner set-up, waiting on outside services, decisions, design gaps, loose ends). Keep it
 current instead of adding pending lists here.
@@ -367,6 +368,9 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
   (`customer:view`), with an email alert to the contact address.
 - Prisma's migrate tool can fail on flaky networks where normal connections work: `packages/database/scripts/
 apply-migrations.mjs` applies pending migrations the same way (dry run unless `--apply`).
+- One-off data scripts (all read `DIRECT_URL`, dry run unless `--apply`): `packages/core/scripts/import-product-sheets.ts`
+  (client product sheets), `reset-legal-page.ts` (standard legal text), `set-shipping.ts` (shipper boxes and product
+  weights); `packages/database/scripts/apply-migrations.mjs` (backup for `prisma migrate deploy`).
 - Every variant needs an Inventory row to show on the Inventory page: `ensureStockRows` (core) makes 0-stock rows; it runs
   when a variant is added, on import and when the Inventory page opens.
 - While the site is in pre-order mode, joining Insiders always needs approval (`getEffectiveJoinMode`), even if the "Who

@@ -45,10 +45,10 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 - **Launch:** flip prod from WAITLIST to LIVE (admin Settings, site mode). Check Homepage, a collection page and a
   product page right after: those pages are prebuilt.
-- **Pre-order laps (owner, 2026-12-10):** Lap 1 "Insider week" (tick "Insiders only", 20%, days as wanted), then public
-  laps with their own % and days. Prod migration `20261211180000_lap_insiders_only` before the push. Switch off the
-  "launch price" automatic offer on Coupons and discounts (owner is doing it), or it stacks on every lap. The prod Terms
-  "Pre-orders" text still says Insiders only: update it in admin (new default in `defaultLegalContent.ts`).
+- **Pre-order laps (owner, 2026-12-10, code live, prod migrated):** in Coupons and discounts > Pre-order, set Lap 1
+  "Insider week" (tick "Insiders only", 20%, days as wanted), then the public laps with their own % and days. Switch
+  off the "launch price" automatic offer (owner is doing it), or it stacks on every lap. The prod Terms "Pre-orders"
+  text still says Insiders only: update it in admin (new default in `defaultLegalContent.ts`).
 - **Pre-orders (paid in full, from 2026-12-09):** create the campaign and gift-only products, enter stock
   in Inventory (pre-orders sell only what's in stock), replace the "Pre-orders" section of the Terms on prod (Legal
   pages; prod text still describes the reserve, the new default is in `defaultLegalContent.ts`) and drop the reserve
@@ -58,7 +58,6 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   (Resend free plan: 100 a day).
 - **Shop:** GST rate and HSN per product; shop rules (free delivery threshold, delivery fee, return window); cash on delivery
   on or off, its fee and limits are on the COD money page (client wants it off for now, 2026-12-09); marquee text (still says ₹1500); give a role the refund permission.
-- **Delivery:** empty shipper box weights per category; confirm the Yoga box (37 x 17 x 14 in is about 29 kg by volume).
 - **Content:** remove the placeholder photo rows on prod products (then delete the old `placeholder-*.png` files from
   the repo); movers number, and the video links (Website content, Homepage sections, "Reviews number and videos": homepage
   and Shop all, wide and Short). The video posters are still the old stock photos.
@@ -66,18 +65,19 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   "Incorrect Category" (as of 2026-11-26): `onwei_insider_code`, `onwei_insidersv2`, `insider_nudge_2`,
   `insider_nudge_4`, `insider_message_5`, `insider_message_113`.
 
-- **Real catalog (owner, 2026-12-10):** the three Pilates mats and three Pickleball paddles from the client's sheets are the
-  only products. Load them with `packages/core/scripts/import-product-sheets.ts` (dry run unless `--apply`): first as
-  drafts, then after photos, stock and the campaign, again with `--live --remove-others --apply` (soft deletes every other
-  non-gift product). Price = the sheet's MRP; the 20% launch price is an automatic offer on Coupons and discounts
-  (owner, 2026-12-10). Each sport's trust strip comes from its sheet. The Warranty page text has [placeholders].
-- **Stacking with the launch offer (decide on the offer):** today the 20% offer, the pre-order lap and the Insider % all
-  add up (e.g. 20 + 8 = 28% off in Lap 3, plus 5% for Insiders). Change "Combines with" on the offer if that's too much.
-- **Warranty claims (2026-12-10), before the push:** run migration `20261211150000_warranty_claims` on prod; connect the
-  Vercel Blob store to the web project (`onweiapp`, done 2026-12-10, OIDC with `BLOB_STORE_ID`);
-  after the push run `scripts/reset-legal-page.ts warranty --apply` (packages/core) to put the new policy text on prod.
-  The client's policy says "paddle" in two places although mats are sold too; edit in admin if wanted.
-- **Prod migration `20261211120000_category_trust_strip`** must run before the push that moves the trust strip.
+- **Real catalog (owner, 2026-12-10, done on prod):** the three Pilates mats and three Pickleball paddles from the
+  client's sheets are the only products (`packages/core/scripts/import-product-sheets.ts`, dry run unless `--apply`).
+  When photos, stock and the campaign are ready, run it once more with `--live --remove-others --apply` to make them live
+  and soft delete every other non-gift product (or do both in admin). Price = the sheet's MRP; discounts come from
+  Coupons and discounts and the pre-order laps. Each sport's trust strip comes from its sheet.
+- **Shipping (done on prod 2026-12-10):** Pilates box 66 x 15.2 x 15.2 cm, Pickleball box 63.5 x 43.2 x 10.2 cm, empty
+  box 300 g each, product weights from the sheets (`packages/core/scripts/set-shipping.ts`).
+- **Warranty (live 2026-12-10):** claim form and admin Warranty claims are live; Blob is connected to the web project
+  (OIDC, `BLOB_STORE_ID`). If not done yet, run `scripts/reset-legal-page.ts warranty --apply` (packages/core) to put the
+  new policy text on prod. The policy says "paddle" in two places although mats are sold too; edit in admin if wanted.
+- **Still open from the client's sheets:** the mats' Construction and Thickness rows have [placeholders]; typos
+  (cushioining, betterr, rubberr, Doesnt); Pose-itive's FAQ describes a ribbed top and pod base that don't match its
+  specs; product photos.
 - **Clean-up migration after launch:** drop `SiteSetting.trustHeading` / `trustPoints` (unused since 2026-12-10).
 
 ## Built 2026-11-28, waiting to go live
