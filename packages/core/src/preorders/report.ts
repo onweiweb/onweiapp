@@ -1,4 +1,5 @@
 import { prisma } from "@onwei/database";
+import { cleanVariantLabel } from "../commerce/variantLabel";
 import { toMinorUnits } from "../catalog/helpers";
 
 /**
@@ -95,7 +96,7 @@ export async function getPreorderOverview(
         variantId: item.productVariantId,
         productId: item.productVariant.productId,
         name: item.productName,
-        variantLabel: item.variantLabel,
+        variantLabel: cleanVariantLabel(item.variantLabel),
         ordered: 0,
         stock: item.productVariant.inventory.reduce(
           (sum, r) => sum + Math.max(0, r.quantityOnHand - r.quantityReserved),

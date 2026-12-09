@@ -490,6 +490,7 @@ export {
   emptyAllCarts,
   loadCartContext,
   variantLabelOf,
+  cleanVariantLabel,
   type CartOwner,
   type CartView,
   type CartPreorder,

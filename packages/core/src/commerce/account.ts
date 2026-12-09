@@ -1,4 +1,5 @@
 import { prisma, type OrderStatus, type ReturnStatus } from "@onwei/database";
+import { cleanVariantLabel } from "./variantLabel";
 import { toMinorUnits } from "../catalog/helpers";
 import { INDIAN_STATES } from "../insiders/cardAddress";
 import { validatePhone } from "../validation/phone";
@@ -538,7 +539,7 @@ export async function getCustomerOrder(
     return {
       id: item.id,
       productName: item.productName,
-      variantLabel: item.variantLabel,
+      variantLabel: cleanVariantLabel(item.variantLabel),
       imageUrl: item.imageUrl,
       quantity: item.quantity,
       unitPrice: toMinorUnits(item.unitPrice),

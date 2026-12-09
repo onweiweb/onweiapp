@@ -56,7 +56,7 @@ const cartInclude = {
 type CartWithItems = Prisma.CartGetPayload<{ include: typeof cartInclude }>;
 type CartItemRow = CartWithItems["items"][number];
 
-export { variantLabelOf } from "./variantLabel";
+export { variantLabelOf, cleanVariantLabel } from "./variantLabel";
 import { variantLabelOf } from "./variantLabel";
 
 function available(item: CartItemRow["productVariant"]): number {

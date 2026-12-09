@@ -1,4 +1,5 @@
 import { prisma } from "@onwei/database";
+import { cleanVariantLabel } from "../commerce/variantLabel";
 import {
   renderPreorderConfirmedEmail,
   sendEmailSafely,
@@ -32,7 +33,7 @@ export async function notifyPreorderConfirmed(
       items: order.items
         .filter((i) => !i.isFree)
         .map((item) => ({
-          label: `${item.productName}${item.variantLabel ? ` (${item.variantLabel})` : ""}`,
+          label: `${item.productName}${cleanVariantLabel(item.variantLabel) ? ` (${cleanVariantLabel(item.variantLabel)})` : ""}`,
           quantity: item.quantity,
           total: toMinorUnits(item.totalAmount),
         })),
@@ -41,7 +42,7 @@ export async function notifyPreorderConfirmed(
         .filter((i) => i.isFree)
         .map(
           (i) =>
-            `${i.freeReason ?? "Free"}: ${i.variantLabel || i.productName}`,
+            `${i.freeReason ?? "Free"}: ${cleanVariantLabel(i.variantLabel) || i.productName}`,
         ),
       total: toMinorUnits(order.total),
       expectedShipDate: campaign?.expectedShipDate

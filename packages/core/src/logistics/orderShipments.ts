@@ -1,3 +1,4 @@
+import { cleanVariantLabel } from "../commerce/variantLabel";
 import {
   Prisma,
   prisma,
@@ -197,8 +198,8 @@ export async function getOrderParcelGaps(orderId: string): Promise<string[]> {
         !shipperBoxOf(item.productVariant.product.category),
     )
     .map((item) =>
-      item.variantLabel
-        ? `${item.productName} (${item.variantLabel})`
+      cleanVariantLabel(item.variantLabel)
+        ? `${item.productName} (${cleanVariantLabel(item.variantLabel)})`
         : item.productName,
     );
 }
@@ -243,8 +244,8 @@ export function buildOrderParcel(
   const shipping = rupees(order.shippingTotal);
   const codFee = rupees(order.codFee);
   const products = order.items.map((item) => ({
-    name: item.variantLabel
-      ? `${item.productName} (${item.variantLabel})`
+    name: cleanVariantLabel(item.variantLabel)
+      ? `${item.productName} (${cleanVariantLabel(item.variantLabel)})`
       : item.productName,
     sku: item.sku,
     quantity: item.quantity,

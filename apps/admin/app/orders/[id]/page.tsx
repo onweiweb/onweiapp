@@ -10,6 +10,7 @@ import {
   readIthinkConfig,
   refundableAmount,
   type AddressSnapshot,
+  cleanVariantLabel,
 } from "@onwei/core";
 import { prisma } from "@onwei/database";
 import { requirePageSession } from "../../_lib/requirePageSession";
@@ -359,9 +360,9 @@ export default async function OrderDetailPage({
               <AdminTableRow key={item.id}>
                 <AdminTableCell>
                   {item.productName || item.productVariant.sku}
-                  {item.variantLabel ? (
+                  {cleanVariantLabel(item.variantLabel) ? (
                     <span className="block text-xs text-onwei-blue/60">
-                      {item.variantLabel}
+                      {cleanVariantLabel(item.variantLabel)}
                     </span>
                   ) : null}
                 </AdminTableCell>

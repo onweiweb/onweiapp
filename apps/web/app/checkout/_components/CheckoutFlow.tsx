@@ -56,15 +56,17 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
       <ul className="flex flex-col gap-3">
         {view.lines.map((line) => (
           <li key={line.variantId} className="flex items-center gap-3">
-            <span className="relative size-14 shrink-0 overflow-hidden rounded-[0.75rem] bg-[#f0e9da]">
-              <ProductImage
-                src={line.imageUrl ?? undefined}
-                alt={line.productName}
-                fill
-                sizes="56px"
-                className="object-cover"
-              />
-              <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-onwei-blue font-grotesk text-[0.625rem] text-onwei-beige">
+            <span className="relative size-14 shrink-0">
+              <span className="absolute inset-0 overflow-hidden rounded-[0.75rem] bg-[#f0e9da]">
+                <ProductImage
+                  src={line.imageUrl ?? undefined}
+                  alt={line.productName}
+                  fill
+                  sizes="56px"
+                  className="object-cover"
+                />
+              </span>
+              <span className="absolute -right-1.5 -top-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-onwei-blue font-grotesk text-[0.625rem] text-onwei-beige">
                 {line.quantity}
               </span>
             </span>

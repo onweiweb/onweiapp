@@ -1,4 +1,5 @@
 import { Prisma, prisma, type ShipmentStatus } from "@onwei/database";
+import { cleanVariantLabel } from "../commerce/variantLabel";
 import { writeAuditLog } from "../admin/auditLog";
 import type { AuditActor } from "../admin/types";
 import { toMinorUnits } from "../catalog/helpers";
@@ -95,8 +96,8 @@ export function buildReturnParcel(
     email: input.contactEmail ?? "",
     products: [
       {
-        name: item.variantLabel
-          ? `${item.productName} (${item.variantLabel})`
+        name: cleanVariantLabel(item.variantLabel)
+          ? `${item.productName} (${cleanVariantLabel(item.variantLabel)})`
           : item.productName,
         sku: item.sku,
         quantity: input.quantity,
