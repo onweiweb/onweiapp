@@ -6,7 +6,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "@/_components/ScaledImage";
 import { track } from "../../../lib/analytics/track";
-import { timeLeft, useNow, usePreorderStatus } from "./usePreorderStatus";
+import {
+  lapDates,
+  timeLeft,
+  useNow,
+  usePreorderStatus,
+} from "./usePreorderStatus";
 
 // Figma "Pre-order Pop-up" desktop (1257:6055) and mobile sheet (1257:6666).
 // Shown once per visit while pre-orders are live, in place of the sign-in
@@ -67,32 +72,6 @@ function units(iso: string, now: number) {
       letter: "s",
     },
   ];
-}
-
-const DAY_MONTH = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  timeZone: "Asia/Kolkata",
-});
-
-/** The lap's dates in India time, e.g. "12–17 Dec" or "28 Dec – 2 Jan". */
-function lapDates(tier: PreorderPublicTier): string {
-  const first = new Date(tier.startsAt);
-  // endsAt is the moment the next lap starts, so the last day is just before.
-  const last = new Date(Math.max(first.getTime(), Date.parse(tier.endsAt) - 1));
-  const a = DAY_MONTH.formatToParts(first);
-  const b = DAY_MONTH.formatToParts(last);
-  const part = (parts: Intl.DateTimeFormatPart[], type: string) =>
-    parts.find((x) => x.type === type)?.value ?? "";
-  const [d1, m1, d2, m2] = [
-    part(a, "day"),
-    part(a, "month"),
-    part(b, "day"),
-    part(b, "month"),
-  ];
-  if (d1 === d2 && m1 === m2) return `${d1} ${m1}`;
-  if (m1 === m2) return `${d1}–${d2} ${m1}`;
-  return `${d1} ${m1} – ${d2} ${m2}`;
 }
 
 function plus(tier: PreorderPublicTier, short: boolean): string | null {

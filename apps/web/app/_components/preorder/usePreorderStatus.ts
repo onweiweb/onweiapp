@@ -1,6 +1,6 @@
 "use client";
 
-import type { PreorderPublicStatus } from "@onwei/core";
+import type { PreorderPublicStatus, PreorderPublicTier } from "@onwei/core";
 import { useEffect, useState } from "react";
 
 // One request per page load, shared by the banner, pop-up and Pre-order
@@ -129,4 +129,32 @@ export function useNow(ms = 1000): number {
     return () => clearInterval(timer);
   }, [ms]);
   return now;
+}
+
+const DAY_MONTH = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Asia/Kolkata",
+});
+
+/** The lap's dates in India time, e.g. "12–17 Dec" or "28 Dec – 2 Jan". */
+export function lapDates(
+  tier: Pick<PreorderPublicTier, "startsAt" | "endsAt">,
+): string {
+  const first = new Date(tier.startsAt);
+  // endsAt is the moment the next lap starts, so the last day is just before.
+  const last = new Date(Math.max(first.getTime(), Date.parse(tier.endsAt) - 1));
+  const a = DAY_MONTH.formatToParts(first);
+  const b = DAY_MONTH.formatToParts(last);
+  const part = (parts: Intl.DateTimeFormatPart[], type: string) =>
+    parts.find((x) => x.type === type)?.value ?? "";
+  const [d1, m1, d2, m2] = [
+    part(a, "day"),
+    part(a, "month"),
+    part(b, "day"),
+    part(b, "month"),
+  ];
+  if (d1 === d2 && m1 === m2) return `${d1} ${m1}`;
+  if (m1 === m2) return `${d1}–${d2} ${m1}`;
+  return `${d1} ${m1} – ${d2} ${m2}`;
 }

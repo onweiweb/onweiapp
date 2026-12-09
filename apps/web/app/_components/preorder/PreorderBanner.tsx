@@ -4,7 +4,7 @@ import type { PreorderPublicTier } from "@onwei/core";
 import Link from "next/link";
 import Image from "@/_components/ScaledImage";
 import { track } from "../../../lib/analytics/track";
-import { timeLeft, useNow, usePreorderStatus } from "./usePreorderStatus";
+import { lapDates, usePreorderStatus } from "./usePreorderStatus";
 
 // Figma "Pre-order banner_draft 2" (1257:7003): sits directly under the site
 // header and stays pinned to the top while scrolling. One card per tier:
@@ -17,17 +17,10 @@ function offerText(tier: PreorderPublicTier): string {
   return tier.giftLabel ? `${off} + ${tier.giftLabel.toLowerCase()}` : off;
 }
 
-function statusText(
-  tier: PreorderPublicTier,
-  index: number,
-  liveIndex: number,
-  now: number,
-): string {
+// Owner, 2026-12-10: each lap shows its dates, not a countdown.
+function statusText(tier: PreorderPublicTier): string {
   if (tier.state === "CLOSED") return "Closed";
-  if (tier.state === "LIVE") return `Closes in ${timeLeft(tier.endsAt, now)}`;
-  return index === liveIndex + 1
-    ? `Opens in ${timeLeft(tier.startsAt, now)}`
-    : `Opens day ${tier.firstDay}`;
+  return lapDates(tier);
 }
 
 function LapCard({
@@ -104,7 +97,6 @@ function LapCard({
 
 export function PreorderBanner() {
   const status = usePreorderStatus();
-  const now = useNow(30_000);
   if (!status?.live) return null;
   const live = status.tiers[status.liveIndex];
   if (!live) return null;
@@ -141,7 +133,7 @@ export function PreorderBanner() {
                   key={tier.label + index}
                   tier={tier}
                   mobile={false}
-                  status={statusText(tier, index, status.liveIndex, now)}
+                  status={statusText(tier)}
                 />
               ))}
             </div>
@@ -179,7 +171,7 @@ export function PreorderBanner() {
               aria-hidden
             />
             <span className="whitespace-nowrap font-grotesk text-[length:max(0.6875rem,10px)] font-medium uppercase text-onwei-blue">
-              {statusText(live, status.liveIndex, status.liveIndex, now)}
+              {statusText(live)}
             </span>
           </span>
         </div>
