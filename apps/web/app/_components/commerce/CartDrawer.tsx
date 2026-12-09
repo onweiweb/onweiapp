@@ -90,13 +90,15 @@ function Line({ line }: { line: CartLineView }) {
               </p>
             ) : null}
           </div>
-          <p className="shrink-0 text-right font-display text-[length:max(0.875rem,12px)] font-semibold text-onwei-blue">
-            {line.compareAtPrice && line.compareAtPrice > line.unitPrice ? (
-              <span className="mr-1 font-medium text-onwei-blue/60 line-through">
-                {rupees(line.compareAtPrice)}
+          {/* The price after discounts (Insider, lap, offers), with the
+              price before them struck through (owner, 2026-12-10). */}
+          <p className="flex shrink-0 flex-col items-end text-right font-display text-[length:max(0.875rem,12px)] font-semibold text-onwei-blue">
+            {line.discount > 0 ? (
+              <span className="text-[length:max(0.75rem,11px)] font-medium text-onwei-blue/60 line-through">
+                {rupees(line.subtotal)}
               </span>
             ) : null}
-            {rupees(line.unitPrice)}
+            {rupees(line.discount > 0 ? line.total : line.subtotal)}
           </p>
         </div>
         {line.issue ? (

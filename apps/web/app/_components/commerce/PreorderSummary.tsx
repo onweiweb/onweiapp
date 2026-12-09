@@ -10,11 +10,19 @@ export function PreorderSummary({ preorder }: { preorder: CartPreorder }) {
   return (
     <div className="flex flex-col gap-1.5">
       {preorder.gifts.length ? (
-        <ul className="flex flex-col gap-0.5 font-grotesk text-[length:max(0.75rem,11px)] text-onwei-blue">
+        <ul className="flex flex-col gap-1.5">
           {preorder.gifts.map((gift) => (
-            <li key={`${gift.variantId}-${gift.reason}`}>
-              Free: {gift.reason}
-              {gift.quantity > 1 ? ` × ${gift.quantity}` : ""}
+            <li
+              key={`${gift.variantId}-${gift.reason}`}
+              className="flex items-center gap-2 rounded-[0.75rem] bg-onwei-blue px-3 py-2 font-grotesk text-[length:max(0.8125rem,11px)] text-onwei-beige"
+            >
+              <span className="shrink-0 rounded-full bg-onwei-green px-2 py-0.5 text-[length:max(0.625rem,9px)] font-bold uppercase tracking-[0.06em] text-onwei-blue">
+                Free
+              </span>
+              <span className="font-medium">
+                {gift.reason}
+                {gift.quantity > 1 ? ` × ${gift.quantity}` : ""}
+              </span>
             </li>
           ))}
         </ul>

@@ -208,11 +208,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
           .map((line) =>
             line.variantId === variantId
               ? {
+                  // Same discount share per item until the server answers.
                   ...line,
                   quantity,
                   subtotal: line.unitPrice * quantity,
-                  total: line.unitPrice * quantity,
-                  discount: 0,
+                  discount: Math.round(
+                    (line.discount / Math.max(1, line.quantity)) * quantity,
+                  ),
+                  total:
+                    line.unitPrice * quantity -
+                    Math.round(
+                      (line.discount / Math.max(1, line.quantity)) * quantity,
+                    ),
                 }
               : line,
           )
