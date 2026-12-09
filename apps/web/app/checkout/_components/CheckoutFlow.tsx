@@ -16,6 +16,7 @@ import {
   openRazorpay,
 } from "@/_components/commerce/razorpay";
 import { SignInPanel } from "@/_components/commerce/SignInPanel";
+import { InsidersOnlyPopup } from "@/_components/preorder/InsidersOnlyPopup";
 import { track } from "../../../lib/analytics/track";
 import { CHECKOUT_ERRORS, rupees } from "../../../lib/messages/commerce";
 import { Card, CheckoutSteps } from "./parts";
@@ -152,6 +153,7 @@ export function CheckoutFlow({
 }) {
   const router = useRouter();
   const { cart: providerCart, refresh, refreshSession, setOpen } = useCart();
+  const [insidersPopup, setInsidersPopup] = useState(true);
   const [step, setStep] = useState<"details" | "payment">(
     preferCod && signedIn && initialAddresses.length > 0
       ? "payment"
@@ -237,8 +239,13 @@ export function CheckoutFlow({
   }
 
   if (view?.insidersOnly && !view.preorderOnly) {
+    // Anyone can fill a bag; pre-order checkout is where non-Insiders are
+    // stopped (client, 2026-12-09). The pop-up sits over the same message.
     return (
       <div className="mx-auto flex max-w-[34rem] flex-col items-start gap-4">
+        {insidersPopup ? (
+          <InsidersOnlyPopup signedIn onClose={() => setInsidersPopup(false)} />
+        ) : null}
         <h1 className="font-display text-[length:max(2.5rem,30px)] font-bold uppercase leading-none">
           Pre-orders are for Insiders
         </h1>

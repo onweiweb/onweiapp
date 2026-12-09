@@ -121,6 +121,7 @@ export {
 export {
   listCategoryComparison,
   listComparableProducts,
+  listCompareSet,
 } from "./catalog/listComparableProducts";
 export { listFaqs } from "./catalog/listFaqs";
 export { listFeaturedProducts } from "./catalog/listFeaturedProducts";
@@ -139,7 +140,6 @@ export type {
   ComparisonProduct,
   FaqItem,
   InstagramPhotoItem,
-  PlayCharacteristics,
   ProductDetail,
   ProductImageDTO,
   ProductListItem,
@@ -201,6 +201,8 @@ export type {
 export { checkOtpRateLimit } from "./otp/otpRateLimit";
 export type { PaymentProvider } from "./payments/PaymentProvider";
 export {
+  changeReviewMedia,
+  MAX_REVIEW_MEDIA,
   approveReview,
   createManualReview,
   rejectReview,
@@ -225,6 +227,7 @@ export type {
   CreateReviewPlacementInput,
 } from "./reviews/types";
 export type { ProductSearchIndex } from "./search/ProductSearchIndex";
+export { searchProducts, searchTerms } from "./catalog/searchProducts";
 export {
   clearSiteSettingCache,
   getSiteSetting,
@@ -612,3 +615,25 @@ export {
   formatIstDateTime,
   istSheetDateTime,
 } from "./dates/istFormat";
+
+export {
+  FEATURE_CHIP_ICONS,
+  MAX_FEATURE_CHIPS,
+  STANDARD_SPEC_LABELS,
+  MAT_SPEC_LABELS,
+  MAX_RATINGS,
+  defaultPreorderNote,
+  descriptionBullets,
+  getProductDisplayPrices,
+  mapCompareRows,
+  mapFeatureChips,
+  mapRatings,
+  splitLead,
+  splitPoints,
+  validateFeatureChips,
+  validateRatings,
+  type RatingBar,
+  type DisplayPrice,
+  type FeatureChip,
+  type FeatureChipIcon,
+} from "./catalog/productPage";

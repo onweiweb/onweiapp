@@ -2,6 +2,7 @@ import { prisma } from "@onwei/database";
 import { getSiteSetting } from "@onwei/core";
 import { hasPermission } from "@onwei/auth";
 import { HomepageContentForm } from "../../_components/HomepageContentForm";
+import { TrustStripForm } from "../../_components/TrustStripForm";
 import { requirePageSession } from "../../_lib/requirePageSession";
 import { ValuePropsEditor } from "../../_components/ValuePropsEditor";
 import { InstagramPhotosEditor } from "../../_components/InstagramPhotosEditor";
@@ -13,6 +14,7 @@ const TABS = [
   { id: "instagram", label: "Instagram photos" },
   { id: "marquee", label: "Marquee tickers" },
   { id: "reviews-videos", label: "Reviews number and videos" },
+  { id: "trust-strip", label: "Product page trust strip" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -23,6 +25,8 @@ const DESCRIPTIONS: Record<TabId, string> = {
   instagram: "The photo strip shown on the homepage and every product page.",
   "reviews-videos":
     "The number in the reviews heading, and the YouTube videos on the homepage and the Shop all page.",
+  "trust-strip":
+    "The band under every product page's details: a heading and a few short points, like 25+ builds tested.",
   marquee:
     'The scrolling text bars. The homepage has two, and each product page has its own. Short taglines only (e.g. "Built for Indian courts"), not customer reviews. Those live under Reviews and Review placements instead.',
 };
@@ -69,6 +73,19 @@ async function TabBody({ tab, canManage }: { tab: TabId; canManage: boolean }) {
           homeVideoMobileUrl: setting.homeVideoMobileUrl ?? "",
           collectionVideoDesktopUrl: setting.collectionVideoDesktopUrl ?? "",
           collectionVideoMobileUrl: setting.collectionVideoMobileUrl ?? "",
+        }}
+      />
+    );
+  }
+
+  if (tab === "trust-strip") {
+    const setting = await getSiteSetting();
+    return (
+      <TrustStripForm
+        canManage={canManage}
+        initial={{
+          heading: setting.trustHeading ?? "",
+          points: setting.trustPoints.join("\n"),
         }}
       />
     );

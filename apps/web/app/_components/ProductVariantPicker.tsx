@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { defaultPreorderNote } from "@onwei/core/product-page";
 import { track } from "../../lib/analytics/track";
 import { useProductVariant } from "./ProductVariantContext";
 import { useCart } from "./commerce/CartProvider";
@@ -25,7 +27,16 @@ export function ProductVariantPicker({
   slug,
   onAdded,
   productId,
+  full = false,
+  preorderNote,
+  warrantyText,
 }: {
+  /** Product page: a second "pre-order now" / "buy now" button that adds
+   * and goes to checkout, plus the warranty and pre-order lines. */
+  full?: boolean;
+  /** This product's own pre-order line; blank uses the standard one. */
+  preorderNote?: string | null;
+  warrantyText?: string | null;
   /** Set to show "pre-order now" while this product is on pre-order. */
   productId?: string;
   /** Product slug for analytics when the picker isn't on the product page. */
@@ -54,6 +65,7 @@ export function ProductVariantPicker({
 
   // Report a pick, not the default shown on load.
   const pathname = usePathname();
+  const router = useRouter();
   const productSlug = slug ?? pathname.split("/").pop() ?? "";
   const lastVariantId = useRef(selectedVariant.id);
   useEffect(() => {
@@ -108,34 +120,78 @@ export function ProductVariantPicker({
       ) : null}
 
       <div className="flex w-full flex-col items-center gap-3 pt-3">
-        <button
-          type="button"
-          disabled={
-            !selectedVariant.inStock ||
-            busy ||
-            (mode !== "SHOP" && mode !== "PREORDER")
-          }
-          onClick={() => {
+        {(() => {
+          const canBuy =
+            selectedVariant.inStock &&
+            !busy &&
+            (mode === "SHOP" || mode === "PREORDER");
+          const buy = (thenCheckout: boolean) => {
             track(preordering ? "preorder_clicked" : "add_to_cart", {
               product_slug: productSlug,
               variant_id: selectedVariant.id,
             });
             void add(selectedVariant.id, 1).then((ok) => {
-              if (ok) onAdded?.();
+              if (!ok) return;
+              onAdded?.();
+              if (thenCheckout) router.push("/checkout");
             });
-          }}
-          className="flex w-full items-center justify-center rounded-[1.875rem] bg-onwei-blue px-6 py-3 font-grotesk text-label uppercase leading-none text-onwei-beige disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {waiting
+          };
+          const label = waiting
             ? waiting.button
             : selectedVariant.inStock
               ? busy
                 ? "adding..."
-                : preordering
-                  ? "pre-order now"
-                  : "add to cart"
-              : "sold out"}
-        </button>
+                : full || !preordering
+                  ? "add to cart"
+                  : "pre-order now"
+              : "sold out";
+          const base =
+            "flex w-full items-center justify-center rounded-[1.875rem] px-6 py-3 font-grotesk text-label uppercase leading-none disabled:cursor-not-allowed disabled:opacity-60";
+          return (
+            <div className="flex w-full flex-col gap-2 desk:flex-row">
+              <button
+                type="button"
+                disabled={!canBuy}
+                onClick={() => buy(false)}
+                className={`${base} ${
+                  full
+                    ? "border border-onwei-blue bg-transparent text-onwei-blue"
+                    : "bg-onwei-blue text-onwei-beige"
+                }`}
+              >
+                {label}
+              </button>
+              {full && !waiting && selectedVariant.inStock ? (
+                <button
+                  type="button"
+                  disabled={!canBuy}
+                  onClick={() => buy(true)}
+                  className={`${base} bg-onwei-blue text-onwei-beige`}
+                >
+                  {preordering ? "pre-order now" : "buy now"}
+                </button>
+              ) : null}
+            </div>
+          );
+        })()}
+        {full && warrantyText ? (
+          <p className="w-full font-grotesk text-[length:max(0.8125rem,11px)] text-onwei-blue">
+            {warrantyText}{" "}
+            <Link href="/warranty" className="underline underline-offset-2">
+              See what&apos;s covered
+            </Link>
+          </p>
+        ) : null}
+        {full && preordering && selectedVariant.inStock ? (
+          <p className="w-full rounded-[1rem] bg-onwei-green/60 px-4 py-3 font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.5] text-onwei-blue">
+            {preorderNote?.trim() ||
+              defaultPreorderNote(
+                preorder?.expectedShipDate
+                  ? new Date(preorder.expectedShipDate)
+                  : null,
+              )}
+          </p>
+        ) : null}
         <p className="font-display text-[length:max(0.75rem,11px)] text-onwei-blue">
           {waiting
             ? waiting.note

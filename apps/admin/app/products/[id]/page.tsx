@@ -7,7 +7,11 @@ import {
   getDeliveryDetailsGaps,
   resolveSurfaceLimit,
   toMinorUnits,
+  mapFeatureChips,
+  mapRatings,
+  mapCompareRows,
 } from "@onwei/core";
+import { ProductFaqEditor } from "../../_components/ProductFaqEditor";
 import { requirePageSession } from "../../_lib/requirePageSession";
 import { DeleteProductButton } from "../../_components/DeleteProductButton";
 import { ProductForm } from "../../_components/ProductForm";
@@ -21,6 +25,7 @@ const TABS = [
   { id: "details", label: "Details" },
   { id: "photos", label: "Photos" },
   { id: "variants", label: "Variants" },
+  { id: "faqs", label: "FAQs" },
   { id: "reviews", label: "Featured reviews" },
   { id: "returns", label: "Returns and tax" },
 ] as const;
@@ -32,6 +37,7 @@ const TAB_HELP: Record<TabId, string> = {
   photos: "Photos shown on the product page. The first one is the main photo.",
   variants:
     "Each size and color you sell, with its own code, price and packed weight. A product can't be bought until it has at least one.",
+  faqs: "Questions and answers shown on this product's page.",
   reviews: "Pick which approved reviews show on this product's page.",
   returns: "Whether customers can return it, and its GST details for invoices.",
 };
@@ -130,9 +136,17 @@ async function TabBody({
             : [],
           whoThisIsFor: product.whoThisIsFor ?? "",
           careInstructions: product.careInstructions ?? "",
-          powerRating: product.powerRating?.toString() ?? "",
-          spinRating: product.spinRating?.toString() ?? "",
-          controlRating: product.controlRating?.toString() ?? "",
+          subtitle: product.subtitle ?? "",
+          featureChips: mapFeatureChips(product.featureChips),
+          warrantyText: product.warrantyText ?? "",
+          ratings: mapRatings(product.ratings).map((r) => ({
+            label: r.label,
+            value: String(r.value),
+          })),
+          ratingNote: product.ratingNote ?? "",
+          preorderNote: product.preorderNote ?? "",
+          shippingText: product.shippingText ?? "",
+          compareRows: mapCompareRows(product.compareRows),
           metaTitle: product.metaTitle ?? "",
           metaDescription: product.metaDescription ?? "",
         }}
@@ -158,6 +172,21 @@ async function TabBody({
         }}
       />
     );
+  }
+
+  if (tab === "faqs") {
+    const faqs = await prisma.faq.findMany({
+      where: { productId: id },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        question: true,
+        answer: true,
+        isActive: true,
+        sortOrder: true,
+      },
+    });
+    return <ProductFaqEditor productId={id} faqs={faqs} />;
   }
 
   if (tab === "photos") {

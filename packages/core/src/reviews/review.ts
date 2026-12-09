@@ -85,3 +85,43 @@ export async function createManualReview(
 
   return review;
 }
+
+/** Most photos and videos one review can carry. */
+export const MAX_REVIEW_MEDIA = 6;
+
+/**
+ * Adds or removes one photo or video on a review (client feedback
+ * 2026-12-09). Staff add them from admin Reviews; the product page shows
+ * them under the review.
+ */
+export async function changeReviewMedia(
+  id: string,
+  change: { add: string } | { remove: string },
+  actor: AuditActor,
+) {
+  const before = await prisma.review.findUniqueOrThrow({
+    where: { id },
+    select: { mediaUrls: true },
+  });
+  let mediaUrls = before.mediaUrls;
+  if ("add" in change) {
+    if (mediaUrls.length >= MAX_REVIEW_MEDIA)
+      throw new Error(`too-many-media: up to ${MAX_REVIEW_MEDIA} per review`);
+    mediaUrls = [...mediaUrls, change.add];
+  } else {
+    mediaUrls = mediaUrls.filter((url) => url !== change.remove);
+  }
+  const review = await prisma.review.update({
+    where: { id },
+    data: { mediaUrls },
+  });
+  await writeAuditLog({
+    staffUserId: actor.staffUserId,
+    action: "review.media",
+    entityType: "Review",
+    entityId: id,
+    beforeState: { mediaUrls: before.mediaUrls },
+    afterState: { mediaUrls },
+  });
+  return review;
+}

@@ -4,9 +4,8 @@ import { CtaLink } from "./CtaLink";
 
 // PDP review rows (Figma "B", node 759:3207 inside 2015:852): a green band
 // with white rows, each with the reviewer and stars on the left, a rule, then
-// the title and text. Figma also shows two photo thumbnails per row, there is
-// no review-photo model yet (a schema change), so they are left out rather
-// than faked.
+// the title and text, then the photo and video thumbnails Figma shows per
+// row (staff add them in admin Reviews, client feedback 2026-12-09).
 function ReviewRow({ review }: { review: ReviewListItem }) {
   return (
     <article className="flex flex-col gap-8 rounded-[1.875rem] bg-onwei-white p-6 desk:flex-row desk:gap-[7.5rem] desk:p-12">
@@ -43,6 +42,38 @@ function ReviewRow({ review }: { review: ReviewListItem }) {
         <p className="font-cta text-[length:max(0.875rem,11px)] font-medium leading-[1.3]">
           {review.body}
         </p>
+        {review.mediaUrls && review.mediaUrls.length > 0 ? (
+          <div className="flex flex-wrap gap-3">
+            {review.mediaUrls.map((url) =>
+              /\.(mp4|webm|mov)(\?|$)/i.test(url) ? (
+                <video
+                  key={url}
+                  src={url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="h-[6rem] w-[6rem] rounded-[0.75rem] bg-onwei-blue/10 object-cover"
+                />
+              ) : (
+                <a
+                  key={url}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="relative block h-[6rem] w-[6rem] overflow-hidden rounded-[0.75rem]"
+                >
+                  <Image
+                    src={url}
+                    alt="Photo from this review"
+                    fill
+                    sizes="96px"
+                    className="object-cover"
+                  />
+                </a>
+              ),
+            )}
+          </div>
+        ) : null}
       </div>
     </article>
   );

@@ -1,10 +1,10 @@
 import Image from "@/_components/ScaledImage";
-import type { PlayCharacteristics as PlayCharacteristicsDTO } from "@onwei/core";
+import type { RatingBar } from "@onwei/core/product-page";
 
 // Decorative (non-interactive), Figma's Slider component (node 759:3088 /
 // 438:3117) is a flat, uncolored track with just a dot marker positioned at
 // the value, no filled/progress segment. Renders real per-product data
-// (power/spin/control ratings entered in admin), not a fake/invented
+// (score bars entered in admin), not a fake/invented
 // reading.
 function Bar({ label, value }: { label: string; value: number }) {
   const clamped = Math.max(0, Math.min(100, value));
@@ -35,16 +35,25 @@ function Bar({ label, value }: { label: string; value: number }) {
   );
 }
 
+/** Score bars (paddles: Power, Spin, Control; mats: Grip, Cushion...). */
 export function PlayCharacteristics({
-  characteristics,
+  ratings,
+  note,
 }: {
-  characteristics: PlayCharacteristicsDTO;
+  ratings: RatingBar[];
+  note?: string | null;
 }) {
+  if (ratings.length === 0) return null;
   return (
     <div className="flex w-full flex-col gap-3 py-3">
-      <Bar label="Power" value={characteristics.power} />
-      <Bar label="Spin" value={characteristics.spin} />
-      <Bar label="Control" value={characteristics.control} />
+      {ratings.map((rating) => (
+        <Bar key={rating.label} label={rating.label} value={rating.value} />
+      ))}
+      {note ? (
+        <p className="font-grotesk text-[length:max(0.75rem,11px)] italic text-onwei-blue/70">
+          {note}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -457,33 +457,45 @@ describe.skipIf(!process.env.DATABASE_URL)(
       }
     });
 
-    it("lets only signed-in Insiders pre-order", async () => {
+    it("lets anyone add a pre-order but only Insiders check out", async () => {
       const guest = { customerId: null, guestToken: `guest-${TAG}` };
-      expect(await addToCart(guest, variantId, 1)).toEqual({
-        ok: false,
-        reason: "INSIDERS_ONLY",
-      });
-      expect(await quickAddProduct(guest, productId)).toEqual({
-        ok: false,
-        reason: "INSIDERS_ONLY",
-      });
-      const outsider = await makeCustomer(false);
-      expect(
-        await addToCart({ customerId: outsider.id }, variantId, 1),
-      ).toEqual({ ok: false, reason: "INSIDERS_ONLY" });
-      expect(
-        (await getCartView({ customerId: outsider.id })).insidersOnly,
-      ).toBe(true);
+      try {
+        expect(await addToCart(guest, variantId, 1)).toMatchObject({
+          ok: true,
+        });
+        const guestView = await getCartView(guest);
+        expect(guestView.insidersOnly).toBe(true);
+        expect(guestView.canCheckout).toBe(false);
 
-      // A waiting application isn't an Insider yet.
-      const waiting = await makeCustomer();
-      await prisma.waitlistEntry.updateMany({
-        where: { email: `${TAG}-${customerIds.length - 1}@example.test` },
-        data: { status: "APPLIED" },
-      });
-      expect(await addToCart({ customerId: waiting.id }, variantId, 1)).toEqual(
-        { ok: false, reason: "INSIDERS_ONLY" },
-      );
+        const outsider = await makeCustomer(false);
+        expect(
+          await addToCart({ customerId: outsider.id }, variantId, 1),
+        ).toMatchObject({ ok: true });
+        const outsiderView = await getCartView({ customerId: outsider.id });
+        expect(outsiderView.insidersOnly).toBe(true);
+        expect(outsiderView.canCheckout).toBe(false);
+
+        // A waiting application isn't an Insider yet.
+        const waiting = await makeCustomer();
+        await prisma.waitlistEntry.updateMany({
+          where: { email: `${TAG}-${customerIds.length - 1}@example.test` },
+          data: { status: "APPLIED" },
+        });
+        expect(
+          (await getCartView({ customerId: waiting.id })).insidersOnly,
+        ).toBe(true);
+      } finally {
+        await prisma.cartItem.deleteMany({
+          where: {
+            cart: {
+              OR: [
+                { guestToken: guest.guestToken },
+                { customerId: { in: customerIds } },
+              ],
+            },
+          },
+        });
+      }
     });
 
     it("empties every bag when the site switches to pre-order mode", async () => {

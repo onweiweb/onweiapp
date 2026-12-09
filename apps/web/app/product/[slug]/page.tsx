@@ -2,12 +2,19 @@ import { WriteReviewButton } from "@/_components/WriteReviewButton";
 import type { Metadata } from "next";
 import { TrackView } from "@/_components/TrackView";
 import { notFound, permanentRedirect } from "next/navigation";
-import { findRedirect, formatCurrency, summarizeReviews } from "@onwei/core";
+import {
+  findRedirect,
+  formatCurrency,
+  getProductDisplayPrices,
+  getSiteSetting,
+  summarizeReviews,
+} from "@onwei/core";
 import {
   cachedGetActiveProductBySlug as getActiveProductBySlug,
   cachedListSurfaceReviews as listSurfaceReviews,
   cachedListRelatedProducts as listRelatedProducts,
   cachedListComparableProducts as listComparableProducts,
+  cachedListCompareSet as listCompareSet,
   cachedListFaqs as listFaqs,
   cachedListInstagramPhotos as listInstagramPhotos,
   cachedListAllActiveProductSlugsForSitemap as listAllActiveProductSlugs,
@@ -27,19 +34,28 @@ import { Accordion, AccordionItem } from "@/_components/Accordion";
 import { PlayCharacteristics } from "@/_components/PlayCharacteristics";
 import { ProductRating } from "@/_components/ProductRating";
 import { HighlightTags } from "@/_components/HighlightTags";
-import { ReviewMarquee } from "@/_components/ReviewMarquee";
 import { ValueProps } from "@/_components/ValueProps";
 import { ComparisonTable } from "@/_components/ComparisonTable";
 import { ReviewList } from "@/_components/ReviewList";
 import { RelatedProducts } from "@/_components/RelatedProducts";
 import { FaqSection } from "@/_components/FaqSection";
 import { InstagramGrid } from "@/_components/InstagramGrid";
-import { AskMeWidget } from "@/_components/AskMeWidget";
 import { ProductGallery } from "@/_components/ProductGallery";
 import { ProductVariantProvider } from "@/_components/ProductVariantContext";
-import { VariantPrice } from "@/_components/VariantPrice";
+import { VariantPrice, type PriceBlock } from "@/_components/VariantPrice";
+import { FeatureChips } from "@/_components/FeatureChips";
+import { BulletText, PointsText } from "@/_components/PointsText";
+import { TrustStrip } from "@/_components/TrustStrip";
 
-// Built from Figma (file kGG2vJdbqU6b1d1xmIhRwG, frame 759:2979 "PDP_draft
+// Client feedback 2026-12-09 (annotated screenshots, plus the mat content
+// sheet) reworked the info panel: rating only with this product's own
+// reviews, name then title line, price block (MRP, % off, Insider price),
+// feature chips, Add to cart plus Pre-order now / Buy now, warranty line,
+// pre-order line, score bars, then Description (bullets), Material and
+// specs, Who it's for, Care, Shipping and returns. Below: trust strip,
+// FAQs, "Find your wei" comparison, reviews, value props, related.
+//
+// Originally built from Figma (file kGG2vJdbqU6b1d1xmIhRwG, frame 759:2979 "PDP_draft
 // 2", node 759:3025 "INFO.", plus the mobile info-panel mockup at node
 // 759:3410 "Product info"). All sections below the gallery/info panel are
 // now built and DB-backed: comparison table (759:3121), review wall
@@ -98,19 +114,46 @@ export default async function ProductPage({
     reviews,
     relatedProducts,
     comparableSiblings,
+    compareSet,
     faqs,
     valueProps,
     instagramPhotos,
+    displayPrices,
+    siteSetting,
   ] = await Promise.all([
     listSurfaceReviews({ surface: "PRODUCT_WALL", productId: product.id }),
     listRelatedProducts(product.id, 4),
     listComparableProducts(product.id, 2),
+    listCompareSet(product.id, 3),
     listFaqs(product.id),
     listValueProps(),
     listInstagramPhotos(),
+    getProductDisplayPrices({
+      id: product.id,
+      categoryId: product.category.id,
+      variants: product.variants,
+    }),
+    getSiteSetting(),
   ]);
 
-  const reviewSummary = summarizeReviews(reviews);
+  // The stars show only for this product's own reviews, not brand reviews
+  // pinned to its wall.
+  const ownReviews = reviews.filter((r) => r.productId === product.id);
+  const reviewSummary = summarizeReviews(ownReviews);
+  const money = (paise: number) =>
+    formatCurrency(paise, "INR", "en-IN", { dropZeroPaise: true });
+  const priceBlocks: Record<string, PriceBlock> = Object.fromEntries(
+    Object.entries(displayPrices).map(([id, price]) => [
+      id,
+      {
+        selling: money(price.selling),
+        mrp: price.mrp ? money(price.mrp) : null,
+        percentOff: price.percentOff,
+        insider: price.insider < price.selling ? money(price.insider) : null,
+        insiderPercent: price.insiderPercent,
+      },
+    ]),
+  );
   const leadImage = product.images[0] ?? null;
   const formattedPrices = Object.fromEntries(
     product.variants.map((variant) => [
@@ -122,22 +165,25 @@ export default async function ProductPage({
   );
 
   const comparisonProducts =
-    comparableSiblings.length > 0
-      ? [
-          {
-            slug: product.slug,
-            name: product.name,
-            priceMinorUnits: product.variants[0]?.priceMinorUnits ?? 0,
-            imageUrl: leadImage?.url ?? null,
-            specs: product.specs,
-          },
-          ...comparableSiblings,
-        ]
-      : [];
+    compareSet.length > 1
+      ? compareSet
+      : comparableSiblings.length > 0
+        ? [
+            {
+              slug: product.slug,
+              name: product.name,
+              priceMinorUnits: product.variants[0]?.priceMinorUnits ?? 0,
+              imageUrl: leadImage?.url ?? null,
+              specs: product.specs,
+            },
+            ...comparableSiblings,
+          ]
+        : [];
 
-  const materialsAndCare = [product.whoThisIsFor, product.careInstructions]
-    .filter((value): value is string => Boolean(value))
-    .join("\n\n");
+  const shippingLines = (product.shippingText ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*[-•*]\s*/, "").trim())
+    .filter(Boolean);
 
   return (
     <main>
@@ -176,12 +222,20 @@ export default async function ProductPage({
                 <ProductRating summary={reviewSummary} starSize={11} />
               ) : null}
 
-              <div className="flex w-full items-center justify-between gap-4">
+              <div className="flex w-full flex-col gap-1.5">
                 <h1 className="font-display text-[2rem] font-bold uppercase leading-none text-onwei-blue desk:text-[2.5rem]">
                   {product.name}
                 </h1>
-                <VariantPrice />
+                {product.subtitle ? (
+                  <p className="font-grotesk text-[length:max(0.9375rem,12px)] text-onwei-blue/80">
+                    {product.subtitle}
+                  </p>
+                ) : null}
               </div>
+
+              <VariantPrice blocks={priceBlocks} />
+
+              <FeatureChips chips={product.featureChips} />
 
               {/* Figma 759:3055: two tags per row. */}
               <div className="flex w-full flex-col gap-0.5">
@@ -194,68 +248,108 @@ export default async function ProductPage({
                 ))}
               </div>
 
-              <ProductVariantPicker productId={product.id} />
+              <ProductVariantPicker
+                productId={product.id}
+                full
+                preorderNote={product.preorderNote}
+                warrantyText={product.warrantyText}
+              />
 
-              {product.playCharacteristics ? (
-                <PlayCharacteristics
-                  characteristics={product.playCharacteristics}
-                />
-              ) : null}
+              <PlayCharacteristics
+                ratings={product.ratings}
+                note={product.ratingNote}
+              />
 
               <Accordion>
                 {product.description ? (
                   <AccordionItem title="Description" defaultOpen>
-                    <p className="whitespace-pre-line">{product.description}</p>
+                    <BulletText text={product.description} />
                   </AccordionItem>
                 ) : null}
 
                 {product.specs.length > 0 ? (
-                  <AccordionItem title="Specs">
-                    <div className="flex flex-col gap-3">
+                  <AccordionItem title="Material and specs">
+                    <dl className="flex flex-col gap-3">
                       {product.specs.map((spec, index) => (
                         <div
                           key={index}
-                          className="flex items-start justify-between gap-4"
+                          className="grid gap-1 desk:grid-cols-[10rem_1fr] desk:gap-4"
                         >
-                          <p className="font-semibold">{spec.label}</p>
-                          <p className="text-right">{spec.value}</p>
+                          <dt className="font-semibold">{spec.label}</dt>
+                          <dd>{spec.value}</dd>
                         </div>
                       ))}
-                    </div>
+                    </dl>
                   </AccordionItem>
                 ) : null}
 
-                {materialsAndCare ? (
-                  <AccordionItem title="Materials & care">
-                    <p className="whitespace-pre-line">{materialsAndCare}</p>
+                {product.whoThisIsFor ? (
+                  <AccordionItem title="Who it's for">
+                    <PointsText text={product.whoThisIsFor} />
                   </AccordionItem>
                 ) : null}
 
-                <AccordionItem title="Shipping">
-                  <p>
-                    We offer standard shipping on all orders. Once your order is
-                    handed over to the carrier, delivery typically takes 1-3
-                    business days.
-                  </p>
-                  <p className="mt-3 font-semibold">Returns</p>
-                  <p>
-                    If you&apos;d like to return or exchange an item, contact
-                    our support team and we&apos;ll guide you through the return
-                    process. Once the returned item is received and inspected,
-                    your refund will be processed.
-                  </p>
+                {product.careInstructions ? (
+                  <AccordionItem title="Care">
+                    <PointsText text={product.careInstructions} />
+                  </AccordionItem>
+                ) : null}
+
+                <AccordionItem title="Shipping & returns">
+                  {shippingLines.length > 0 ? (
+                    <ul className="flex list-disc flex-col gap-2 pl-5">
+                      {shippingLines.map((line, index) => (
+                        <li key={index}>{line}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <>
+                      <p>
+                        We offer standard shipping on all orders. Once your
+                        order is handed over to the carrier, delivery typically
+                        takes 1-3 business days.
+                      </p>
+                      <p className="mt-3 font-semibold">Returns</p>
+                      <p>
+                        If you&apos;d like to return or exchange an item,
+                        contact our support team and we&apos;ll guide you
+                        through the return process. Once the returned item is
+                        received and inspected, your refund will be processed.
+                      </p>
+                    </>
+                  )}
                 </AccordionItem>
               </Accordion>
-
-              <AskMeWidget faqs={faqs} />
             </div>
           </ProductVariantProvider>
         </div>
       </section>
 
-      <div className="bg-onwei-green pt-12">
-        <ReviewMarquee reviews={reviews} />
-      </div>
+      <TrustStrip
+        heading={siteSetting.trustHeading}
+        points={siteSetting.trustPoints}
+      />
+
+      <FaqSection faqs={faqs} />
+
+      <ComparisonTable
+        products={comparisonProducts}
+        currentSlug={product.slug}
+        heading={compareSet.length > 1 ? "find your wei" : undefined}
+      />
+
+      {reviews.length > 0 ? (
+        <ReviewList
+          reviews={reviews}
+          heading="What athletes are saying"
+          writeReview={
+            <WriteReviewButton
+              productId={product.id}
+              className="bg-onwei-blue text-onwei-white desk:w-[13.9375rem]"
+            />
+          }
+        />
+      ) : null}
 
       <section className="flex flex-col items-center bg-onwei-green px-3 pb-24 pt-14 desk:px-14 desk:py-[4.5rem]">
         <div className="flex w-full max-w-[90rem] flex-col gap-6 desk:flex-row">
@@ -263,22 +357,7 @@ export default async function ProductPage({
         </div>
       </section>
 
-      <ComparisonTable products={comparisonProducts} />
-
-      <ReviewList
-        reviews={reviews}
-        heading="What athletes are saying"
-        writeReview={
-          <WriteReviewButton
-            productId={product.id}
-            className="bg-onwei-blue text-onwei-white desk:w-[13.9375rem]"
-          />
-        }
-      />
-
       <RelatedProducts products={relatedProducts} />
-
-      <FaqSection faqs={faqs} />
 
       <InstagramGrid photos={instagramPhotos} />
 

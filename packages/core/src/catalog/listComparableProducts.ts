@@ -1,5 +1,6 @@
 import { prisma } from "@onwei/database";
 import { mapSpecs } from "./mapProduct";
+import { mapCompareRows } from "./productPageText";
 import { storefrontProductWhere } from "../preorders/storefront";
 import { toMinorUnits } from "./helpers";
 import type { ComparisonProduct } from "./types";
@@ -9,6 +10,52 @@ import type { ComparisonProduct } from "./types";
  * comparison table, a lighter query than `listRelatedProducts` since the
  * table only needs specs/price/lead image, not review summaries or stock.
  */
+/**
+ * "Find your wei" (client mat sheet, 2026-12-09): when a product has rows
+ * written for the comparison table, the table shows every live product in
+ * its category that also has them, the same order on every page (cheapest
+ * first), so the page can highlight the current one. Empty otherwise.
+ */
+export async function listCompareSet(
+  productId: string,
+  limit = 3,
+): Promise<ComparisonProduct[]> {
+  const product = await prisma.product.findUnique({
+    where: { id: productId },
+    select: { categoryId: true, compareRows: true },
+  });
+  if (!product || mapCompareRows(product.compareRows).length === 0) return [];
+  const rows = await prisma.product.findMany({
+    where: {
+      AND: [await storefrontProductWhere(), { categoryId: product.categoryId }],
+    },
+    include: {
+      images: { orderBy: { sortOrder: "asc" }, take: 1 },
+      variants: {
+        where: { status: "ACTIVE" },
+        orderBy: { price: "asc" },
+        take: 1,
+      },
+    },
+  });
+  return rows
+    .map((row) => ({ row, compareRows: mapCompareRows(row.compareRows) }))
+    .filter(({ row, compareRows }) => compareRows.length > 0 && row.variants[0])
+    .map(({ row, compareRows }) => ({
+      slug: row.slug,
+      name: row.name,
+      priceMinorUnits: toMinorUnits(row.variants[0]!.price),
+      imageUrl: row.images[0]?.url ?? null,
+      specs: mapSpecs(row.specs),
+      compareRows,
+    }))
+    .sort(
+      (a, b) =>
+        a.priceMinorUnits - b.priceMinorUnits || a.name.localeCompare(b.name),
+    )
+    .slice(0, limit);
+}
+
 export async function listComparableProducts(
   productId: string,
   limit = 2,

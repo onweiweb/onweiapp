@@ -160,25 +160,8 @@ export type CartActionResult =
   | {
       ok: false;
       reason:
-        | "NOT_AVAILABLE"
-        | "OUT_OF_STOCK"
-        | "INVALID_QUANTITY"
-        | "PREORDER_ONLY"
-        | "INSIDERS_ONLY";
+        "NOT_AVAILABLE" | "OUT_OF_STOCK" | "INVALID_QUANTITY" | "PREORDER_ONLY";
     };
-
-/**
- * Pre-orders are for Onwei Insiders only: a signed-in customer whose email or
- * phone belongs to an approved Insider. Everyone else gets the "join the
- * Insiders" pop-up. After launch (site mode LIVE) anyone can buy.
- */
-export async function preorderNeedsInsider(owner: CartOwner): Promise<boolean> {
-  const storefront = await getStorefront();
-  if (!storefront.preorderMode) return false;
-  if (!owner.customerId) return true;
-  const identity = await getCustomerIdentity(owner.customerId);
-  return !identity || !(await getInsiderStatus(identity));
-}
 
 /** Adds to a line (or creates it), capped by stock and the per-line limit. */
 export async function addToCart(
@@ -198,8 +181,6 @@ export async function addToCart(
   ]);
   if (variant && !bagTakes(storefront, variant.productId))
     return { ok: false, reason: "PREORDER_ONLY" };
-  if (storefront.preorderMode && (await preorderNeedsInsider(owner)))
-    return { ok: false, reason: "INSIDERS_ONLY" };
   if (
     !variant ||
     variant.status !== "ACTIVE" ||
@@ -748,8 +729,6 @@ export async function quickAddProduct(
   const storefront = await getStorefront();
   if (!bagTakes(storefront, productId))
     return { ok: false, reason: "PREORDER_ONLY" };
-  if (storefront.preorderMode && (await preorderNeedsInsider(owner)))
-    return { ok: false, reason: "INSIDERS_ONLY" };
   const product = await prisma.product.findFirst({
     where: {
       id: productId,

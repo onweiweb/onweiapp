@@ -39,6 +39,9 @@ export interface SiteSettingSummary {
   // Collection "Shop all" video, same rules as the homepage one.
   collectionVideoDesktopUrl: string | null;
   collectionVideoMobileUrl: string | null;
+  // Product page trust strip; no points hides it.
+  trustHeading: string | null;
+  trustPoints: string[];
 }
 
 let cached: { value: SiteSettingSummary; expiresAt: number } | null = null;
@@ -63,6 +66,8 @@ function toSummary(row: {
   homeVideoMobileUrl: string | null;
   collectionVideoDesktopUrl: string | null;
   collectionVideoMobileUrl: string | null;
+  trustHeading: string | null;
+  trustPoints: string[];
 }): SiteSettingSummary {
   return {
     siteMode: row.siteMode,
@@ -84,6 +89,8 @@ function toSummary(row: {
     homeVideoMobileUrl: row.homeVideoMobileUrl,
     collectionVideoDesktopUrl: row.collectionVideoDesktopUrl,
     collectionVideoMobileUrl: row.collectionVideoMobileUrl,
+    trustHeading: row.trustHeading,
+    trustPoints: row.trustPoints,
   };
 }
 
@@ -131,6 +138,8 @@ export interface UpdateSiteSettingInput {
   homeVideoMobileUrl?: string | null;
   collectionVideoDesktopUrl?: string | null;
   collectionVideoMobileUrl?: string | null;
+  trustHeading?: string | null;
+  trustPoints?: string[];
 }
 
 export async function updateSiteSetting(
@@ -170,6 +179,8 @@ export async function updateSiteSetting(
         homeVideoMobileUrl: input.homeVideoMobileUrl,
         collectionVideoDesktopUrl: input.collectionVideoDesktopUrl,
         collectionVideoMobileUrl: input.collectionVideoMobileUrl,
+        trustHeading: input.trustHeading,
+        trustPoints: input.trustPoints,
         updatedByStaffId: actor.staffUserId,
       },
     });

@@ -39,6 +39,16 @@ export interface CreateProductInput {
   specs?: ProductSpecInput[] | null;
   whoThisIsFor?: string | null;
   careInstructions?: string | null;
+  subtitle?: string | null;
+  /** Checked with validateFeatureChips before saving. */
+  featureChips?: unknown;
+  warrantyText?: string | null;
+  /** Checked with validateRatings before saving. */
+  ratings?: unknown;
+  ratingNote?: string | null;
+  preorderNote?: string | null;
+  shippingText?: string | null;
+  compareRows?: ProductSpecInput[] | null;
   powerRating?: number | null;
   spinRating?: number | null;
   controlRating?: number | null;

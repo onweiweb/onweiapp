@@ -3,6 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  FEATURE_CHIP_ICONS,
+  MAX_FEATURE_CHIPS,
+  MAX_RATINGS,
+  MAT_SPEC_LABELS,
+  STANDARD_SPEC_LABELS,
+  type FeatureChip,
+} from "@onwei/core/product-page";
+import {
   AdminButton,
   FormBar,
   AdminCard,
@@ -51,9 +59,14 @@ export function ProductForm({
     specs?: ProductSpecRow[];
     whoThisIsFor?: string;
     careInstructions?: string;
-    powerRating?: string;
-    spinRating?: string;
-    controlRating?: string;
+    subtitle?: string;
+    featureChips?: FeatureChip[];
+    warrantyText?: string;
+    ratings?: { label: string; value: string }[];
+    ratingNote?: string;
+    preorderNote?: string;
+    shippingText?: string;
+    compareRows?: ProductSpecRow[];
     metaTitle?: string;
     metaDescription?: string;
   };
@@ -73,10 +86,27 @@ export function ProductForm({
   const [careInstructions, setCareInstructions] = useState(
     initial?.careInstructions ?? "",
   );
-  const [powerRating, setPowerRating] = useState(initial?.powerRating ?? "");
-  const [spinRating, setSpinRating] = useState(initial?.spinRating ?? "");
-  const [controlRating, setControlRating] = useState(
-    initial?.controlRating ?? "",
+  const [subtitle, setSubtitle] = useState(initial?.subtitle ?? "");
+  const [chips, setChips] = useState<FeatureChip[]>(() => {
+    const saved = initial?.featureChips ?? [];
+    return Array.from(
+      { length: MAX_FEATURE_CHIPS },
+      (_, i) => saved[i] ?? { icon: "layers", title: "", text: "" },
+    );
+  });
+  const [warrantyText, setWarrantyText] = useState(initial?.warrantyText ?? "");
+  const [ratings, setRatings] = useState(() => {
+    const saved = initial?.ratings ?? [];
+    return Array.from(
+      { length: MAX_RATINGS },
+      (_, i) => saved[i] ?? { label: "", value: "" },
+    );
+  });
+  const [ratingNote, setRatingNote] = useState(initial?.ratingNote ?? "");
+  const [preorderNote, setPreorderNote] = useState(initial?.preorderNote ?? "");
+  const [shippingText, setShippingText] = useState(initial?.shippingText ?? "");
+  const [compareRows, setCompareRows] = useState<ProductSpecRow[]>(
+    initial?.compareRows ?? [],
   );
   const [metaTitle, setMetaTitle] = useState(initial?.metaTitle ?? "");
   const [metaDescription, setMetaDescription] = useState(
@@ -93,9 +123,14 @@ export function ProductForm({
     specs,
     whoThisIsFor,
     careInstructions,
-    powerRating,
-    spinRating,
-    controlRating,
+    subtitle,
+    chips,
+    warrantyText,
+    ratings,
+    ratingNote,
+    preorderNote,
+    shippingText,
+    compareRows,
     metaTitle,
     metaDescription,
   ]);
@@ -110,6 +145,23 @@ export function ProductForm({
     setSpecs((rows) =>
       rows.map((row, i) => (i === index ? { ...row, [field]: value } : row)),
     );
+  }
+
+  function updateChip(index: number, patch: Partial<FeatureChip>) {
+    setChips((rows) =>
+      rows.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    );
+  }
+
+  /** Adds the standard rows that aren't there yet, in order. */
+  function addStandardSpecs(labels: readonly string[]) {
+    setSpecs((rows) => {
+      const have = new Set(rows.map((r) => r.label.trim().toLowerCase()));
+      const missing = labels
+        .filter((label) => !have.has(label.toLowerCase()))
+        .map((label) => ({ label, value: "" }));
+      return [...rows, ...missing];
+    });
   }
 
   function removeSpecRow(index: number) {
@@ -143,9 +195,21 @@ export function ProductForm({
           specs: specs.filter((row) => row.label.trim() && row.value.trim()),
           whoThisIsFor: whoThisIsFor.trim() || null,
           careInstructions: careInstructions.trim() || null,
-          powerRating: powerRating === "" ? null : Number(powerRating),
-          spinRating: spinRating === "" ? null : Number(spinRating),
-          controlRating: controlRating === "" ? null : Number(controlRating),
+          subtitle: subtitle.trim() || null,
+          featureChips: chips.filter((c) => c.title.trim() || c.text.trim()),
+          warrantyText: warrantyText.trim() || null,
+          ratings: ratings
+            .filter((r) => r.label.trim() || r.value.trim())
+            .map((r) => ({
+              label: r.label,
+              value: r.value.trim() === "" ? null : Number(r.value),
+            })),
+          ratingNote: ratingNote.trim() || null,
+          preorderNote: preorderNote.trim() || null,
+          shippingText: shippingText.trim() || null,
+          compareRows: compareRows.filter(
+            (row) => row.label.trim() && row.value.trim(),
+          ),
           metaTitle: metaTitle.trim() || null,
           metaDescription: metaDescription.trim() || null,
         }),
@@ -223,6 +287,16 @@ export function ProductForm({
             />
           </Field>
           <Field
+            label="Title line"
+            hint="One short line under the name on the product page, e.g. Soft-game carbon paddle."
+          >
+            <AdminInput
+              value={subtitle}
+              onChange={(event) => setSubtitle(event.target.value)}
+              maxLength={120}
+            />
+          </Field>
+          <Field
             label="Page address"
             hint={`Shoppers will see /product/${slug || "your-address"}`}
           >
@@ -238,7 +312,7 @@ export function ProductForm({
           </Field>
           <Field
             label="Description"
-            hint="Shown on the product page. Leave blank to hide it."
+            hint="Bullet points, one per line. Start a line with a short heading and a dash to bold it, e.g. Grippy top- A woven top that holds. Leave blank to hide it."
           >
             <AdminTextarea
               value={description}
@@ -255,7 +329,66 @@ export function ProductForm({
           </p>
 
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">Specs</span>
+            <span className="text-sm font-medium">Feature chips</span>
+            <p className="text-xs text-onwei-blue/70">
+              Up to three, shown under the price with an icon. A bold line (e.g.
+              No curl, lies flat) and, if you like, a small line under it. Leave
+              a row empty to skip it.
+            </p>
+            {chips.map((chip, index) => (
+              <div key={index} className="flex flex-wrap gap-2">
+                <AdminSelect
+                  value={chip.icon}
+                  onChange={(event) =>
+                    updateChip(index, {
+                      icon: event.target.value as FeatureChip["icon"],
+                    })
+                  }
+                  aria-label={`Chip ${index + 1} icon`}
+                >
+                  {FEATURE_CHIP_ICONS.map((icon) => (
+                    <option key={icon.id} value={icon.id}>
+                      {icon.label}
+                    </option>
+                  ))}
+                </AdminSelect>
+                <AdminInput
+                  value={chip.title}
+                  onChange={(event) =>
+                    updateChip(index, { title: event.target.value })
+                  }
+                  placeholder="Bold line"
+                  aria-label={`Chip ${index + 1} bold line`}
+                  maxLength={40}
+                  className="w-56"
+                />
+                <AdminInput
+                  value={chip.text}
+                  onChange={(event) =>
+                    updateChip(index, { text: event.target.value })
+                  }
+                  placeholder="Small line"
+                  aria-label={`Chip ${index + 1} small line`}
+                  maxLength={40}
+                  className="min-w-0 flex-1"
+                />
+              </div>
+            ))}
+          </div>
+
+          <Field
+            label="Warranty line"
+            hint='Shown under the buttons with a "Read the warranty" link to the Warranty page. E.g. 1 year manufacturing warranty.'
+          >
+            <AdminInput
+              value={warrantyText}
+              onChange={(event) => setWarrantyText(event.target.value)}
+              maxLength={200}
+            />
+          </Field>
+
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium">Material and specs</span>
             {specs.length === 0 ? (
               <p className="text-xs text-onwei-blue/70">
                 No specs yet, like Material or Weight.
@@ -301,61 +434,185 @@ export function ProductForm({
             >
               + Add a spec
             </AdminButton>
+            <AdminButton
+              type="button"
+              variant="secondary"
+              className="w-fit !py-1 text-xs"
+              onClick={() => addStandardSpecs(STANDARD_SPEC_LABELS)}
+            >
+              + Add the standard paddle rows
+            </AdminButton>
+            <AdminButton
+              type="button"
+              variant="secondary"
+              className="w-fit !py-1 text-xs"
+              onClick={() => addStandardSpecs(MAT_SPEC_LABELS)}
+            >
+              + Add the standard mat rows
+            </AdminButton>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Field label="Who this is for">
+            <Field
+              label="Who it's for"
+              hint="A short heading on its own line with the text under it, or Heading: text on one line (e.g. Looking for: Grip). Empty line between points."
+            >
               <AdminTextarea
                 value={whoThisIsFor}
                 onChange={(event) => setWhoThisIsFor(event.target.value)}
-                rows={4}
+                rows={8}
               />
             </Field>
-            <Field label="Care instructions">
+            <Field
+              label="Care"
+              hint="Same as above, e.g. Storage: Dry fully, roll top side out."
+            >
               <AdminTextarea
                 value={careInstructions}
                 onChange={(event) => setCareInstructions(event.target.value)}
-                rows={4}
+                rows={8}
               />
             </Field>
           </div>
         </AdminCard>
 
         <AdminCard className="flex flex-col gap-4 !rounded-[20px]">
-          <p className={sectionTitle}>Play characteristics</p>
+          <p className={sectionTitle}>Score bars</p>
           <p className="-mt-2 text-xs text-onwei-blue/70">
-            Scores from 0 to 100. Only for paddle products, leave blank for
-            anything else.
+            Up to four bars under the buttons, each with a name and a score from
+            0 to 100 (e.g. Surface grip 80). Leave them all empty to hide the
+            section.
           </p>
-          <div className="grid grid-cols-3 gap-3 sm:max-w-md">
-            <Field label="Power">
+          {ratings.map((row, index) => (
+            <div key={index} className="flex gap-2 sm:max-w-md">
+              <AdminInput
+                value={row.label}
+                onChange={(event) =>
+                  setRatings((rows) =>
+                    rows.map((r, i) =>
+                      i === index ? { ...r, label: event.target.value } : r,
+                    ),
+                  )
+                }
+                placeholder="Name (e.g. Cushion)"
+                aria-label={`Bar ${index + 1} name`}
+                maxLength={30}
+                className="min-w-0 flex-1"
+              />
               <AdminInput
                 type="number"
                 min={0}
                 max={100}
-                value={powerRating}
-                onChange={(event) => setPowerRating(event.target.value)}
+                value={row.value}
+                onChange={(event) =>
+                  setRatings((rows) =>
+                    rows.map((r, i) =>
+                      i === index ? { ...r, value: event.target.value } : r,
+                    ),
+                  )
+                }
+                placeholder="0 to 100"
+                aria-label={`Bar ${index + 1} score`}
+                className="w-28"
               />
-            </Field>
-            <Field label="Spin">
+            </div>
+          ))}
+          <Field
+            label="Note under the bars"
+            hint="Optional, e.g. Based on build and our pre-launch play-testing."
+          >
+            <AdminInput
+              value={ratingNote}
+              onChange={(event) => setRatingNote(event.target.value)}
+              maxLength={200}
+            />
+          </Field>
+        </AdminCard>
+
+        <AdminCard className="flex flex-col gap-4 !rounded-[20px]">
+          <p className={sectionTitle}>Pre-order and shipping</p>
+          <Field
+            label="Pre-order line"
+            hint="Shown under the buttons while this product is on pre-order. Leave blank to use the standard line with the campaign's delivery date."
+          >
+            <AdminTextarea
+              value={preorderNote}
+              onChange={(event) => setPreorderNote(event.target.value)}
+              rows={3}
+              maxLength={400}
+            />
+          </Field>
+          <Field
+            label="Shipping and returns"
+            hint="One point per line. Leave blank to use the standard shipping and returns text."
+          >
+            <AdminTextarea
+              value={shippingText}
+              onChange={(event) => setShippingText(event.target.value)}
+              rows={4}
+              maxLength={2000}
+            />
+          </Field>
+        </AdminCard>
+
+        <AdminCard className="flex flex-col gap-4 !rounded-[20px]">
+          <p className={sectionTitle}>Comparison table</p>
+          <p className="-mt-2 text-xs text-onwei-blue/70">
+            The &quot;Find your wei&quot; table compares the products in this
+            category that have rows here, using the same row names (e.g. Best
+            for, Feel, Cushioning). Price is added for you. Leave empty to use
+            the specs instead.
+          </p>
+          {compareRows.map((row, index) => (
+            <div key={index} className="flex gap-2">
               <AdminInput
-                type="number"
-                min={0}
-                max={100}
-                value={spinRating}
-                onChange={(event) => setSpinRating(event.target.value)}
+                value={row.label}
+                onChange={(event) =>
+                  setCompareRows((rows) =>
+                    rows.map((r, i) =>
+                      i === index ? { ...r, label: event.target.value } : r,
+                    ),
+                  )
+                }
+                placeholder="Row (e.g. Best for)"
+                aria-label="Comparison row name"
+                className="min-w-0 flex-1"
               />
-            </Field>
-            <Field label="Control">
               <AdminInput
-                type="number"
-                min={0}
-                max={100}
-                value={controlRating}
-                onChange={(event) => setControlRating(event.target.value)}
+                value={row.value}
+                onChange={(event) =>
+                  setCompareRows((rows) =>
+                    rows.map((r, i) =>
+                      i === index ? { ...r, value: event.target.value } : r,
+                    ),
+                  )
+                }
+                placeholder="This product's answer"
+                aria-label="Comparison row value"
+                className="min-w-0 flex-[2]"
               />
-            </Field>
-          </div>
+              <AdminButton
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  setCompareRows((rows) => rows.filter((_, i) => i !== index))
+                }
+                className="!px-4"
+              >
+                Remove
+              </AdminButton>
+            </div>
+          ))}
+          <AdminButton
+            type="button"
+            variant="secondary"
+            className="w-fit !py-1 text-xs"
+            onClick={() =>
+              setCompareRows((rows) => [...rows, { label: "", value: "" }])
+            }
+          >
+            + Add a row
+          </AdminButton>
         </AdminCard>
 
         <AdminCard className="flex flex-col gap-4 !rounded-[20px]">

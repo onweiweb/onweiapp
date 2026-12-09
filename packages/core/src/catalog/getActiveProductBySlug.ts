@@ -1,6 +1,7 @@
 import { prisma } from "@onwei/database";
 import { mapImage, mapSpecs, mapVariant } from "./mapProduct";
-import type { PlayCharacteristics, ProductDetail } from "./types";
+import { mapCompareRows, mapFeatureChips, mapRatings } from "./productPageText";
+import type { ProductDetail } from "./types";
 
 /**
  * Full product detail for the PDP. Returns null for DRAFT, ARCHIVED,
@@ -20,17 +21,6 @@ export async function getActiveProductBySlug(
   });
   if (!product) return null;
 
-  const playCharacteristics: PlayCharacteristics | null =
-    product.powerRating != null &&
-    product.spinRating != null &&
-    product.controlRating != null
-      ? {
-          power: product.powerRating,
-          spin: product.spinRating,
-          control: product.controlRating,
-        }
-      : null;
-
   return {
     id: product.id,
     name: product.name,
@@ -49,8 +39,15 @@ export async function getActiveProductBySlug(
     specs: mapSpecs(product.specs),
     whoThisIsFor: product.whoThisIsFor,
     careInstructions: product.careInstructions,
-    playCharacteristics,
+    ratings: mapRatings(product.ratings),
+    ratingNote: product.ratingNote,
+    preorderNote: product.preorderNote,
+    shippingText: product.shippingText,
+    compareRows: mapCompareRows(product.compareRows),
     highlightTags: product.highlightTags,
+    subtitle: product.subtitle,
+    featureChips: mapFeatureChips(product.featureChips),
+    warrantyText: product.warrantyText,
     metaTitle: product.metaTitle,
     metaDescription: product.metaDescription,
   };

@@ -62,6 +62,12 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   "Incorrect Category" (as of 2026-11-26): `onwei_insider_code`, `onwei_insidersv2`, `insider_nudge_2`,
   `insider_nudge_4`, `insider_message_5`, `insider_message_113`.
 
+- **Real catalog (owner, 2026-12-10):** the three Pilates mats and three Pickleball paddles from the client's sheets are the
+  only products. Load them with `packages/core/scripts/import-product-sheets.ts` (dry run unless `--apply`): first as
+  drafts, then after photos, stock and the campaign, again with `--live --remove-others --apply` (soft deletes every other
+  non-gift product). Open: is the sheet's "20% discounted" price the selling or the Insider price (script uses selling);
+  trust strip is site-wide (per sport needs a migration); the Warranty page text has [placeholders].
+
 ## Built 2026-11-28, waiting to go live
 
 - **Prod migrations, before the push** (owner, `DIRECT_URL="<prod>" npx prisma migrate deploy` from `packages/database`):

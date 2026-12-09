@@ -46,6 +46,14 @@ const bodySchema = z.object({
   description: z.string().nullable().optional(),
   whoThisIsFor: z.string().nullable().optional(),
   careInstructions: z.string().nullable().optional(),
+  subtitle: z.string().max(120).nullable().optional(),
+  featureChips: z.array(z.unknown()).max(10).nullable().optional(),
+  warrantyText: z.string().max(200).nullable().optional(),
+  ratings: z.array(z.unknown()).max(10).nullable().optional(),
+  ratingNote: z.string().max(200).nullable().optional(),
+  preorderNote: z.string().max(400).nullable().optional(),
+  shippingText: z.string().max(2000).nullable().optional(),
+  compareRows: specsSchema.nullable().optional(),
   powerRating: z.number().nullable().optional(),
   spinRating: z.number().nullable().optional(),
   controlRating: z.number().nullable().optional(),
@@ -69,12 +77,16 @@ export const PATCH = defineAdminRoute<typeof bodySchema, { id: string }>(
     } catch (error) {
       console.error(error);
       const invalidSpecs =
-        error instanceof Error && error.message.startsWith("invalid-specs");
+        error instanceof Error &&
+        /^invalid-(specs|chips|ratings|compare)/.test(error.message);
       return NextResponse.json(
         {
           ok: false,
           error: invalidSpecs
-            ? (error as Error).message.replace("invalid-specs: ", "")
+            ? (error as Error).message.replace(
+                /^invalid-(specs|chips|ratings|compare): /,
+                "",
+              )
             : "Couldn't find that product.",
         },
         { status: invalidSpecs ? 400 : 404 },

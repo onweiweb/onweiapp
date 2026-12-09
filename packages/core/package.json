@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./campaign-fill": "./src/messaging/whatsapp/campaignFill.ts",
     "./preorder-text": "./src/preorders/journeyText.ts",
+    "./product-page": "./src/catalog/productPageText.ts",
     "./whatsapp-failures": "./src/messaging/whatsapp/failures.ts",
     "./whatsapp-values": "./src/messaging/whatsapp/values.ts"
   },

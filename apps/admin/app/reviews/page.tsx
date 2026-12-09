@@ -6,6 +6,7 @@ import { requirePageSession } from "../_lib/requirePageSession";
 import { pageWindow, parsePage, trimPage } from "../_lib/pagination";
 import { REVIEW_SOURCE_LABELS } from "../_lib/reviewLabels";
 import { ReviewModerationButtons } from "../_components/ReviewModerationButtons";
+import { ReviewMediaEditor } from "../_components/ReviewMediaEditor";
 import {
   AdminBadge,
   AdminButton,
@@ -204,6 +205,10 @@ export default async function ReviewsPage({
                       ? " · bought and received it"
                       : ""}
                   </p>
+                  <ReviewMediaEditor
+                    reviewId={review.id}
+                    mediaUrls={review.mediaUrls}
+                  />
                 </AdminTableCell>
                 <AdminTableCell>
                   {REVIEW_SOURCE_LABELS[review.source]}

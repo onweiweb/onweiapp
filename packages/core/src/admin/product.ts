@@ -2,6 +2,10 @@ import { prisma, Prisma } from "@onwei/database";
 import { writeAuditLog } from "./auditLog";
 
 import { validateProductSpecs } from "./productSpecs";
+import {
+  validateFeatureChips,
+  validateRatings,
+} from "../catalog/productPageText";
 import { upsertRedirect } from "./redirect";
 import type {
   AuditActor,
@@ -19,6 +23,35 @@ function resolveSpecs(specs: CreateProductInput["specs"]) {
   return validated.data as Prisma.InputJsonValue;
 }
 
+function resolveChips(chips: unknown) {
+  if (chips === undefined) return undefined;
+  if (chips === null) return Prisma.JsonNull;
+  const validated = validateFeatureChips(chips);
+  if (!validated.ok) throw new Error(`invalid-chips: ${validated.error}`);
+  return validated.chips as unknown as Prisma.InputJsonValue;
+}
+
+function resolveRatings(ratings: unknown) {
+  if (ratings === undefined) return undefined;
+  if (ratings === null) return Prisma.JsonNull;
+  const validated = validateRatings(ratings);
+  if (!validated.ok) throw new Error(`invalid-ratings: ${validated.error}`);
+  return validated.ratings.length
+    ? (validated.ratings as unknown as Prisma.InputJsonValue)
+    : Prisma.JsonNull;
+}
+
+function resolveCompareRows(rows: CreateProductInput["compareRows"]) {
+  if (rows === undefined) return undefined;
+  if (rows === null || rows.length === 0) return Prisma.JsonNull;
+  const validated = validateProductSpecs(rows);
+  if (!validated.ok)
+    throw new Error(
+      `invalid-compare: ${validated.error.replace("Spec", "Comparison")}`,
+    );
+  return validated.data as Prisma.InputJsonValue;
+}
+
 export async function createProduct(
   input: CreateProductInput,
   actor: AuditActor,
@@ -33,6 +66,14 @@ export async function createProduct(
       specs: resolveSpecs(input.specs) ?? Prisma.JsonNull,
       whoThisIsFor: input.whoThisIsFor ?? null,
       careInstructions: input.careInstructions ?? null,
+      subtitle: input.subtitle ?? null,
+      featureChips: resolveChips(input.featureChips) ?? Prisma.JsonNull,
+      warrantyText: input.warrantyText ?? null,
+      ratings: resolveRatings(input.ratings) ?? Prisma.JsonNull,
+      ratingNote: input.ratingNote ?? null,
+      preorderNote: input.preorderNote ?? null,
+      shippingText: input.shippingText ?? null,
+      compareRows: resolveCompareRows(input.compareRows) ?? Prisma.JsonNull,
       powerRating: input.powerRating ?? null,
       spinRating: input.spinRating ?? null,
       controlRating: input.controlRating ?? null,
@@ -70,6 +111,14 @@ export async function updateProduct(
       specs: resolveSpecs(input.specs),
       whoThisIsFor: input.whoThisIsFor,
       careInstructions: input.careInstructions,
+      subtitle: input.subtitle,
+      featureChips: resolveChips(input.featureChips),
+      warrantyText: input.warrantyText,
+      ratings: resolveRatings(input.ratings),
+      ratingNote: input.ratingNote,
+      preorderNote: input.preorderNote,
+      shippingText: input.shippingText,
+      compareRows: resolveCompareRows(input.compareRows),
       powerRating: input.powerRating,
       spinRating: input.spinRating,
       controlRating: input.controlRating,

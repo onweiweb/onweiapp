@@ -12,6 +12,8 @@ export function toReviewListItem(review: {
   submittedAt: Date;
   source: ReviewSource;
   isVerifiedPurchase: boolean;
+  productId?: string | null;
+  mediaUrls?: string[];
 }): ReviewListItem {
   return {
     id: review.id,
@@ -21,6 +23,8 @@ export function toReviewListItem(review: {
     authorDisplay: review.authorDisplay,
     submittedAt: review.submittedAt,
     verified: review.source !== "SITE" || review.isVerifiedPurchase,
+    productId: review.productId ?? null,
+    mediaUrls: review.mediaUrls ?? [],
   };
 }
 

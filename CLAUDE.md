@@ -344,6 +344,12 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
 - Waitlist page order (owner, 2026-11-30, differs from Figma on purpose): the signup form sits beside the "Join the
   movement" box, the animated cards (`WaitlistCards`) sit beside the photo.
 
+- Product page rework (client feedback and content sheets, 2026-12-09/10): title line, price block with MRP and Insider
+  price, feature chips, Add to cart plus Pre-order now / Buy now, warranty line to `/warranty` (Legal pages), per-product
+  pre-order line, score bars (`Product.ratings`, replaces power/spin/control), per-product FAQs (falls back to general),
+  trust strip (site-wide, Homepage sections tab), "Find your wei" from `Product.compareRows`, review photos and videos.
+  Anyone can fill a bag; the Insider check for pre-orders is at checkout. Header search at `/search` (products only).
+
 Rules learned the hard way:
 
 - Any new `SiteSetting` (and `StoreSetting`, categories) column must be migrated on prod before the push:

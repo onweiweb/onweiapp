@@ -7,6 +7,7 @@ import { AdminTabLinks, PageHeader } from "../../_components/ui";
 const TABS = [
   { id: "privacy", label: "Privacy policy" },
   { id: "terms", label: "Terms and conditions" },
+  { id: "warranty", label: "Warranty" },
 ] as const;
 
 export default async function LegalPagesPage({
@@ -39,7 +40,7 @@ export default async function LegalPagesPage({
     <main className="flex flex-col gap-5">
       <PageHeader
         title="Legal pages"
-        description="The Privacy Policy and Terms and Conditions pages linked from the footer. Edit, hide, reorder or add any point."
+        description="The Privacy Policy, Terms and Conditions and Warranty pages. Product pages link to the Warranty page. Edit, hide, reorder or add any point."
       />
       <AdminTabLinks basePath="/content/legal" tabs={TABS} active={active} />
       {page ? <LegalPagesEditor pages={[page]} /> : null}

@@ -219,6 +219,22 @@ model Product {
   // "USAPA Approved"), a curated subset, distinct from the full `specs`
   // table. Plain string array: shape never varies, so no JSON needed.
   highlightTags    String[] @default([])
+  // Product page (client feedback 2026-12-09): a one-line title under the
+  // name, up to three feature chips [{ icon, title, text }], and the
+  // warranty line that links to the Warranty page.
+  subtitle         String?
+  featureChips     Json?
+  warrantyText     String?
+  // Mat sheet (client, 2026-12-09): score bars [{ label, value 0-100 }] with a
+  // note under them (replaces power/spin/control, which are copied in and
+  // no longer read), the pre-order line under the buttons, this product's
+  // Shipping and returns text, and its rows in the "Find your wei" table
+  // [{ label, value }]. All optional, a blank one falls back or hides.
+  ratings          Json?
+  ratingNote       String?
+  preorderNote     String?
+  shippingText     String?
+  compareRows      Json?
 
   // Returns and tax. isReturnable is combined with the category's flag (both
   // must be true). Prices are GST inclusive; gstRate (percent, e.g. 5 or 18)
@@ -803,6 +819,8 @@ model Review {
   // Proof of consent for the email (privacy policy version, when).
   consentVersion     String?
   ipAddress          String?
+  // Photos and videos staff add to a review (Vercel Blob URLs).
+  mediaUrls          String[]     @default([])
 
   placements ReviewPlacement[]
 
@@ -978,6 +996,9 @@ model SiteSetting {
   contactAddress          String?
   contactPhone            String?
   contactEmail            String?
+  // Product page trust strip: a heading and short points. Empty hides it.
+  trustHeading            String?
+  trustPoints             String[] @default([])
   // Reviews heading "Chosen by N+ everyday movers". Null shows no number.
   moversCount             Int?
   // Homepage "Designed to Move and Play" video, YouTube links. Desktop is

@@ -1,6 +1,7 @@
 import Image from "@/_components/ScaledImage";
 import Link from "next/link";
 import { MobileNav } from "./MobileNav";
+import { SearchLink } from "./SearchLink";
 import { NAV_LINKS } from "./navLinks";
 import { CartButton } from "./commerce/CartButton";
 import { PreorderBanner } from "./preorder/PreorderBanner";
@@ -70,6 +71,7 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
           />
           <MobileNav inverted={inverted} hiddenSlugs={hiddenSlugs} />
           <div className="flex items-center gap-2.5">
+            <SearchLink className={`h-[0.9375rem] w-[0.9375rem] ${accent}`} />
             <Link
               href="/account"
               aria-label="Account"
@@ -133,6 +135,7 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
 
           <div className="flex shrink-0 items-center gap-6">
             <div className="flex items-center gap-3">
+              <SearchLink className={`h-[1.1875rem] w-[1.1875rem] ${accent}`} />
               <Link
                 href="/account"
                 aria-label="Account"

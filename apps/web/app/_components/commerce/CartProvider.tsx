@@ -1,6 +1,5 @@
 "use client";
 
-import { InsidersOnlyPopup } from "../preorder/InsidersOnlyPopup";
 import type { CartView, ProductVariantDTO } from "@onwei/core";
 import { usePathname } from "next/navigation";
 import {
@@ -81,7 +80,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<CartState["notice"]>(null);
   // Pre-orders are for Insiders: shown instead of the bag when they're not.
-  const [insidersOnly, setInsidersOnly] = useState(false);
   const quiet = QUIET_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   const take = useCallback(
@@ -140,10 +138,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
         },
       );
       setBusy(false);
-      if (data?.reason === "INSIDERS_ONLY") {
-        setInsidersOnly(true);
-        return false;
-      }
       if (!data?.ok) {
         setNotice({
           tone: "error",
@@ -177,10 +171,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
       );
       setBusy(false);
       if (data?.reason === "NEEDS_CHOICE" && data.choice) return data.choice;
-      if (data?.reason === "INSIDERS_ONLY") {
-        setInsidersOnly(true);
-        return null;
-      }
       if (!data?.ok || !data.cart) {
         setNotice({
           tone: "error",
@@ -316,17 +306,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  return (
-    <CartContext.Provider value={value}>
-      {children}
-      {insidersOnly ? (
-        <InsidersOnlyPopup
-          signedIn={Boolean(session?.signedIn)}
-          onClose={() => setInsidersOnly(false)}
-        />
-      ) : null}
-    </CartContext.Provider>
-  );
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
 // Outside the provider (isolated component tests, error pages) the bag is

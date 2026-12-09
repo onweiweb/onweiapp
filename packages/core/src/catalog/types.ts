@@ -1,3 +1,4 @@
+import type { FeatureChip, RatingBar } from "./productPageText";
 export interface CategorySummary {
   id: string;
   name: string;
@@ -43,12 +44,6 @@ export interface ProductSpec {
   value: string;
 }
 
-export interface PlayCharacteristics {
-  power: number;
-  spin: number;
-  control: number;
-}
-
 export interface ProductDetail {
   id: string;
   name: string;
@@ -60,10 +55,22 @@ export interface ProductDetail {
   specs: ProductSpec[];
   whoThisIsFor: string | null;
   careInstructions: string | null;
-  // null unless power/spin/control are all set, a category like Pilates
-  // simply never has this data, so the section it drives never renders.
-  playCharacteristics: PlayCharacteristics | null;
+  /** Score bars (e.g. Grip, Cushion). Empty hides the section. */
+  ratings: RatingBar[];
+  /** Small note under the score bars. */
+  ratingNote: string | null;
+  /** Pre-order line under the buttons; null uses the default. */
+  preorderNote: string | null;
+  /** Shipping and returns text; null uses the default. */
+  shippingText: string | null;
+  /** This product's rows in the comparison table. */
+  compareRows: { label: string; value: string }[];
   highlightTags: string[];
+  /** One line under the name. */
+  subtitle: string | null;
+  featureChips: FeatureChip[];
+  /** Short warranty line; links to the Warranty page. */
+  warrantyText: string | null;
   metaTitle: string | null;
   metaDescription: string | null;
 }
@@ -78,6 +85,10 @@ export interface ReviewListItem {
   /** Show the "Verified" label: staff-entered and imported reviews, or a
    * site review whose email matched a delivered order for the product. */
   verified: boolean;
+  /** The product it's about; null for brand reviews. */
+  productId?: string | null;
+  /** Photos and videos staff added to the review. */
+  mediaUrls?: string[];
 }
 
 export interface ReviewSummary {
@@ -99,6 +110,8 @@ export interface ComparisonProduct {
   priceMinorUnits: number;
   imageUrl: string | null;
   specs: ProductSpec[];
+  /** The rows written for the comparison table; when set, used instead of specs. */
+  compareRows?: { label: string; value: string }[];
 }
 
 export interface ValuePropItem {

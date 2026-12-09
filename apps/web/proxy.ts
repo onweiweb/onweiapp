@@ -8,6 +8,7 @@ const ALWAYS_ALLOWED_PREFIXES = [
   "/about",
   "/privacy",
   "/terms",
+  "/warranty",
   "/api/waitlist",
   // Private links from the Insider email ("Share your address",
   // unsubscribe). Each request is checked against its signed token.

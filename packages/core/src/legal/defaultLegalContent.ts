@@ -1,9 +1,9 @@
-// Starting text for the Privacy Policy and Terms pages. Staff edit every
+// Starting text for the Privacy Policy, Terms and Warranty pages. Staff edit every
 // point from the admin (Content > Legal pages), this is only what gets
 // created the first time. Text in [square brackets] is a placeholder that
 // must be replaced before launch. Have a lawyer review all of it.
 
-export type LegalSlug = "privacy" | "terms";
+export type LegalSlug = "privacy" | "terms" | "warranty";
 
 export interface DefaultLegalSection {
   heading: string;
@@ -17,7 +17,11 @@ export interface DefaultLegalPage {
   sections: DefaultLegalSection[];
 }
 
-export const LEGAL_SLUGS: readonly LegalSlug[] = ["privacy", "terms"];
+export const LEGAL_SLUGS: readonly LegalSlug[] = [
+  "privacy",
+  "terms",
+  "warranty",
+];
 
 const PRIVACY: DefaultLegalPage = {
   slug: "privacy",
@@ -153,7 +157,39 @@ const TERMS: DefaultLegalPage = {
   ],
 };
 
+// Linked from "See what's covered" on product pages (client, 2026-12-09).
+// Starting text only: the client confirms what is covered in admin.
+const WARRANTY: DefaultLegalPage = {
+  slug: "warranty",
+  title: "Warranty",
+  intro:
+    "Every Onwei product comes with a free warranty, because we've got your back. Here is what it covers and how to claim it.",
+  sections: [
+    {
+      heading: "How long it lasts",
+      body: "[6 months] from the day your order is delivered. The product page shows the warranty for each product.",
+    },
+    {
+      heading: "What's covered",
+      body: "Faults in materials or how the product was made, used as intended. For example:\n- [Layers separating or peeling]\n- [Seams or edges coming apart]\n- [Defects you notice when it arrives]",
+    },
+    {
+      heading: "What's not covered",
+      body: "- Normal wear and tear, such as surface marks and fading over time.\n- Damage from misuse, such as shoes, sharp objects, dropped weights, heat or harsh cleaners.\n- Not following the care instructions on the product page.\n- Products bought from sellers other than Onwei.",
+    },
+    {
+      heading: "Arrived damaged or faulty?",
+      body: "Tell us within 10 days of delivery and we'll replace it or refund you. Send your order number and a few photos to admin@onwei.in.",
+    },
+    {
+      heading: "How to claim",
+      body: "Email admin@onwei.in with your order number, a short note on what went wrong and photos. We reply within [2 working days]. If the claim is covered, we repair or replace the product, or refund you if we can't.",
+    },
+  ],
+};
+
 export const DEFAULT_LEGAL_PAGES: readonly DefaultLegalPage[] = [
   PRIVACY,
   TERMS,
+  WARRANTY,
 ];

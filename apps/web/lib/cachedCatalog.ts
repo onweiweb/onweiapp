@@ -9,6 +9,7 @@ import {
   listApprovedReviews,
   listCategoryComparison,
   listComparableProducts,
+  listCompareSet,
   listFaqs,
   listHiddenCategorySlugs,
   listInstagramPhotos,
@@ -53,6 +54,12 @@ export const cachedListActiveProductsByCategorySlug = unstable_cache(
 export const cachedListComparableProducts = unstable_cache(
   listComparableProducts,
   ["catalog:listComparableProducts"],
+  { revalidate: REVALIDATE_SECONDS, tags: TAGS },
+);
+
+export const cachedListCompareSet = unstable_cache(
+  listCompareSet,
+  ["catalog:listCompareSet"],
   { revalidate: REVALIDATE_SECONDS, tags: TAGS },
 );
 
