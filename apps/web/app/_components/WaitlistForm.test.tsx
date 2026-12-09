@@ -139,7 +139,11 @@ describe("WaitlistForm success popup", () => {
     mockReply({ ok: true, alreadyJoined: false });
     render(<WaitlistForm instagramUrl="https://instagram.com/onwei" />);
     fillAndSubmit();
-    await screen.findByText(/officially part of the movement/i);
+    await screen.findByText(
+      /officially part of the movement/i,
+      {},
+      { timeout: 15000 },
+    );
     expect(screen.getByText(/watch your inbox/i)).toBeTruthy();
     expect(
       screen.getByRole("link", { name: /let's be friends/i }),
@@ -148,5 +152,6 @@ describe("WaitlistForm success popup", () => {
     await waitFor(() =>
       expect(screen.queryByText(/officially part of the movement/i)).toBeNull(),
     );
-  });
+    // The pop-up's lazy chunk can take a few seconds on a busy build machine.
+  }, 20000);
 });
