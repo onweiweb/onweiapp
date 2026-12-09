@@ -14,7 +14,14 @@ export interface OrderEmailInput {
   name: string | null;
   orderNumber: string;
   paymentMethod: "RAZORPAY" | "COD";
-  items: { name: string; variant: string; quantity: number; total: number }[];
+  items: {
+    name: string;
+    variant: string;
+    quantity: number;
+    total: number;
+    /** A free line (gift, mystery box): shown as "Free". */
+    free?: boolean;
+  }[];
   subtotal: number;
   discounts: { label: string; amount: number }[];
   shippingFee: number;
@@ -44,7 +51,7 @@ function rows(input: OrderEmailInput): string {
     ...input.items.map((item) =>
       line(
         `${item.name}${item.variant ? ` (${item.variant})` : ""} × ${item.quantity}`,
-        rupees(item.total),
+        item.free ? "Free" : rupees(item.total),
       ),
     ),
     line("Subtotal", rupees(input.subtotal)),
@@ -120,20 +127,72 @@ ${addressHtml ? `<p style="margin:20px 0 4px;font-family:${BODY_FONT};font-size:
   return { subject, html, text };
 }
 
+/**
+ * The staff alert for a new order (owner, 2026-12-10): the same look as the
+ * customer confirmation, with who ordered, what, where it goes, and a button
+ * straight to the order in admin.
+ */
 export function renderNewOrderAlertEmail(
-  input: OrderEmailInput & { adminUrl: string },
+  input: OrderEmailInput & {
+    adminUrl: string;
+    contact: { email: string | null; phone: string | null };
+    isPreorder?: boolean;
+  },
 ): RenderedEmail {
-  const subject = `New order #${input.orderNumber}: ${rupees(input.total)} (${input.paymentMethod === "COD" ? "cash on delivery" : "paid online"})`;
+  const siteUrl = input.siteUrl ?? DEFAULT_SITE_URL;
+  const paid =
+    input.paymentMethod === "COD" ? "cash on delivery" : "paid online";
+  const subject = `New order #${input.orderNumber}: ${rupees(input.total)} (${paid})`;
+  const a = input.address;
+  const addressHtml = a
+    ? `${escapeHtml(a.fullName)}<br>${escapeHtml(a.line1)}${a.line2 ? `, ${escapeHtml(a.line2)}` : ""}<br>${escapeHtml(a.city)}, ${escapeHtml(a.state)} ${escapeHtml(a.postalCode)}`
+    : "";
+  const who = [
+    input.name ?? a?.fullName ?? null,
+    input.contact.email,
+    input.contact.phone,
+  ].filter((v): v is string => Boolean(v));
+  const label = `font-family:${BODY_FONT};font-size:11px;text-transform:uppercase;letter-spacing:1px;color:${NAVY};`;
+  const value = `font-family:${BODY_FONT};font-size:14px;line-height:1.5;color:${NAVY};`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;padding:0;background:${BEIGE};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BEIGE};"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:${GREEN};border-radius:28px;">
+<tr><td style="padding:32px 28px 8px;">
+<img src="${siteUrl}/images/email/onwei-logo.png" width="110" alt="Onwei" style="display:block;border:0;height:auto;">
+</td></tr>
+<tr><td style="padding:16px 28px 0;">
+<p style="margin:0 0 8px;font-family:${BODY_FONT};font-size:13px;color:${NAVY};">${input.isPreorder ? `<span style="display:inline-block;padding:2px 10px;border-radius:20px;background:${NAVY};color:${BEIGE};font-size:11px;text-transform:uppercase;letter-spacing:1px;">Pre-order</span> ` : ""}${escapeHtml(paid)}</p>
+<h1 style="margin:0 0 18px;font-family:${HEADING_FONT};font-size:30px;line-height:1.05;font-weight:800;text-transform:uppercase;color:${NAVY};">New order #${escapeHtml(input.orderNumber)}<br>${escapeHtml(rupees(input.total))}</h1>
+${who.length ? `<p style="margin:0 0 4px;${label}">Customer</p><p style="margin:0 0 16px;${value}">${who.map(escapeHtml).join("<br>")}</p>` : ""}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffffff;border:1px solid ${NAVY};border-radius:18px;"><tr><td style="padding:16px 18px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows(input)}</table>
+</td></tr></table>
+${addressHtml ? `<p style="margin:20px 0 4px;${label}">Ship to</p><p style="margin:0;${value}">${addressHtml}</p>` : ""}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 28px;"><tr><td style="background:${NAVY};border-radius:30px;"><a href="${escapeHtml(input.adminUrl)}" style="display:inline-block;padding:14px 28px;font-family:${HEADING_FONT};font-size:15px;font-weight:700;text-transform:uppercase;color:${BEIGE};text-decoration:none;">View order #${escapeHtml(input.orderNumber)}</a></td></tr></table>
+</td></tr></table>
+</td></tr></table></body></html>`;
   const text = [
     subject,
     "",
+    ...(who.length ? ["Customer:", ...who, ""] : []),
     ...input.items.map(
-      (i) => `${i.name}${i.variant ? ` (${i.variant})` : ""} x ${i.quantity}`,
+      (i) =>
+        `${i.name}${i.variant ? ` (${i.variant})` : ""} x ${i.quantity}: ${i.free ? "Free" : rupees(i.total)}`,
     ),
+    `Total: ${rupees(input.total)}`,
     "",
-    `Open in admin: ${input.adminUrl}`,
+    ...(a
+      ? [
+          "Ship to:",
+          a.fullName,
+          `${a.line1}${a.line2 ? `, ${a.line2}` : ""}`,
+          `${a.city}, ${a.state} ${a.postalCode}`,
+          "",
+        ]
+      : []),
+    `View order #${input.orderNumber}: ${input.adminUrl}`,
   ].join("\n");
-  const html = `<pre style="font-family:${BODY_FONT};font-size:14px;color:${NAVY};white-space:pre-wrap;">${escapeHtml(text)}</pre>`;
   return { subject, html, text };
 }
 

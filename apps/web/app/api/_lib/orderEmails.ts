@@ -6,6 +6,7 @@ import {
 import {
   renderNewOrderAlertEmail,
   renderOrderConfirmationEmail,
+  createEmailSender,
   sendEmailSafely,
   type OrderEmailInput,
 } from "@onwei/emails";
@@ -31,6 +32,7 @@ export function sendOrderEmailsInBackground(orderId: string): void {
           variant: i.variantLabel,
           quantity: i.quantity,
           total: i.unitPrice * i.quantity,
+          free: i.isFree,
         })),
         subtotal: order.subtotal,
         discounts: order.discounts,
@@ -52,10 +54,20 @@ export function sendOrderEmailsInBackground(orderId: string): void {
       }
       const alertTo = process.env.ORDER_ALERT_EMAIL;
       if (alertTo) {
-        const adminUrl = `${process.env.ADMIN_APP_URL ?? "https://admin.onwei.in"}/orders`;
+        const adminUrl = `${process.env.ADMIN_APP_URL ?? "https://admin.onwei.in"}/orders/${orderId}`;
         await sendEmailSafely(
           alertTo,
-          renderNewOrderAlertEmail({ ...input, adminUrl }),
+          renderNewOrderAlertEmail({
+            ...input,
+            adminUrl,
+            contact: { email: order.contactEmail, phone: order.contactPhone },
+            isPreorder: Boolean(order.preorder),
+          }),
+          // Same verified address, shown as "Onwei Orders" (not Insiders).
+          createEmailSender({
+            ...process.env,
+            EMAIL_FROM: asOrdersSender(process.env.EMAIL_FROM),
+          }),
         );
       }
     } catch (error) {
@@ -97,4 +109,11 @@ export function afterOrderConfirmed(orderId: string): void {
   } catch {
     void task();
   }
+}
+
+/** "Onwei Insiders <insiders@x>" becomes "Onwei Orders <insiders@x>". */
+function asOrdersSender(from: string | undefined): string | undefined {
+  if (!from) return from;
+  const address = /<([^>]+)>/.exec(from)?.[1] ?? from.trim();
+  return `Onwei Orders <${address}>`;
 }
