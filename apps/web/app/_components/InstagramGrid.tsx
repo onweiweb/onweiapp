@@ -1,4 +1,5 @@
 import Image from "@/_components/ScaledImage";
+import { getSiteSetting } from "@onwei/core";
 import { ScrollCarousel } from "./ScrollCarousel";
 
 export interface InstagramGridPhoto {
@@ -20,7 +21,11 @@ const MOBILE_TILE_SIZES = [
   "h-[18.4375rem] w-[13.75rem]",
 ] as const;
 
-export function InstagramGrid({
+// Every photo and the heading open the Instagram page (owner, 2026-12-10,
+// like moxiebeauty.in): the link from admin Settings, else @onweimoves.
+const DEFAULT_INSTAGRAM = "https://www.instagram.com/onweimoves/";
+
+export async function InstagramGrid({
   photos,
   heading = "@OnweiMoves",
   mobileHeading,
@@ -40,6 +45,8 @@ export function InstagramGrid({
   // frame says "@OnweiMoves".
   mobileHeading?: string;
 }) {
+  const { instagramUrl } = await getSiteSetting();
+  const href = instagramUrl || DEFAULT_INSTAGRAM;
   return (
     <section className="relative flex flex-col items-center bg-onwei-green px-3 pb-24 pt-[4.5rem] desk:px-14 desk:pb-24 desk:pt-14">
       {/* Mobile frame (node 761:5192): the script note and its curly arrow
@@ -76,7 +83,10 @@ export function InstagramGrid({
             aria-hidden
             className={`absolute hidden -rotate-[26.52deg] desk:block ${arrowClassName}`}
           />
-          <p
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
             className={`whitespace-nowrap font-display text-[2.5rem] font-bold uppercase leading-[0.9] text-onwei-blue ${headingClassName}`}
           >
             {mobileHeading ? (
@@ -87,13 +97,17 @@ export function InstagramGrid({
             ) : (
               heading
             )}
-          </p>
+          </a>
         </div>
         <ScrollCarousel trackClassName="hidden">
           {photos.map((photo, index) => (
-            <div
+            <a
               key={photo.url}
-              className={`relative shrink-0 overflow-hidden rounded-[1.875rem] desk:h-[30.125rem] desk:w-[22.5rem] ${MOBILE_TILE_SIZES[index] ?? MOBILE_TILE_SIZES[2]}`}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${photo.altText ?? `Onwei community photo ${index + 1}`}, see it on Instagram`}
+              className={`relative block shrink-0 overflow-hidden rounded-[1.875rem] transition-opacity hover:opacity-90 desk:h-[30.125rem] desk:w-[22.5rem] ${MOBILE_TILE_SIZES[index] ?? MOBILE_TILE_SIZES[2]}`}
             >
               <Image
                 src={photo.url}
@@ -102,7 +116,7 @@ export function InstagramGrid({
                 sizes="340px"
                 className="object-cover"
               />
-            </div>
+            </a>
           ))}
         </ScrollCarousel>
       </div>
