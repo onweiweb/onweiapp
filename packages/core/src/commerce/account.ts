@@ -352,29 +352,45 @@ export async function listCustomerOrders(
       reservationExpiresAt: true,
       kind: true,
       items: {
-        select: { productName: true, imageUrl: true, quantity: true },
+        select: {
+          productName: true,
+          imageUrl: true,
+          quantity: true,
+          freeReason: true,
+        },
         orderBy: { id: "asc" },
       },
     },
   });
   const now = Date.now();
-  return orders.map((order) => ({
-    orderNumber: order.orderNumber,
-    status: order.status,
-    placedAt: order.placedAt,
-    total: toMinorUnits(order.total),
-    itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
-    firstItem: order.items[0]
-      ? { name: order.items[0].productName, imageUrl: order.items[0].imageUrl }
-      : null,
-    paymentMethod: order.paymentMethod,
-    isCurrent: CURRENT.includes(order.status),
-    awaitingPayment:
-      order.status === "PENDING" &&
-      order.paymentMethod === "RAZORPAY" &&
-      (order.reservationExpiresAt?.getTime() ?? 0) > now,
-    isPreorder: order.kind === "PREORDER",
-  }));
+  return orders.map((order) => {
+    // The order's face is a bought product with a photo, not a free gift
+    // (a mystery box has no photo and showed "photo coming soon").
+    const bought = order.items.filter((item) => !item.freeReason);
+    const face =
+      bought.find((item) => item.imageUrl) ?? bought[0] ?? order.items[0];
+    return {
+      orderNumber: order.orderNumber,
+      status: order.status,
+      placedAt: order.placedAt,
+      total: toMinorUnits(order.total),
+      // Items bought; free gifts aren't counted.
+      itemCount: (bought.length ? bought : order.items).reduce(
+        (sum, item) => sum + item.quantity,
+        0,
+      ),
+      firstItem: face
+        ? { name: face.productName, imageUrl: face.imageUrl }
+        : null,
+      paymentMethod: order.paymentMethod,
+      isCurrent: CURRENT.includes(order.status),
+      awaitingPayment:
+        order.status === "PENDING" &&
+        order.paymentMethod === "RAZORPAY" &&
+        (order.reservationExpiresAt?.getTime() ?? 0) > now,
+      isPreorder: order.kind === "PREORDER",
+    };
+  });
 }
 
 export interface OrderDetailItem {
