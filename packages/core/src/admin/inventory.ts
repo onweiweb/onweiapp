@@ -99,6 +99,8 @@ export interface InventoryListOptions {
   categoryId?: string;
   /** "out": nothing on hand; "low": at or under its reorder level. */
   stock?: "low" | "out";
+  /** "gift": gift-only items (mystery boxes); "sale": items shoppers buy. */
+  kind?: "gift" | "sale";
 }
 
 export async function listInventory(options: InventoryListOptions = {}) {
@@ -110,6 +112,7 @@ export async function listInventory(options: InventoryListOptions = {}) {
         product: {
           deletedAt: null,
           ...(options.categoryId ? { categoryId: options.categoryId } : {}),
+          ...(options.kind ? { giftOnly: options.kind === "gift" } : {}),
         },
         ...(search
           ? {

@@ -29,6 +29,7 @@ export default async function InventoryPage({
     stock?: string;
     q?: string;
     category?: string;
+    kind?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -45,7 +46,8 @@ export default async function InventoryPage({
     params.category,
     categories.map((c) => c.id),
   );
-  const active = Boolean(stock || query || category);
+  const kind = filterOneOf(params.kind, ["gift", "sale"]);
+  const active = Boolean(stock || query || category || kind);
   // Products added in admin or by the sheet import get their stock rows here
   // if they have none yet (a no-op once they do).
   await ensureStockRows();
@@ -53,13 +55,14 @@ export default async function InventoryPage({
     stock,
     search: query,
     categoryId: category,
+    kind,
   });
 
   return (
     <main className="flex flex-col gap-5">
       <PageHeader
         title="Inventory"
-        description="Stock on hand for every variant. Adjust counts when stock arrives or goes missing."
+        description="Stock on hand for every variant, including gifts like mystery boxes (marked Gift, never shown to shoppers). Adjust counts when stock arrives or goes missing."
       />
 
       <AdminFilterBar pathname="/inventory" active={active}>
@@ -80,6 +83,16 @@ export default async function InventoryPage({
           allLabel="All categories"
           defaultValue={category}
           options={categories.map((c) => ({ value: c.id, label: c.name }))}
+        />
+        <FilterSelect
+          label="Type"
+          name="kind"
+          allLabel="Everything"
+          defaultValue={kind}
+          options={[
+            { value: "sale", label: "On sale in the shop" },
+            { value: "gift", label: "Gifts (not shown to shoppers)" },
+          ]}
         />
       </AdminFilterBar>
       {active ? <FilterCount total={rows.length} noun="stock rows" /> : null}
@@ -114,6 +127,11 @@ export default async function InventoryPage({
                 <AdminTableRow key={row.id}>
                   <AdminTableCell className="font-medium">
                     {row.productVariant.product.name}
+                    {row.productVariant.product.giftOnly ? (
+                      <span className="ml-2">
+                        <AdminBadge tone="active">Gift</AdminBadge>
+                      </span>
+                    ) : null}
                   </AdminTableCell>
                   <AdminTableCell className="font-mono text-xs">
                     {row.productVariant.sku}

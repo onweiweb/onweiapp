@@ -73,7 +73,7 @@ export function MobileNav({
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={open ? "Close menu" : "Open menu"}
-        className="block"
+        className="flex flex-col items-center gap-1"
       >
         <Image
           src={`/images/header${inverted ? "/inverted" : ""}/logo.svg`}
@@ -82,6 +82,22 @@ export function MobileNav({
           height={34}
           priority
         />
+        {/* Audit 2026-12-10: nothing said the logo opens the menu. */}
+        <span
+          aria-hidden
+          className={`flex items-center gap-1 font-grotesk text-[length:max(0.625rem,10px)] uppercase tracking-[0.08em] ${inverted ? "text-onwei-green" : "text-onwei-blue"}`}
+        >
+          {open ? "Close" : "Menu"}
+          <svg
+            viewBox="0 0 10 6"
+            className={`h-[0.375rem] w-[0.625rem] transition-transform ${open ? "rotate-180" : ""}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          >
+            <path d="M1 1l4 4 4-4" />
+          </svg>
+        </span>
       </button>
 
       {open ? (
@@ -105,14 +121,6 @@ export function MobileNav({
               </li>
             ))}
           </ul>
-          <Link
-            role="menuitem"
-            href="#"
-            onClick={close}
-            className={`font-script text-script-md uppercase leading-none ${inverted ? "text-onwei-blue" : "text-onwei-green"}`}
-          >
-            insiders
-          </Link>
         </div>
       ) : null}
     </div>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   allocate,
+  roundDiscountToRupee,
   gstPortion,
   priceCart,
   type PricingCoupon,
@@ -130,7 +131,7 @@ describe("priceCart basics", () => {
 });
 
 describe("Insider discount", () => {
-  it("takes the percent off every line, split to the paisa", () => {
+  it("takes the percent off every line, rounded up to whole rupees", () => {
     const result = priceCart(
       input({
         lines: [
@@ -142,10 +143,31 @@ describe("Insider discount", () => {
     );
     expect(result.insiderApplied).toBe(true);
     const insider = result.discounts[0]!;
-    expect(insider.amount).toBe(Math.floor(R(1666.67) * 0.05 + 0.5));
+    // 5% of 1666.67 is 83.33, rounded up to 84 so no price shows paise.
+    expect(insider.amount).toBe(R(84));
     expect(result.lines.reduce((s, l) => s + l.discount, 0)).toBe(
       insider.amount,
     );
+  });
+});
+
+describe("whole-rupee discounts", () => {
+  it("rounds a percent up to the next rupee, never down", () => {
+    expect(roundDiscountToRupee(R(83.33))).toBe(R(84));
+    expect(roundDiscountToRupee(R(470))).toBe(R(470));
+    // Float noise doesn't add a rupee.
+    expect(roundDiscountToRupee(47000.0000001)).toBe(R(470));
+  });
+
+  it("keeps a whole-rupee price whole after a lap and the Insider %", () => {
+    const result = priceCart(
+      input({
+        lines: [line({ key: "a", unitPrice: R(4150) })],
+        insider: { percent: 5 },
+        preorder: { percent: 8, label: "Lap 3" },
+      }),
+    );
+    expect(result.merchandiseTotal % 100).toBe(0);
   });
 });
 

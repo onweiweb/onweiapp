@@ -10,7 +10,7 @@ import { timeLeft, useNow, usePreorderStatus } from "./usePreorderStatus";
 // header and stays pinned to the top while scrolling. One card per tier:
 // the live one green, upcoming ones purple with a lock, finished ones navy
 // with a white outline and the percentage struck through. The whole banner
-// links to the shop. Mobile: the cards swipe sideways, live tier first.
+// links to the shop. Mobile: one compact line with the live lap only.
 
 function offerText(tier: PreorderPublicTier): string {
   const off = tier.insidersOnly ? "off for Insiders" : "off";
@@ -113,10 +113,6 @@ export function PreorderBanner() {
     : isLast
       ? "Last lap! Pre-order yours before pre-orders close."
       : "Pre-order yours now. The earlier you move, the more you save.";
-  const mobileOrder = [
-    live,
-    ...status.tiers.filter((_, i) => i !== status.liveIndex),
-  ];
 
   return (
     <div className="sticky top-0 z-40 w-full bg-onwei-green py-2">
@@ -160,39 +156,30 @@ export function PreorderBanner() {
           </div>
         </div>
 
-        {/* Mobile */}
-        <div className="flex flex-col gap-[0.625rem] overflow-hidden rounded-[1.375rem] bg-onwei-blue p-[0.875rem] desk:hidden">
-          <div className="flex items-center gap-[0.625rem]">
-            <div className="flex min-w-0 flex-1 flex-col gap-[0.1875rem]">
-              <p className="whitespace-nowrap font-display text-[length:max(1.125rem,15px)] font-bold uppercase leading-none text-onwei-green">
-                Pre-orders are live
-              </p>
-              <p className="font-grotesk text-[length:max(0.6875rem,10px)] leading-[1.4] text-onwei-white">
-                {line}
-              </p>
-            </div>
+        {/* Mobile: one compact line (audit 2026-12-10: the full row of lap
+            cards took a quarter of a phone screen and scrolled sideways).
+            The other laps are on the pop-up and on desktop. */}
+        <div className="flex items-center gap-3 rounded-[1.125rem] bg-onwei-blue px-4 py-2.5 desk:hidden">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="font-display text-[length:max(0.9375rem,14px)] font-bold uppercase leading-none text-onwei-green">
+              Pre-orders are live
+            </p>
+            <p className="truncate font-grotesk text-[length:max(0.75rem,11px)] text-onwei-white">
+              {live.label}: {live.percent}% {offerText(live)}
+            </p>
+          </div>
+          <span className="flex shrink-0 items-center gap-[0.3125rem] rounded-full bg-onwei-green px-2.5 py-1">
             <Image
-              src="/images/preorder/banner-art-mobile.svg"
+              src="/images/preorder/banner-live-dot.svg"
               alt=""
-              width={35.577}
-              height={64}
+              width={6}
+              height={6}
               aria-hidden
-              className="shrink-0"
             />
-          </div>
-          <div className="-mr-[0.875rem] flex items-end gap-2 overflow-x-auto pr-[0.875rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {mobileOrder.map((tier) => {
-              const index = status.tiers.indexOf(tier);
-              return (
-                <LapCard
-                  key={tier.label + index}
-                  tier={tier}
-                  mobile
-                  status={statusText(tier, index, status.liveIndex, now)}
-                />
-              );
-            })}
-          </div>
+            <span className="whitespace-nowrap font-grotesk text-[length:max(0.6875rem,10px)] font-medium uppercase text-onwei-blue">
+              {statusText(live, status.liveIndex, status.liveIndex, now)}
+            </span>
+          </span>
         </div>
       </Link>
     </div>

@@ -182,6 +182,16 @@ function roundHalfUp(value: number): number {
   return Math.floor(value + 0.5);
 }
 
+/**
+ * Percentage discounts are rounded UP to whole rupees (owner, 2026-12-10),
+ * so prices never show paise and the shopper never pays more than the exact
+ * amount. The tiny tolerance stops float noise (47000.0000001) jumping a
+ * whole rupee.
+ */
+export function roundDiscountToRupee(paise: number): number {
+  return Math.ceil(paise / 100 - 1e-9) * 100;
+}
+
 function isOnSale(line: PricingLine): boolean {
   return line.compareAtPrice !== null && line.compareAtPrice > line.unitPrice;
 }
@@ -284,14 +294,16 @@ function couponDiscount(
 
   let amount = 0;
   if (give.type === "PERCENTAGE") {
-    amount = roundHalfUp((percentBase * give.percent) / 100);
+    amount = roundDiscountToRupee((percentBase * give.percent) / 100);
   } else if (give.type === "FLAT") {
     amount = give.amount;
   } else if (give.type === "TIERED") {
     const tier = [...give.tiers]
       .sort((a, b) => b.minSubtotal - a.minSubtotal)
       .find((t) => base >= t.minSubtotal);
-    amount = tier ? roundHalfUp((percentBase * tier.percent) / 100) : 0;
+    amount = tier
+      ? roundDiscountToRupee((percentBase * tier.percent) / 100)
+      : 0;
   } else if (give.type === "BUY_X_GET_Y") {
     // Every unit at its current value; in each group of buy+get, the
     // cheapest `get` units are free.
@@ -388,7 +400,7 @@ function runScenario(input: PricingInput, scenario: Scenario): ScenarioResult {
     const left = values.reduce((sum, v) => sum + v.value, 0);
     const base = addMode ? original : left;
     return allocate(
-      Math.min(left, roundHalfUp((base * percent) / 100)),
+      Math.min(left, roundDiscountToRupee((base * percent) / 100)),
       values,
     );
   };
