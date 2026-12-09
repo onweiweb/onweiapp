@@ -151,9 +151,9 @@ export default async function OrderPage({
                     {item.quantity}
                   </span>
                   <span className="text-onwei-blue/70">
-                    {item.isFree
-                      ? `Free${item.freeReason ? `, ${item.freeReason}` : ""}`
-                      : null}
+                    {/* Just "Free": the gift's worth isn't shown here
+                        (owner, 2026-12-10). */}
+                    {item.isFree ? "Free" : null}
                     {!item.isFree &&
                     item.returnBlockedReason &&
                     order.status !== "PENDING" &&
