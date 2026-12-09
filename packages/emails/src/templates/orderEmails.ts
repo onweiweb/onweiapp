@@ -237,6 +237,60 @@ ${input.reason ? `<p style="${p}"><strong>Their reason:</strong> ${escapeHtml(in
   return { subject, html, text };
 }
 
+/**
+ * To the customer when their order is cancelled, by them or by staff (owner,
+ * 2026-12-10). Says whether money is coming back.
+ */
+export function renderOrderCancelledEmail(input: {
+  name: string | null;
+  orderNumber: string;
+  byCustomer: boolean;
+  /** Paise refunded online; 0 when nothing was charged online. */
+  refundAmount: number;
+  refunded: boolean;
+  paidOnline: boolean;
+  siteUrl?: string;
+}): RenderedEmail {
+  const siteUrl = input.siteUrl ?? DEFAULT_SITE_URL;
+  const first = firstNameOf(input.name);
+  const subject = `Your Onwei order #${input.orderNumber} is cancelled`;
+  const orderUrl = `${siteUrl}/account/orders/${input.orderNumber}`;
+  const lead = input.byCustomer
+    ? "As you asked, we've cancelled your order."
+    : "We've had to cancel your order. Sorry about that.";
+  const money = input.refunded
+    ? `We've refunded ${rupees(input.refundAmount)} to the card or UPI you paid with. It usually shows up in 5 to 7 working days.`
+    : input.paidOnline
+      ? "Your refund is being sorted and we'll email you as soon as it's on its way."
+      : "Nothing was charged, so there's nothing to refund.";
+  const p = `margin:0 0 14px;font-family:${BODY_FONT};font-size:14px;line-height:1.6;color:${NAVY};`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;padding:0;background:${BEIGE};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BEIGE};"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:${GREEN};border-radius:28px;">
+<tr><td style="padding:32px 28px 8px;"><img src="${siteUrl}/images/email/onwei-logo.png" width="110" alt="Onwei" style="display:block;border:0;height:auto;"></td></tr>
+<tr><td style="padding:16px 28px 0;">
+<p style="margin:0 0 8px;font-family:${BODY_FONT};font-size:13px;color:${NAVY};">Order #${escapeHtml(input.orderNumber)}</p>
+<h1 style="margin:0 0 16px;font-family:${HEADING_FONT};font-size:30px;line-height:1.05;font-weight:800;text-transform:uppercase;color:${NAVY};">${first ? `${escapeHtml(first)}, your` : "Your"} order<br>is cancelled</h1>
+<p style="${p}">${escapeHtml(lead)}</p>
+<p style="${p}">${escapeHtml(money)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0;"><tr><td style="background:${NAVY};border-radius:30px;"><a href="${escapeHtml(orderUrl)}" style="display:inline-block;padding:14px 28px;font-family:${HEADING_FONT};font-size:15px;font-weight:700;text-transform:uppercase;color:${BEIGE};text-decoration:none;">View your order</a></td></tr></table>
+<p style="margin:0 0 28px;font-family:${BODY_FONT};font-size:12px;line-height:1.5;color:${NAVY};">Questions? Just reply to this email.</p>
+</td></tr></table>
+</td></tr></table></body></html>`;
+  const text = [
+    first ? `${first}, your order is cancelled.` : "Your order is cancelled.",
+    `Order #${input.orderNumber}`,
+    "",
+    lead,
+    money,
+    "",
+    `View your order: ${orderUrl}`,
+    "Questions? Just reply to this email.",
+  ].join("\n");
+  return { subject, html, text };
+}
+
 export interface OrderDeliveryEmailInput {
   name: string | null;
   orderNumber: string;

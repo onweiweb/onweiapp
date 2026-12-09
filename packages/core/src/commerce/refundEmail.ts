@@ -1,6 +1,7 @@
 import { prisma } from "@onwei/database";
 import { renderRefundEmail, sendEmailSafely } from "@onwei/emails";
 import { toMinorUnits } from "../catalog/helpers";
+import { orderEmailAddress } from "./orderContact";
 import { sendOrderWhatsApp } from "../messaging/whatsapp/orderMessages";
 
 /**
@@ -31,7 +32,10 @@ export async function sendRefundEmail(refundId: string): Promise<void> {
     await sendOrderWhatsApp(refund.orderId, "ORDER_REFUNDED", {
       refundAmount: toMinorUnits(refund.amount),
     });
-    const to = refund.order.contactEmail;
+    // A cancel's refund is told in the cancellation email instead (one
+    // email, not two).
+    if (refund.note?.startsWith("Cancelled")) return;
+    const to = (await orderEmailAddress(refund.orderId))?.email;
     if (!to) return;
     const payoutUpi = refund.returnRequestId
       ? ((

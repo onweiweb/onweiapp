@@ -8,6 +8,7 @@ import type { IthinkDeps } from "../logistics/cardShipments";
 import { cancelOrderShipment } from "../logistics/orderShipments";
 import { refundPayment } from "./orders";
 import { sendRefundEmail } from "./refundEmail";
+import { sendOrderCancelledEmail } from "./cancelEmail";
 import { sendOrderWhatsApp } from "../messaging/whatsapp/orderMessages";
 
 /** Staff actions on an order. Every one writes history and an audit row. */
@@ -140,6 +141,11 @@ export async function cancelOrderByStaff(
     razorpay,
     ithink,
   );
+  await sendOrderCancelledEmail(orderId, {
+    byCustomer: false,
+    refunded: result.refunded,
+    refundAmount: result.refundAmount,
+  });
   return { refunded: result.refunded, refundProblem: result.refundProblem };
 }
 
@@ -183,7 +189,14 @@ export async function cancelOrderByCustomer(
   );
   // Tell them: the refund email (and its WhatsApp), and the Cancelled
   // WhatsApp. Staff cancels do this from admin.
+  // sendRefundEmail sends the Refund WhatsApp; its email is folded into the
+  // cancellation email below.
   if (result.refundId) await sendRefundEmail(result.refundId);
+  await sendOrderCancelledEmail(order.id, {
+    byCustomer: true,
+    refunded: result.refunded,
+    refundAmount: result.refundAmount,
+  });
   await sendOrderWhatsApp(order.id, "ORDER_CANCELLED");
   return {
     orderId: order.id,
