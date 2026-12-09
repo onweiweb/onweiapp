@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   WHATSAPP_PURPOSES,
   WHATSAPP_PURPOSE_LIST,
+  filterDate,
   listWhatsAppMessages,
   countWhatsAppOptOuts,
   getWhatsAppStats,
@@ -14,11 +15,12 @@ import {
 import { hasPermission } from "@onwei/auth";
 import {
   AdminBadge,
-  AdminButton,
   AdminCard,
   AdminInput,
   AdminPager,
-  AdminSelect,
+  AdminFilterBar,
+  FilterDates,
+  FilterSelect,
   AdminTabLinks,
   EmptyState,
   AdminTable,
@@ -108,6 +110,8 @@ type SearchParams = {
   purpose?: string;
   status?: string;
   phone?: string;
+  from?: string;
+  to?: string;
 };
 
 export default async function WhatsAppPage({
@@ -260,43 +264,51 @@ async function LogTab({ params }: { params: SearchParams }) {
       ? (params.status as WhatsAppStatus)
       : undefined;
   const phone = (params.phone ?? "").replace(/\D/g, "").slice(-10);
+  const from = filterDate(params.from);
+  const to = filterDate(params.to);
+  const active = Boolean(purpose || status || phone || from || to);
   const { rows, hasNext } = await listWhatsAppMessages({
     page,
     pageSize: PAGE_SIZE,
     purpose,
     status,
     phoneEnding: phone || undefined,
+    from,
+    to,
   });
 
   return (
     <div className="flex flex-col gap-4">
       <AdminCard className="flex flex-col gap-3 py-4">
-        <form className="flex flex-wrap items-end gap-3">
-          <input type="hidden" name="tab" value="log" />
-          <label className="flex flex-col gap-1 text-sm">
-            Message
-            <AdminSelect name="purpose" defaultValue={purpose ?? ""}>
-              <option value="">All messages</option>
-              {WHATSAPP_PURPOSE_LIST.map((info) => (
-                <option key={info.purpose} value={info.purpose}>
-                  {info.title}
-                </option>
-              ))}
-              <option value="CAMPAIGN">Sent from Insiders</option>
-            </AdminSelect>
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Status
-            <AdminSelect name="status" defaultValue={status ?? ""}>
-              <option value="">Any status</option>
-              {Object.entries(STATUS_INFO).map(([key, info]) => (
-                <option key={key} value={key}>
-                  {info.label}
-                </option>
-              ))}
-            </AdminSelect>
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
+        <AdminFilterBar
+          pathname="/whatsapp"
+          keep={{ tab: "log" }}
+          active={active}
+        >
+          <FilterSelect
+            label="Message"
+            name="purpose"
+            allLabel="All messages"
+            defaultValue={purpose}
+            options={[
+              ...WHATSAPP_PURPOSE_LIST.map((info) => ({
+                value: info.purpose,
+                label: info.title,
+              })),
+              { value: "CAMPAIGN", label: "Sent from Insiders" },
+            ]}
+          />
+          <FilterSelect
+            label="Status"
+            name="status"
+            allLabel="Any status"
+            defaultValue={status}
+            options={Object.entries(STATUS_INFO).map(([key, info]) => ({
+              value: key,
+              label: info.label,
+            }))}
+          />
+          <label className="flex flex-col gap-1.5 text-sm text-onwei-blue">
             Number ends with
             <AdminInput
               name="phone"
@@ -306,10 +318,8 @@ async function LogTab({ params }: { params: SearchParams }) {
               className="w-36"
             />
           </label>
-          <AdminButton type="submit" variant="secondary">
-            Filter
-          </AdminButton>
-        </form>
+          <FilterDates label="Sent" from={from} to={to} />
+        </AdminFilterBar>
         <p className="text-xs text-onwei-blue/70">
           <strong>Sending</strong>: being handed to Gupshup.{" "}
           <strong>Sent</strong>: Gupshup accepted it. <strong>Delivered</strong>
@@ -326,7 +336,7 @@ async function LogTab({ params }: { params: SearchParams }) {
         <EmptyState
           title="No messages here"
           description={
-            purpose || status || phone
+            active
               ? "Nothing matches these filters."
               : "Once Onwei sends a WhatsApp, it shows up here."
           }
@@ -392,7 +402,14 @@ async function LogTab({ params }: { params: SearchParams }) {
         pathname="/whatsapp"
         page={page}
         hasNext={hasNext}
-        params={{ tab: "log", purpose, status, phone: phone || undefined }}
+        params={{
+          tab: "log",
+          purpose,
+          status,
+          phone: phone || undefined,
+          from,
+          to,
+        }}
       />
     </div>
   );

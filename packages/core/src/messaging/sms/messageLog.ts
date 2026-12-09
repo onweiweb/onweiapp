@@ -1,4 +1,5 @@
 import { prisma, type SmsStatus } from "@onwei/database";
+import { istDayRange } from "../../admin/listFilters";
 import { maskPhone } from "../whatsapp/messageLog";
 
 /**
@@ -25,16 +26,21 @@ export interface SmsLogFilter {
   status?: SmsStatus;
   /** Last digits of the number, 3 to 10 digits. */
   phoneEnding?: string;
+  /** India dates (YYYY-MM-DD), inclusive. */
+  from?: string;
+  to?: string;
 }
 
 export async function listSmsMessages(
   filter: SmsLogFilter,
 ): Promise<{ rows: SmsLogRow[]; hasNext: boolean }> {
   const ending = (filter.phoneEnding ?? "").replace(/\D/g, "").slice(-10);
+  const sentRange = istDayRange(filter.from, filter.to);
   const rows = await prisma.smsMessage.findMany({
     where: {
       ...(filter.status ? { status: filter.status } : {}),
       ...(ending.length >= 3 ? { phone: { endsWith: ending } } : {}),
+      ...(sentRange ? { createdAt: sentRange } : {}),
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: (Math.max(filter.page, 1) - 1) * filter.pageSize,

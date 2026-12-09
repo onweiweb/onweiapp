@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { filterOneOf, filterText, istDayRange } from "@onwei/core";
 import { prisma } from "@onwei/database";
+import type { Prisma, ReviewSource } from "@onwei/database";
 import { requirePageSession } from "../_lib/requirePageSession";
 import { pageWindow, parsePage, trimPage } from "../_lib/pagination";
 import { REVIEW_SOURCE_LABELS } from "../_lib/reviewLabels";
@@ -7,8 +9,12 @@ import { ReviewModerationButtons } from "../_components/ReviewModerationButtons"
 import {
   AdminBadge,
   AdminButton,
+  AdminFilterBar,
   AdminPager,
-  AdminSelect,
+  FilterCount,
+  FilterDates,
+  FilterSearch,
+  FilterSelect,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
@@ -21,22 +27,74 @@ import {
 export default async function ReviewsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ isApproved?: string; page?: string }>;
+  searchParams: Promise<{
+    isApproved?: string;
+    page?: string;
+    rating?: string;
+    product?: string;
+    source?: string;
+    q?: string;
+    from?: string;
+    to?: string;
+  }>;
 }) {
   await requirePageSession("review:moderate");
-  const { isApproved, page: pageParam } = await searchParams;
-  const page = parsePage(pageParam);
-  const filter =
-    isApproved === "true" ? true : isApproved === "false" ? false : undefined;
-
-  const fetched = await prisma.review.findMany({
-    where: filter === undefined ? {} : { isApproved: filter },
-    include: { product: true },
-    orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
-    ...pageWindow(page),
+  const params = await searchParams;
+  const page = parsePage(params.page);
+  const isApproved = filterOneOf(params.isApproved, ["true", "false"]);
+  const rating = filterOneOf(params.rating, ["1", "2", "3", "4", "5"]);
+  const source = filterOneOf(
+    params.source,
+    Object.keys(REVIEW_SOURCE_LABELS) as ReviewSource[],
+  );
+  const query = filterText(params.q);
+  const submitted = istDayRange(params.from, params.to);
+  const products = await prisma.product.findMany({
+    where: { deletedAt: null, reviews: { some: {} } },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
   });
+  // "brand" is the Onwei-wide reviews with no product.
+  const product = filterOneOf(params.product, [
+    "brand",
+    ...products.map((p) => p.id),
+  ]);
+  const active = Boolean(
+    isApproved || rating || source || product || query || submitted,
+  );
+
+  const where: Prisma.ReviewWhereInput = {
+    ...(isApproved ? { isApproved: isApproved === "true" } : {}),
+    ...(rating ? { rating: Number(rating) } : {}),
+    ...(source ? { source } : {}),
+    ...(product === "brand"
+      ? { productId: null }
+      : product
+        ? { productId: product }
+        : {}),
+    ...(submitted ? { submittedAt: submitted } : {}),
+    ...(query
+      ? {
+          OR: [
+            { title: { contains: query, mode: "insensitive" } },
+            { body: { contains: query, mode: "insensitive" } },
+            { authorDisplay: { contains: query, mode: "insensitive" } },
+            { email: { contains: query, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+  const [fetched, waiting, total] = await Promise.all([
+    prisma.review.findMany({
+      where,
+      include: { product: true },
+      orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+      ...pageWindow(page),
+    }),
+    prisma.review.count({ where: { isApproved: false } }),
+    active ? prisma.review.count({ where }) : Promise.resolve(0),
+  ]);
   const { rows: reviews, hasNext } = trimPage(fetched);
-  const waiting = await prisma.review.count({ where: { isApproved: false } });
 
   return (
     <main className="flex flex-col gap-6">
@@ -62,27 +120,62 @@ export default async function ReviewsPage({
         }
         actions={
           <>
-            <div className="flex items-center gap-2">
-              <form className="flex items-center gap-2">
-                <AdminSelect name="isApproved" defaultValue={isApproved ?? ""}>
-                  <option value="">All</option>
-                  <option value="false">Awaiting review</option>
-                  <option value="true">Live</option>
-                </AdminSelect>
-                <AdminButton type="submit" variant="secondary">
-                  Filter
-                </AdminButton>
-              </form>
-              <Link href="/reviews/new">
-                <AdminButton>Add review</AdminButton>
-              </Link>
-            </div>
+            <Link href="/reviews/new">
+              <AdminButton>Add review</AdminButton>
+            </Link>
           </>
         }
       />
 
+      <AdminFilterBar pathname="/reviews" active={active}>
+        <FilterSearch label="Words, name or email" defaultValue={query} />
+        <FilterSelect
+          label="Status"
+          name="isApproved"
+          allLabel="All"
+          defaultValue={isApproved}
+          options={[
+            { value: "false", label: "Awaiting review" },
+            { value: "true", label: "Live" },
+          ]}
+        />
+        <FilterSelect
+          label="Stars"
+          name="rating"
+          allLabel="Any rating"
+          defaultValue={rating}
+          options={["5", "4", "3", "2", "1"].map((n) => ({
+            value: n,
+            label: `${n} stars`,
+          }))}
+        />
+        <FilterSelect
+          label="For"
+          name="product"
+          allLabel="Every product"
+          defaultValue={product}
+          options={[
+            { value: "brand", label: "Onwei (brand)" },
+            ...products.map((p) => ({ value: p.id, label: p.name })),
+          ]}
+        />
+        <FilterSelect
+          label="Source"
+          name="source"
+          allLabel="Any source"
+          defaultValue={source}
+          options={Object.entries(REVIEW_SOURCE_LABELS).map(
+            ([value, label]) => ({ value, label }),
+          )}
+        />
+        <FilterDates label="Written" from={params.from} to={params.to} />
+      </AdminFilterBar>
+      {active ? <FilterCount total={total} noun="reviews" /> : null}
+
       {reviews.length === 0 ? (
-        <p className="text-onwei-blue/70">No reviews match that filter.</p>
+        <p className="text-onwei-blue/70">
+          {active ? "No reviews match these filters." : "No reviews yet."}
+        </p>
       ) : (
         <AdminTable>
           <AdminTableHead>
@@ -135,7 +228,15 @@ export default async function ReviewsPage({
         pathname="/reviews"
         page={page}
         hasNext={hasNext}
-        params={{ isApproved }}
+        params={{
+          isApproved,
+          rating,
+          product,
+          source,
+          q: query,
+          from: params.from,
+          to: params.to,
+        }}
       />
     </main>
   );

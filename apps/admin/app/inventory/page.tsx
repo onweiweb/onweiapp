@@ -1,60 +1,92 @@
 import {
   AdminBadge,
+  AdminFilterBar,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
   AdminTableHeaderCell,
   AdminTableRow,
   EmptyState,
-  LinkButton,
+  FilterCount,
+  FilterSearch,
+  FilterSelect,
   PageHeader,
 } from "../_components/ui";
-import { listInventory } from "@onwei/core";
+import { filterOneOf, filterText, listInventory } from "@onwei/core";
+import { prisma } from "@onwei/database";
 import { InventoryAdjustRow } from "../_components/InventoryAdjustRow";
 
 export default async function InventoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ lowStockOnly?: string }>;
+  searchParams: Promise<{
+    lowStockOnly?: string;
+    stock?: string;
+    q?: string;
+    category?: string;
+  }>;
 }) {
-  const { lowStockOnly } = await searchParams;
-  const rows = await listInventory({ lowStockOnly: lowStockOnly === "true" });
+  const params = await searchParams;
+  // Old "Running low" links used ?lowStockOnly=true.
+  const stock =
+    filterOneOf(params.stock, ["low", "out"]) ??
+    (params.lowStockOnly === "true" ? "low" : undefined);
+  const query = filterText(params.q);
+  const categories = await prisma.category.findMany({
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+  const category = filterOneOf(
+    params.category,
+    categories.map((c) => c.id),
+  );
+  const active = Boolean(stock || query || category);
+  const rows = await listInventory({
+    stock,
+    search: query,
+    categoryId: category,
+  });
 
   return (
     <main className="flex flex-col gap-5">
       <PageHeader
-        title={<>Inventory{lowStockOnly === "true" ? ", running low" : ""}</>}
+        title="Inventory"
         description="Stock on hand for every variant. Adjust counts when stock arrives or goes missing."
       />
 
-      <div className="flex gap-2">
-        <LinkButton
-          href="/inventory"
-          variant={lowStockOnly === "true" ? "secondary" : "primary"}
-          className="!px-4 !py-1 text-xs"
-        >
-          All stock
-        </LinkButton>
-        <LinkButton
-          href="/inventory?lowStockOnly=true"
-          variant={lowStockOnly === "true" ? "primary" : "secondary"}
-          className="!px-4 !py-1 text-xs"
-        >
-          Running low
-        </LinkButton>
-      </div>
+      <AdminFilterBar pathname="/inventory" active={active}>
+        <FilterSearch label="Product name or SKU" defaultValue={query} />
+        <FilterSelect
+          label="Stock"
+          name="stock"
+          allLabel="All stock"
+          defaultValue={stock}
+          options={[
+            { value: "low", label: "Running low" },
+            { value: "out", label: "Out of stock" },
+          ]}
+        />
+        <FilterSelect
+          label="Category"
+          name="category"
+          allLabel="All categories"
+          defaultValue={category}
+          options={categories.map((c) => ({ value: c.id, label: c.name }))}
+        />
+      </AdminFilterBar>
+      {active ? <FilterCount total={rows.length} noun="stock rows" /> : null}
 
       {rows.length === 0 ? (
         <EmptyState
           title={
-            lowStockOnly === "true"
-              ? "Nothing is running low right now"
+            active
+              ? stock === "low" && !query && !category
+                ? "Nothing is running low right now"
+                : "Nothing matches these filters"
               : "No stock records yet"
           }
           description={
-            lowStockOnly === "true"
-              ? undefined
-              : "Add a product with a variant first."
+            active ? undefined : "Add a product with a variant first."
           }
         />
       ) : (

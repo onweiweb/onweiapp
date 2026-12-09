@@ -1,17 +1,27 @@
 import Link from "next/link";
 import { hasPermission } from "@onwei/auth";
-import { countOpenOrderShipments, readIthinkConfig } from "@onwei/core";
+import {
+  countOpenOrderShipments,
+  filterOneOf,
+  filterText,
+  istDayRange,
+  readIthinkConfig,
+  formatIstDate,
+} from "@onwei/core";
 import { prisma } from "@onwei/database";
 import { UpdateAllShipmentsButton } from "../_components/OrderDelivery";
-import type { OrderStatus } from "@onwei/database";
+import type { OrderStatus, Prisma } from "@onwei/database";
 import { requirePageSession } from "../_lib/requirePageSession";
 import { pageWindow, parsePage, trimPage } from "../_lib/pagination";
 import { ORDER_STATUS_LABELS } from "../_lib/orderStatusLabels";
 import {
   AdminBadge,
-  AdminButton,
+  AdminFilterBar,
   AdminPager,
-  AdminSelect,
+  FilterCount,
+  FilterDates,
+  FilterSearch,
+  FilterSelect,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
@@ -26,28 +36,57 @@ const STATUS_OPTIONS = Object.keys(ORDER_STATUS_LABELS) as OrderStatus[];
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; page?: string; kind?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    page?: string;
+    kind?: string;
+    pay?: string;
+    q?: string;
+    from?: string;
+    to?: string;
+  }>;
 }) {
   const staff = await requirePageSession("order:view");
   const canUpdate = hasPermission(staff.permissions, "order:updateStatus");
-  const { status, page: pageParam, kind } = await searchParams;
-  const kindFilter =
-    kind === "PREORDER" || kind === "STANDARD" ? kind : undefined;
-  const page = parsePage(pageParam);
-  const statusFilter = STATUS_OPTIONS.includes(status as OrderStatus)
-    ? (status as OrderStatus)
-    : undefined;
+  const params = await searchParams;
+  const page = parsePage(params.page);
+  const kindFilter = filterOneOf(params.kind, ["PREORDER", "STANDARD"]);
+  const statusFilter = filterOneOf(params.status, STATUS_OPTIONS);
+  const payFilter = filterOneOf(params.pay, ["RAZORPAY", "COD"]);
+  const query = filterText(params.q);
+  const placed = istDayRange(params.from, params.to);
+  const active = Boolean(
+    kindFilter || statusFilter || payFilter || query || placed,
+  );
 
-  const fetched = await prisma.order.findMany({
-    where: {
-      deletedAt: null,
-      ...(statusFilter ? { status: statusFilter } : {}),
-      ...(kindFilter ? { kind: kindFilter } : {}),
-    },
-    include: { customer: true },
-    orderBy: [{ placedAt: "desc" }, { id: "desc" }],
-    ...pageWindow(page),
-  });
+  const where: Prisma.OrderWhereInput = {
+    deletedAt: null,
+    ...(statusFilter ? { status: statusFilter } : {}),
+    ...(kindFilter ? { kind: kindFilter } : {}),
+    ...(payFilter ? { paymentMethod: payFilter } : {}),
+    ...(placed ? { placedAt: placed } : {}),
+    ...(query
+      ? {
+          OR: [
+            { orderNumber: { contains: query, mode: "insensitive" } },
+            { contactEmail: { contains: query, mode: "insensitive" } },
+            { contactPhone: { contains: query.replace(/\s+/g, "") } },
+            { customer: { name: { contains: query, mode: "insensitive" } } },
+            { customer: { email: { contains: query, mode: "insensitive" } } },
+            { customer: { phone: { contains: query.replace(/\s+/g, "") } } },
+          ],
+        }
+      : {}),
+  };
+  const [fetched, total] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      include: { customer: true },
+      orderBy: [{ placedAt: "desc" }, { id: "desc" }],
+      ...pageWindow(page),
+    }),
+    active ? prisma.order.count({ where }) : Promise.resolve(0),
+  ]);
   const { rows: orders, hasNext } = trimPage(fetched);
   const openShipments =
     canUpdate && readIthinkConfig() ? await countOpenOrderShipments() : 0;
@@ -62,32 +101,53 @@ export default async function OrdersPage({
             {openShipments > 0 ? (
               <UpdateAllShipmentsButton open={openShipments} />
             ) : null}
-            <form className="flex items-center gap-2">
-              <AdminSelect name="kind" defaultValue={kindFilter ?? ""}>
-                <option value="">All orders</option>
-                <option value="STANDARD">Normal orders</option>
-                <option value="PREORDER">Pre-orders</option>
-              </AdminSelect>
-              <AdminSelect name="status" defaultValue={statusFilter ?? ""}>
-                <option value="">All statuses</option>
-                {STATUS_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {ORDER_STATUS_LABELS[option]}
-                  </option>
-                ))}
-              </AdminSelect>
-              <AdminButton type="submit" variant="secondary">
-                Filter
-              </AdminButton>
-            </form>
           </>
         }
       />
 
+      <AdminFilterBar pathname="/orders" active={active}>
+        <FilterSearch
+          label="Order number, name, email or phone"
+          defaultValue={query}
+        />
+        <FilterSelect
+          label="Status"
+          name="status"
+          allLabel="All statuses"
+          defaultValue={statusFilter}
+          options={STATUS_OPTIONS.map((option) => ({
+            value: option,
+            label: ORDER_STATUS_LABELS[option],
+          }))}
+        />
+        <FilterSelect
+          label="Type"
+          name="kind"
+          allLabel="All orders"
+          defaultValue={kindFilter}
+          options={[
+            { value: "STANDARD", label: "Normal orders" },
+            { value: "PREORDER", label: "Pre-orders" },
+          ]}
+        />
+        <FilterSelect
+          label="Payment"
+          name="pay"
+          allLabel="Any payment"
+          defaultValue={payFilter}
+          options={[
+            { value: "RAZORPAY", label: "Paid online" },
+            { value: "COD", label: "Cash on delivery" },
+          ]}
+        />
+        <FilterDates label="Placed" from={params.from} to={params.to} />
+      </AdminFilterBar>
+      {active ? <FilterCount total={total} noun="orders" /> : null}
+
       {orders.length === 0 ? (
         <p className="text-onwei-blue/70">
-          {statusFilter
-            ? `No orders are currently ${ORDER_STATUS_LABELS[statusFilter].toLowerCase()}.`
+          {active
+            ? "No orders match these filters."
             : "No orders yet, they'll show up here once a customer checks out."}
         </p>
       ) : (
@@ -126,9 +186,7 @@ export default async function OrdersPage({
                     order.customer.phone ??
                     "-"}
                 </AdminTableCell>
-                <AdminTableCell>
-                  {order.placedAt.toLocaleDateString()}
-                </AdminTableCell>
+                <AdminTableCell>{formatIstDate(order.placedAt)}</AdminTableCell>
                 <AdminTableCell>
                   <AdminBadge tone={orderStatusTone(order.status)}>
                     {ORDER_STATUS_LABELS[order.status]}
@@ -146,7 +204,14 @@ export default async function OrdersPage({
         pathname="/orders"
         page={page}
         hasNext={hasNext}
-        params={{ status: statusFilter, kind: kindFilter }}
+        params={{
+          status: statusFilter,
+          kind: kindFilter,
+          pay: payFilter,
+          q: query,
+          from: params.from,
+          to: params.to,
+        }}
       />
     </main>
   );

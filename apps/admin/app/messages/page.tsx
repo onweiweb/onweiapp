@@ -1,10 +1,18 @@
-import { countNewContactMessages, listContactMessages } from "@onwei/core";
+import {
+  countNewContactMessages,
+  filterDate,
+  filterText,
+  listContactMessages,
+} from "@onwei/core";
 import { requirePageSession } from "../_lib/requirePageSession";
 import { pageWindow, parsePage, trimPage } from "../_lib/pagination";
 import {
   AdminBadge,
   AdminCard,
+  AdminFilterBar,
   AdminPager,
+  FilterDates,
+  FilterSearch,
   AdminTabLinks,
   EmptyState,
   PageHeader,
@@ -21,7 +29,13 @@ type TabId = (typeof TABS)[number]["id"];
 export default async function MessagesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; page?: string }>;
+  searchParams: Promise<{
+    tab?: string;
+    page?: string;
+    q?: string;
+    from?: string;
+    to?: string;
+  }>;
 }) {
   await requirePageSession("customer:view");
   const params = await searchParams;
@@ -29,10 +43,17 @@ export default async function MessagesPage({
     ? (params.tab as TabId)
     : "new";
   const page = parsePage(params.page);
+  const search = filterText(params.q);
+  const from = filterDate(params.from);
+  const to = filterDate(params.to);
+  const active = Boolean(search || from || to);
 
   const [fetched, newCount] = await Promise.all([
     listContactMessages({
       status: tab === "new" ? "NEW" : tab === "replied" ? "REPLIED" : undefined,
+      search,
+      from,
+      to,
       ...pageWindow(page),
     }),
     countNewContactMessages(),
@@ -54,10 +75,21 @@ export default async function MessagesPage({
             : t,
         )}
       />
+      <AdminFilterBar pathname="/messages" keep={{ tab }} active={active}>
+        <FilterSearch
+          label="Name, email, phone or words"
+          defaultValue={search}
+        />
+        <FilterDates label="Sent" from={from} to={to} />
+      </AdminFilterBar>
       {rows.length === 0 ? (
         <EmptyState
           title={
-            tab === "new" ? "Nothing waiting for a reply" : "No messages here"
+            active
+              ? "Nothing matches these filters"
+              : tab === "new"
+                ? "Nothing waiting for a reply"
+                : "No messages here"
           }
           description="New messages from the Contact Us page show up here."
         />
@@ -115,7 +147,7 @@ export default async function MessagesPage({
         pathname="/messages"
         page={page}
         hasNext={hasNext}
-        params={{ tab }}
+        params={{ tab, q: search, from, to }}
       />
     </main>
   );

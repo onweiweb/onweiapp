@@ -1,4 +1,5 @@
 import { prisma } from "@onwei/database";
+import { istDayRange } from "../admin/listFilters";
 import { writeAuditLog } from "../admin/auditLog";
 import type { AuditActor } from "../admin/types";
 import { toMinorUnits } from "../catalog/helpers";
@@ -168,11 +169,26 @@ export interface CodPayoutRow {
 }
 
 /** Payouts, newest first (admin COD money > Payouts). */
-export async function listCodPayouts(page: {
-  skip: number;
-  take: number;
-}): Promise<CodPayoutRow[]> {
+/** Filters for the COD money lists: search text and India dates. */
+export interface CodListFilters {
+  search?: string;
+  from?: string;
+  to?: string;
+}
+
+export async function listCodPayouts(
+  page: { skip: number; take: number },
+  filters: CodListFilters = {},
+): Promise<CodPayoutRow[]> {
+  const search = filters.search?.trim();
+  const paid = istDayRange(filters.from, filters.to);
   const rows = await prisma.codRemittance.findMany({
+    where: {
+      ...(search
+        ? { remittanceId: { contains: search, mode: "insensitive" } }
+        : {}),
+      ...(paid ? { remittanceDate: paid } : {}),
+    },
     orderBy: [{ remittanceDate: "desc" }, { id: "asc" }],
     include: { _count: { select: { orders: true } } },
     ...page,
@@ -205,14 +221,21 @@ export interface UnpaidCodRow {
 /** Delivered cash on delivery orders iThink hasn't paid out yet, oldest first. */
 export async function listUnpaidCodOrders(
   page: { skip: number; take: number },
+  filters: CodListFilters = {},
   now = new Date(),
 ): Promise<UnpaidCodRow[]> {
+  const search = filters.search?.trim();
+  const delivered = istDayRange(filters.from, filters.to);
   const rows = await prisma.order.findMany({
     where: {
       paymentMethod: "COD",
       status: { in: ["DELIVERED", "RETURN_REQUESTED", "RETURNED"] },
       codRemittanceId: null,
       deletedAt: null,
+      ...(search
+        ? { orderNumber: { contains: search, mode: "insensitive" } }
+        : {}),
+      ...(delivered ? { deliveredAt: delivered } : {}),
     },
     orderBy: [{ deliveredAt: { sort: "asc", nulls: "last" } }, { id: "asc" }],
     select: { id: true, orderNumber: true, total: true, deliveredAt: true },

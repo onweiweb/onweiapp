@@ -1,4 +1,5 @@
 import { Prisma, prisma } from "@onwei/database";
+import { istSheetDateTime } from "../dates/istFormat";
 import { writeAuditLog } from "../admin/auditLog";
 import type { AuditActor } from "../admin/types";
 import type { Attribution, GeoLocation } from "../analytics/attribution";
@@ -415,7 +416,7 @@ export async function exportApplicationsCsv(
     take: 10000,
   });
   const header = [
-    "Applied on",
+    "Applied on (India time)",
     "Status",
     "Name",
     "Email",
@@ -427,7 +428,7 @@ export async function exportApplicationsCsv(
   ];
   const lines = rows.map((r) =>
     [
-      r.submittedAt.toISOString(),
+      istSheetDateTime(r.submittedAt),
       r.status,
       r.fullName,
       r.email,

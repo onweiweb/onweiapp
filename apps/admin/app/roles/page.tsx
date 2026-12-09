@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { filterText } from "@onwei/core";
 import { prisma } from "@onwei/database";
 import { requirePageSession } from "../_lib/requirePageSession";
 import {
+  AdminFilterBar,
+  FilterSearch,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
@@ -11,10 +14,23 @@ import {
   PageHeader,
 } from "../_components/ui";
 
-export default async function RolesPage() {
+export default async function RolesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   await requirePageSession("role:create");
+  const query = filterText((await searchParams).q);
 
   const roles = await prisma.role.findMany({
+    where: query
+      ? {
+          OR: [
+            { name: { contains: query, mode: "insensitive" } },
+            { description: { contains: query, mode: "insensitive" } },
+          ],
+        }
+      : {},
     include: { _count: { select: { permissions: true, staffUsers: true } } },
     orderBy: { name: "asc" },
   });
@@ -31,9 +47,15 @@ export default async function RolesPage() {
         }
       />
 
+      <AdminFilterBar pathname="/roles" active={Boolean(query)}>
+        <FilterSearch label="Role name or description" defaultValue={query} />
+      </AdminFilterBar>
+
       {roles.length === 0 ? (
         <p className="text-onwei-blue/70">
-          No roles yet, add one, then assign it to a staff account.
+          {query
+            ? "No roles match this search."
+            : "No roles yet, add one, then assign it to a staff account."}
         </p>
       ) : (
         <AdminTable>

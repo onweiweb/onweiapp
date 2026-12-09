@@ -266,11 +266,41 @@ export async function listCardShipRows(input: {
   page: number;
   pageSize: number;
   now?: Date;
+  /** Name, phone, city, PIN code, Insider code or tracking number. */
+  search?: string;
 }): Promise<{ rows: CardShipRow[]; hasNext: boolean }> {
   const now = input.now ?? new Date();
   const skip = (Math.max(input.page, 1) - 1) * input.pageSize;
+  const search = input.search?.trim();
   const rows = await prisma.insiderCardAddress.findMany({
-    where: viewWhere(input.view, now),
+    where: {
+      AND: [
+        viewWhere(input.view, now),
+        ...(search
+          ? [
+              {
+                OR: [
+                  {
+                    fullName: {
+                      contains: search,
+                      mode: "insensitive" as const,
+                    },
+                  },
+                  { phone: { contains: search.replace(/\s+/g, "") } },
+                  { city: { contains: search, mode: "insensitive" as const } },
+                  { postalCode: { contains: search } },
+                  {
+                    waitlistEntry: {
+                      insiderCode: { equals: search.toUpperCase() },
+                    },
+                  },
+                  { shipments: { some: { awb: { contains: search } } } },
+                ],
+              },
+            ]
+          : []),
+      ],
+    },
     skip,
     take: input.pageSize + 1,
     orderBy: [{ submittedAt: "asc" }, { id: "asc" }],

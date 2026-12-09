@@ -1,5 +1,7 @@
 import Link from "next/link";
 import {
+  filterOneOf,
+  filterText,
   formatCurrency,
   listCouponsForAdmin,
   listGiftableItems,
@@ -10,7 +12,11 @@ import { hasPermission } from "@onwei/auth";
 import { requirePageSession } from "../_lib/requirePageSession";
 import {
   AdminBadge,
+  AdminFilterBar,
   AdminTabLinks,
+  FilterCount,
+  FilterSearch,
+  FilterSelect,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
@@ -59,7 +65,13 @@ const STATE: Record<CouponState, { label: string; tone: StatusTone }> = {
 export default async function CouponsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; group?: string }>;
+  searchParams: Promise<{
+    tab?: string;
+    group?: string;
+    q?: string;
+    state?: string;
+    on?: string;
+  }>;
 }) {
   const staff = await requirePageSession("coupon:create");
   const params = await searchParams;
@@ -80,7 +92,7 @@ export default async function CouponsPage({
         }
       />
       <AdminTabLinks basePath="/coupons" tabs={TABS} active={tab} />
-      {tab === "coupons" ? <CouponsTab group={params.group} /> : null}
+      {tab === "coupons" ? <CouponsTab params={params} /> : null}
       {tab === "insider" ? (
         <InsiderDiscountTab canManage={can("waitlist:manage")} />
       ) : null}
@@ -102,13 +114,33 @@ async function CheckerTab() {
   );
 }
 
-async function CouponsTab({ group }: { group?: string }) {
+async function CouponsTab({
+  params,
+}: {
+  params: { group?: string; q?: string; state?: string; on?: string };
+}) {
   const all = await listCouponsForAdmin();
-  const active = GROUPS.some((g) => g.id === group)
-    ? (group as CouponGroup | "ALL")
+  const active = GROUPS.some((g) => g.id === params.group)
+    ? (params.group as CouponGroup | "ALL")
     : "ALL";
-  const coupons =
-    active === "ALL" ? all : all.filter((c) => c.group === active);
+  const query = filterText(params.q)?.toUpperCase();
+  const state = filterOneOf(params.state, Object.keys(STATE) as CouponState[]);
+  const on = filterOneOf(
+    params.on,
+    Object.keys(APPLIES_TO) as (keyof typeof APPLIES_TO)[],
+  );
+  const filtering = Boolean(query || state || on);
+  // The whole list is already loaded (state is worked out per coupon), so
+  // these filters run here rather than in the database.
+  const coupons = all.filter(
+    (c) =>
+      (active === "ALL" || c.group === active) &&
+      (!query ||
+        c.code.toUpperCase().includes(query) ||
+        c.summary.toUpperCase().includes(query)) &&
+      (!state || c.state === state) &&
+      (!on || c.appliesTo === on),
+  );
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
@@ -132,9 +164,46 @@ async function CouponsTab({ group }: { group?: string }) {
           );
         })}
       </div>
+      <AdminFilterBar
+        pathname="/coupons"
+        keep={{ tab: "coupons", group: active === "ALL" ? undefined : active }}
+        active={filtering}
+      >
+        <FilterSearch
+          label="Code or what it gives"
+          defaultValue={params.q?.trim()}
+        />
+        <FilterSelect
+          label="Status"
+          name="state"
+          allLabel="Any status"
+          defaultValue={state}
+          options={Object.entries(STATE).map(([value, info]) => ({
+            value,
+            label: info.label,
+          }))}
+        />
+        <FilterSelect
+          label="Works on"
+          name="on"
+          allLabel="Any order type"
+          defaultValue={on}
+          options={Object.entries(APPLIES_TO).map(([value, label]) => ({
+            value,
+            label,
+          }))}
+        />
+      </AdminFilterBar>
+      {filtering ? <FilterCount total={coupons.length} noun="coupons" /> : null}
       {coupons.length === 0 ? (
         <EmptyState
-          title={active === "ALL" ? "No coupons yet" : "None of this type yet"}
+          title={
+            filtering
+              ? "Nothing matches these filters"
+              : active === "ALL"
+                ? "No coupons yet"
+                : "None of this type yet"
+          }
           description={
             active === "CREDIT"
               ? "Personal credits are made when a pre-order is cancelled."

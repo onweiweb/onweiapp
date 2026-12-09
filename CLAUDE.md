@@ -91,6 +91,10 @@ read before assuming something that looks broken is a missing asset.
 - No em dash (long dash) anywhere: code, comments, UI copy, docs, seed data. Use a comma, period, or two sentences.
 - Rate limits use `createLazyLimiter` (`packages/core/src/rateLimit/lazyLimiter.ts`), not a fresh Upstash setup.
 - Admin lists page with `apps/admin/app/_lib/pagination.ts` plus `AdminPager`, never a bare `take: N`.
+- Every admin list has filters (owner, 2026-12-09): `AdminFilterBar` with `FilterSearch` / `FilterSelect` / `FilterDates`
+  (kit), values in the link, read with `filterText` / `filterOneOf` / `filterDate` / `istDayRange` (core
+  `admin/listFilters.ts`), filtering done in the database, and the pager gets the same params. A CSV export exports only
+  the filtered rows (same filter reader as the page, see `insiders/_memberFilters.ts`).
 - State changes (orders, and later shipments, payments, invoices) use a transaction with a compare-and-set
   on the old status, and write history and audit rows in the same transaction.
 - Orders, checkout, payments, coupons, returns, pre-orders and delivery (iThink, section 19) are built and live (see

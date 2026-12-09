@@ -1,3 +1,4 @@
+import { formatIstDate } from "@onwei/core";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@onwei/database";
@@ -112,7 +113,7 @@ export default async function CustomerDetailPage({
             {customer.consentLogs.map((log) => (
               <li key={log.id}>
                 {CONSENT_TYPE_LABELS[log.consentType]} (v{log.version}) -{" "}
-                {log.acceptedAt.toLocaleDateString()}
+                {formatIstDate(log.acceptedAt)}
               </li>
             ))}
           </ul>

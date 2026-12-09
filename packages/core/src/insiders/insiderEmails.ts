@@ -1,4 +1,5 @@
 import { prisma } from "@onwei/database";
+import type { Prisma } from "@onwei/database";
 import { writeAuditLog } from "../admin/auditLog";
 import type { AuditActor } from "../admin/types";
 
@@ -33,10 +34,15 @@ export async function getInsiderOverview(): Promise<InsiderOverview> {
     cardsPosted,
   ] = await Promise.all([
     prisma.waitlistEntry.count({ where: { status: "APPROVED" } }),
-    prisma.waitlistEntry.count({ where: { insiderCode: { not: null } } }),
-    prisma.waitlistEntry.count({ where: { codeEmailedAt: { not: null } } }),
+    prisma.waitlistEntry.count({
+      where: { status: "APPROVED", insiderCode: { not: null } },
+    }),
+    prisma.waitlistEntry.count({
+      where: { status: "APPROVED", codeEmailedAt: { not: null } },
+    }),
     prisma.waitlistEntry.count({
       where: {
+        status: "APPROVED",
         insiderCode: { not: null },
         codeEmailedAt: null,
         unsubscribedAt: null,
@@ -80,6 +86,8 @@ export async function claimInsiderEmailBatch(
   const staleBefore = new Date(now.getTime() - STALE_CLAIM_MS);
   const candidates = await prisma.waitlistEntry.findMany({
     where: {
+      // Members only: applicants waiting or rejected never get this email.
+      status: "APPROVED",
       insiderCode: { not: null },
       codeEmailedAt: null,
       unsubscribedAt: null,
@@ -170,15 +178,30 @@ export async function listInsiderEmailStatus(input: {
   pageSize: number;
   show: "notSent" | "sent" | "all";
   now?: Date;
+  /** Name, email or Insider code. */
+  search?: string;
 }): Promise<{ rows: InsiderEmailListRow[]; hasNext: boolean; total: number }> {
   const now = input.now ?? new Date();
   const staleBefore = new Date(now.getTime() - STALE_CLAIM_MS);
-  const where =
-    input.show === "sent"
+  const search = input.search?.trim();
+  // Members only: applications live in Insiders > Applications.
+  const where: Prisma.WaitlistEntryWhereInput = {
+    status: "APPROVED",
+    ...(input.show === "sent"
       ? { codeEmailedAt: { not: null } }
       : input.show === "notSent"
         ? { codeEmailedAt: null }
-        : {};
+        : {}),
+    ...(search
+      ? {
+          OR: [
+            { fullName: { contains: search, mode: "insensitive" } },
+            { email: { contains: search, mode: "insensitive" } },
+            { insiderCode: { equals: search.toUpperCase() } },
+          ],
+        }
+      : {}),
+  };
   const skip = (Math.max(input.page, 1) - 1) * input.pageSize;
   const [rows, total] = await Promise.all([
     prisma.waitlistEntry.findMany({

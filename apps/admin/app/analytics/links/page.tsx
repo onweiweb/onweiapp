@@ -1,5 +1,7 @@
 import {
   UTM_CHANNELS,
+  filterOneOf,
+  filterText,
   listKnownCampaigns,
   listTrackedLinks,
 } from "@onwei/core";
@@ -8,7 +10,10 @@ import { requirePageSession } from "../../_lib/requirePageSession";
 import { UtmLinkBuilder } from "../../_components/UtmLinkBuilder";
 import { SavedLinkActions } from "../../_components/SavedLinkActions";
 import {
+  AdminFilterBar,
   AdminPager,
+  FilterSearch,
+  FilterSelect,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
@@ -43,15 +48,22 @@ async function getProductPages() {
 export default async function UtmLinksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; channel?: string; q?: string }>;
 }) {
   await requirePageSession("waitlist:view");
-  const page = parsePage((await searchParams).page);
+  const params = await searchParams;
+  const page = parsePage(params.page);
+  const channel = filterOneOf(
+    params.channel,
+    UTM_CHANNELS.map((c) => c.id),
+  );
+  const search = filterText(params.q);
+  const active = Boolean(channel || search);
   // Suggestions are a nicety, so a failure here must not break the page.
   const [productPages, campaigns, saved] = await Promise.all([
     getProductPages().catch(() => []),
     listKnownCampaigns().catch(() => []),
-    listTrackedLinks(pageWindow(page)),
+    listTrackedLinks(pageWindow(page), { channelId: channel, search }),
   ]);
   const { rows: links, hasNext } = trimPage(saved);
   const channelLabel = (id: string) =>
@@ -74,9 +86,27 @@ export default async function UtmLinksPage({
         <h2 className="font-display text-lg font-semibold uppercase">
           Links you&apos;ve made
         </h2>
+        <AdminFilterBar pathname="/analytics/links" active={active}>
+          <FilterSelect
+            label="Shared on"
+            name="channel"
+            allLabel="Anywhere"
+            defaultValue={channel}
+            options={UTM_CHANNELS.map(({ id, label }) => ({
+              value: id,
+              label,
+            }))}
+          />
+          <FilterSearch
+            label="Campaign, extra label or page"
+            defaultValue={search}
+          />
+        </AdminFilterBar>
         {links.length === 0 && page === 1 ? (
           <p className="text-onwei-blue/70">
-            Links you make will show up here, so you can copy them again later.
+            {active
+              ? "No links match these filters."
+              : "Links you make will show up here, so you can copy them again later."}
           </p>
         ) : (
           <AdminTable>
@@ -115,7 +145,12 @@ export default async function UtmLinksPage({
             </tbody>
           </AdminTable>
         )}
-        <AdminPager pathname="/analytics/links" page={page} hasNext={hasNext} />
+        <AdminPager
+          pathname="/analytics/links"
+          page={page}
+          hasNext={hasNext}
+          params={{ channel, q: search }}
+        />
       </section>
     </main>
   );

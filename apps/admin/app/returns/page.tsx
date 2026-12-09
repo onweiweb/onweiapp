@@ -1,17 +1,26 @@
 import Link from "next/link";
 import {
+  filterDate,
+  filterOneOf,
+  filterText,
   formatCurrency,
+  istDayRange,
   getReturnPickups,
   readIthinkConfig,
 } from "@onwei/core";
-import { prisma, type ReturnStatus } from "@onwei/database";
+import { prisma, type Prisma, type ReturnStatus } from "@onwei/database";
 import { requirePageSession } from "../_lib/requirePageSession";
 import { pageWindow, parsePage, trimPage } from "../_lib/pagination";
 import { RETURN_STATUS_LABELS } from "../_lib/orderStatusLabels";
 import { ReturnSteps } from "../_components/OrderActions";
 import {
   AdminBadge,
+  AdminFilterBar,
   AdminPager,
+  FilterCount,
+  FilterDates,
+  FilterSearch,
+  FilterSelect,
   AdminTabLinks,
   AdminTable,
   AdminTableCell,
@@ -32,29 +41,82 @@ const TABS = [
 export default async function ReturnsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; page?: string }>;
+  searchParams: Promise<{
+    tab?: string;
+    page?: string;
+    status?: string;
+    kind?: string;
+    q?: string;
+    from?: string;
+    to?: string;
+  }>;
 }) {
   await requirePageSession("return:view");
-  const { tab: tabParam, page: pageParam } = await searchParams;
-  const tab = tabParam === "done" ? "done" : "open";
-  const page = parsePage(pageParam);
+  const params = await searchParams;
+  const tab = params.tab === "done" ? "done" : "open";
+  const page = parsePage(params.page);
+  const tabStatuses = (
+    Object.keys(RETURN_STATUS_LABELS) as ReturnStatus[]
+  ).filter((s) => (tab === "open" ? OPEN.includes(s) : !OPEN.includes(s)));
+  const status = filterOneOf(params.status, tabStatuses);
+  const kind = filterOneOf(params.kind, ["REFUND", "EXCHANGE"]);
+  const query = filterText(params.q);
+  const from = filterDate(params.from);
+  const to = filterDate(params.to);
+  const requested = istDayRange(from, to);
+  const active = Boolean(status || kind || query || requested);
 
-  const fetched = await prisma.returnRequest.findMany({
-    where: { status: tab === "open" ? { in: OPEN } : { notIn: OPEN } },
-    include: {
-      order: {
-        select: {
-          id: true,
-          orderNumber: true,
-          paymentMethod: true,
-          customer: { select: { name: true, email: true } },
+  const where: Prisma.ReturnRequestWhereInput = {
+    status: status ?? (tab === "open" ? { in: OPEN } : { notIn: OPEN }),
+    ...(kind ? { resolution: kind } : {}),
+    ...(requested ? { requestedAt: requested } : {}),
+    ...(query
+      ? {
+          OR: [
+            {
+              order: { orderNumber: { contains: query, mode: "insensitive" } },
+            },
+            {
+              order: {
+                customer: { name: { contains: query, mode: "insensitive" } },
+              },
+            },
+            {
+              order: {
+                customer: { email: { contains: query, mode: "insensitive" } },
+              },
+            },
+            {
+              orderItem: {
+                productName: { contains: query, mode: "insensitive" },
+              },
+            },
+          ],
+        }
+      : {}),
+  };
+  const [fetched, total] = await Promise.all([
+    prisma.returnRequest.findMany({
+      where,
+      include: {
+        order: {
+          select: {
+            id: true,
+            orderNumber: true,
+            paymentMethod: true,
+            customer: { select: { name: true, email: true } },
+          },
         },
+        orderItem: { select: { productName: true, sku: true } },
       },
-      orderItem: { select: { productName: true, sku: true } },
-    },
-    orderBy: [{ requestedAt: tab === "open" ? "asc" : "desc" }, { id: "asc" }],
-    ...pageWindow(page),
-  });
+      orderBy: [
+        { requestedAt: tab === "open" ? "asc" : "desc" },
+        { id: "asc" },
+      ],
+      ...pageWindow(page),
+    }),
+    active ? prisma.returnRequest.count({ where }) : Promise.resolve(0),
+  ]);
   const { rows, hasNext } = trimPage(fetched);
   const pickups = await getReturnPickups(rows.map((r) => r.id));
   const ithinkConnected = readIthinkConfig() !== null;
@@ -67,12 +129,43 @@ export default async function ReturnsPage({
       />
       <AdminTabLinks basePath="/returns" tabs={TABS} active={tab} />
 
+      <AdminFilterBar pathname="/returns" keep={{ tab }} active={active}>
+        <FilterSearch
+          label="Order number, customer or product"
+          defaultValue={query}
+        />
+        <FilterSelect
+          label="Status"
+          name="status"
+          allLabel="Any status"
+          defaultValue={status}
+          options={tabStatuses.map((s) => ({
+            value: s,
+            label: RETURN_STATUS_LABELS[s],
+          }))}
+        />
+        <FilterSelect
+          label="They want"
+          name="kind"
+          allLabel="Refund or exchange"
+          defaultValue={kind}
+          options={[
+            { value: "REFUND", label: "Refund" },
+            { value: "EXCHANGE", label: "Exchange" },
+          ]}
+        />
+        <FilterDates label="Asked" from={from} to={to} />
+      </AdminFilterBar>
+      {active ? <FilterCount total={total} noun="returns" /> : null}
+
       {rows.length === 0 ? (
         <EmptyState
           title={
-            tab === "open"
-              ? "Nothing waiting on you"
-              : "No finished returns yet"
+            active
+              ? "Nothing matches these filters"
+              : tab === "open"
+                ? "Nothing waiting on you"
+                : "No finished returns yet"
           }
           description={
             tab === "open" ? "New return requests show up here." : undefined
@@ -162,7 +255,7 @@ export default async function ReturnsPage({
         pathname="/returns"
         page={page}
         hasNext={hasNext}
-        params={{ tab }}
+        params={{ tab, status, kind, q: query, from, to }}
       />
     </main>
   );

@@ -1,4 +1,5 @@
 import { prisma } from "@onwei/database";
+import { istDayRange } from "../admin/listFilters";
 import type { ContactStatus } from "@onwei/database";
 import { writeAuditLog } from "../admin/auditLog";
 import type { AuditActor } from "../admin/types";
@@ -101,11 +102,31 @@ export interface ContactMessageRow {
 /** Newest first. Pass the admin pager's skip/take (it asks for one extra). */
 export async function listContactMessages(input: {
   status?: ContactStatus;
+  /** Name, email, phone or words in the message. */
+  search?: string;
+  /** India dates (YYYY-MM-DD), inclusive. */
+  from?: string;
+  to?: string;
   skip: number;
   take: number;
 }): Promise<ContactMessageRow[]> {
+  const search = input.search?.trim();
+  const sent = istDayRange(input.from, input.to);
   return prisma.contactMessage.findMany({
-    where: input.status ? { status: input.status } : {},
+    where: {
+      ...(input.status ? { status: input.status } : {}),
+      ...(sent ? { createdAt: sent } : {}),
+      ...(search
+        ? {
+            OR: [
+              { fullName: { contains: search, mode: "insensitive" } },
+              { email: { contains: search, mode: "insensitive" } },
+              { phone: { contains: search.replace(/\s+/g, "") } },
+              { message: { contains: search, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: input.skip,
     take: input.take,

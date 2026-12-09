@@ -1,12 +1,22 @@
 import Link from "next/link";
+import {
+  filterOneOf,
+  filterText,
+  istDayRange,
+  formatIstDate,
+} from "@onwei/core";
 import { prisma } from "@onwei/database";
+import type { Prisma } from "@onwei/database";
 import { requirePageSession } from "../_lib/requirePageSession";
 import { pageWindow, parsePage, trimPage } from "../_lib/pagination";
 import {
   AdminBadge,
-  AdminButton,
-  AdminInput,
+  AdminFilterBar,
   AdminPager,
+  FilterCount,
+  FilterDates,
+  FilterSearch,
+  FilterSelect,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
@@ -18,29 +28,52 @@ import {
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    page?: string;
+    status?: string;
+    ordered?: string;
+    from?: string;
+    to?: string;
+  }>;
 }) {
   await requirePageSession("customer:view");
-  const { q, page: pageParam } = await searchParams;
-  const page = parsePage(pageParam);
-  const query = q?.trim();
+  const params = await searchParams;
+  const page = parsePage(params.page);
+  const query = filterText(params.q);
+  const status = filterOneOf(params.status, ["ACTIVE", "SUSPENDED"]);
+  const ordered = filterOneOf(params.ordered, ["yes", "no"]);
+  const joined = istDayRange(params.from, params.to);
+  const active = Boolean(query || status || ordered || joined);
 
-  const fetched = await prisma.customer.findMany({
-    where: {
-      deletedAt: null,
-      ...(query
-        ? {
-            OR: [
-              { email: { contains: query, mode: "insensitive" } },
-              { phone: { contains: query } },
-              { name: { contains: query, mode: "insensitive" } },
-            ],
-          }
-        : {}),
-    },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    ...pageWindow(page),
-  });
+  const placedOrder: Prisma.OrderWhereInput = {
+    deletedAt: null,
+    status: { notIn: ["PENDING", "CANCELLED"] },
+  };
+  const where: Prisma.CustomerWhereInput = {
+    deletedAt: null,
+    ...(status ? { status } : {}),
+    ...(joined ? { createdAt: joined } : {}),
+    ...(ordered === "yes" ? { orders: { some: placedOrder } } : {}),
+    ...(ordered === "no" ? { orders: { none: placedOrder } } : {}),
+    ...(query
+      ? {
+          OR: [
+            { email: { contains: query, mode: "insensitive" } },
+            { phone: { contains: query.replace(/\s+/g, "") } },
+            { name: { contains: query, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+  const [fetched, total] = await Promise.all([
+    prisma.customer.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...pageWindow(page),
+    }),
+    active ? prisma.customer.count({ where }) : Promise.resolve(0),
+  ]);
   const { rows: customers, hasNext } = trimPage(fetched);
 
   return (
@@ -48,24 +81,38 @@ export default async function CustomersPage({
       <PageHeader
         title="Customers"
         description="People who have created an account on the storefront."
-        actions={
-          <>
-            <form className="flex items-center gap-2">
-              <AdminInput
-                name="q"
-                defaultValue={query ?? ""}
-                placeholder="Search by name, email, or phone"
-              />
-              <AdminButton type="submit" variant="secondary">
-                Search
-              </AdminButton>
-            </form>
-          </>
-        }
       />
 
+      <AdminFilterBar pathname="/customers" active={active}>
+        <FilterSearch label="Name, email or phone" defaultValue={query} />
+        <FilterSelect
+          label="Account"
+          name="status"
+          allLabel="Any account"
+          defaultValue={status}
+          options={[
+            { value: "ACTIVE", label: "Active" },
+            { value: "SUSPENDED", label: "Suspended" },
+          ]}
+        />
+        <FilterSelect
+          label="Orders"
+          name="ordered"
+          allLabel="With or without orders"
+          defaultValue={ordered}
+          options={[
+            { value: "yes", label: "Has ordered" },
+            { value: "no", label: "Never ordered" },
+          ]}
+        />
+        <FilterDates label="Joined" from={params.from} to={params.to} />
+      </AdminFilterBar>
+      {active ? <FilterCount total={total} noun="customers" /> : null}
+
       {customers.length === 0 ? (
-        <p className="text-onwei-blue/70">No customers match that search.</p>
+        <p className="text-onwei-blue/70">
+          {active ? "No customers match these filters." : "No customers yet."}
+        </p>
       ) : (
         <AdminTable>
           <AdminTableHead>
@@ -96,7 +143,7 @@ export default async function CustomersPage({
                   </AdminBadge>
                 </AdminTableCell>
                 <AdminTableCell>
-                  {customer.createdAt.toLocaleDateString()}
+                  {formatIstDate(customer.createdAt)}
                 </AdminTableCell>
               </AdminTableRow>
             ))}
@@ -107,7 +154,13 @@ export default async function CustomersPage({
         pathname="/customers"
         page={page}
         hasNext={hasNext}
-        params={{ q: query }}
+        params={{
+          q: query,
+          status,
+          ordered,
+          from: params.from,
+          to: params.to,
+        }}
       />
     </main>
   );

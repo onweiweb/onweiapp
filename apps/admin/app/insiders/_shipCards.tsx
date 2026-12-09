@@ -1,6 +1,7 @@
 import {
   CARD_SHIP_VIEWS,
   countCardShipViews,
+  filterText,
   getCardParcelSettings,
   INDIAN_STATES,
   istDateOf,
@@ -9,7 +10,13 @@ import {
   type CardShipView,
 } from "@onwei/core";
 import { PAGE_SIZE } from "../_lib/pagination";
-import { AdminCard, AdminPager, EmptyState } from "../_components/ui";
+import {
+  AdminCard,
+  AdminFilterBar,
+  AdminPager,
+  EmptyState,
+  FilterSearch,
+} from "../_components/ui";
 import {
   CardShipTable,
   EnvelopeButton,
@@ -54,15 +61,18 @@ export async function ShipCardsTab({
   canManage,
   view,
   page,
+  q,
 }: {
   canManage: boolean;
   view: CardShipView;
   page: number;
+  q?: string;
 }) {
   const now = new Date();
+  const search = filterText(q);
   const [counts, { rows, hasNext }, envelope] = await Promise.all([
     countCardShipViews(now),
-    listCardShipRows({ view, page, pageSize: PAGE_SIZE, now }),
+    listCardShipRows({ view, page, pageSize: PAGE_SIZE, now, search }),
     getCardParcelSettings(),
   ]);
   const config = readIthinkConfig();
@@ -171,9 +181,20 @@ export async function ShipCardsTab({
         ) : null}
       </div>
 
+      <AdminFilterBar
+        pathname="/insiders"
+        keep={{ tab: "ship", view }}
+        active={Boolean(search)}
+      >
+        <FilterSearch
+          label="Name, phone, city, PIN, Insider code or tracking number"
+          defaultValue={search}
+        />
+      </AdminFilterBar>
+
       {data.length === 0 ? (
         <EmptyState
-          title={EMPTY[view].title}
+          title={search ? "Nothing matches this search" : EMPTY[view].title}
           description={EMPTY[view].description}
         />
       ) : (
@@ -189,7 +210,7 @@ export async function ShipCardsTab({
         pathname="/insiders"
         page={page}
         hasNext={hasNext}
-        params={{ tab: "ship", view }}
+        params={{ tab: "ship", view, q: search }}
       />
     </div>
   );

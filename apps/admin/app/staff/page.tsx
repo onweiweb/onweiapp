@@ -1,8 +1,13 @@
 import Link from "next/link";
+import { filterOneOf, filterText } from "@onwei/core";
 import { prisma } from "@onwei/database";
 import { requirePageSession } from "../_lib/requirePageSession";
 import {
   AdminBadge,
+  AdminFilterBar,
+  FilterCount,
+  FilterSearch,
+  FilterSelect,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
@@ -12,10 +17,29 @@ import {
   PageHeader,
 } from "../_components/ui";
 
-export default async function StaffPage() {
+export default async function StaffPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string }>;
+}) {
   await requirePageSession("staffUser:create");
+  const params = await searchParams;
+  const query = filterText(params.q);
+  const status = filterOneOf(params.status, ["active", "off"]);
+  const active = Boolean(query || status);
 
   const staffUsers = await prisma.staffUser.findMany({
+    where: {
+      ...(status ? { isActive: status === "active" } : {}),
+      ...(query
+        ? {
+            OR: [
+              { name: { contains: query, mode: "insensitive" } },
+              { email: { contains: query, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    },
     include: { roles: { include: { role: true } } },
     orderBy: { name: "asc" },
   });
@@ -31,6 +55,23 @@ export default async function StaffPage() {
           </>
         }
       />
+
+      <AdminFilterBar pathname="/staff" active={active}>
+        <FilterSearch label="Name or email" defaultValue={query} />
+        <FilterSelect
+          label="Status"
+          name="status"
+          allLabel="Everyone"
+          defaultValue={status}
+          options={[
+            { value: "active", label: "Active" },
+            { value: "off", label: "Deactivated" },
+          ]}
+        />
+      </AdminFilterBar>
+      {active ? (
+        <FilterCount total={staffUsers.length} noun="staff members" />
+      ) : null}
 
       <AdminTable>
         <AdminTableHead>

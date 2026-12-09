@@ -3,6 +3,7 @@ import {
   type WhatsAppPurpose,
   type WhatsAppStatus,
 } from "@onwei/database";
+import { istDayRange } from "../../admin/listFilters";
 
 /**
  * The WhatsApp send log for admin: every message, newest first, with who it
@@ -46,12 +47,16 @@ export interface WhatsAppLogFilter {
   status?: WhatsAppStatus;
   /** Last digits of the number, 3 to 10 digits. */
   phoneEnding?: string;
+  /** India dates (YYYY-MM-DD), inclusive. */
+  from?: string;
+  to?: string;
 }
 
 export async function listWhatsAppMessages(
   filter: WhatsAppLogFilter,
 ): Promise<{ rows: WhatsAppLogRow[]; hasNext: boolean }> {
   const ending = (filter.phoneEnding ?? "").replace(/\D/g, "").slice(-10);
+  const sentRange = istDayRange(filter.from, filter.to);
   const rows = await prisma.whatsAppMessage.findMany({
     where: {
       ...(filter.purpose
@@ -62,6 +67,7 @@ export async function listWhatsAppMessages(
       ...(filter.campaignId ? { campaignId: filter.campaignId } : {}),
       ...(filter.status ? { status: filter.status } : {}),
       ...(ending.length >= 3 ? { phone: { endsWith: ending } } : {}),
+      ...(sentRange ? { createdAt: sentRange } : {}),
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: (Math.max(filter.page, 1) - 1) * filter.pageSize,

@@ -1,33 +1,67 @@
 import { prisma } from "@onwei/database";
+import { istSheetDateTime } from "../dates/istFormat";
 import type { Prisma } from "@onwei/database";
 import type {
   ListWaitlistEntriesInput,
   ListWaitlistEntriesResult,
+  WaitlistMemberFilters,
   WaitlistStats,
 } from "./types";
+import { istDayRange } from "../admin/listFilters";
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 200;
+
+/** Prisma condition for Insiders > Members with these filters (members only). */
+export function waitlistMemberWhere(
+  filters: WaitlistMemberFilters = {},
+): Prisma.WaitlistEntryWhereInput {
+  const search = filters.search?.trim();
+  const joined = istDayRange(filters.from, filters.to);
+  const and: Prisma.WaitlistEntryWhereInput[] = [];
+  if (search) {
+    const digits = search.replace(/\s+/g, "");
+    and.push({
+      OR: [
+        { fullName: { contains: search, mode: "insensitive" } },
+        { email: { contains: search, mode: "insensitive" } },
+        { phone: { contains: digits } },
+        { insiderCode: { equals: digits.toUpperCase() } },
+        { city: { contains: search, mode: "insensitive" } },
+      ],
+    });
+  }
+  if (filters.fitness === "none") and.push({ movementFlex: null });
+  if (filters.fitness === "low") and.push({ movementFlex: { lte: 33 } });
+  if (filters.fitness === "mid")
+    and.push({ movementFlex: { gte: 34, lte: 66 } });
+  if (filters.fitness === "high") and.push({ movementFlex: { gte: 67 } });
+  if (filters.linkSource === "direct") and.push({ utmSource: null });
+  else if (filters.linkSource) and.push({ utmSource: filters.linkSource });
+  if (filters.address === "yes") and.push({ cardAddress: { isNot: null } });
+  if (filters.address === "no") and.push({ cardAddress: { is: null } });
+  if (filters.emails === "on") and.push({ unsubscribedAt: null });
+  if (filters.emails === "off") and.push({ unsubscribedAt: { not: null } });
+  if (joined) and.push({ submittedAt: joined });
+  return { status: "APPROVED", ...(and.length ? { AND: and } : {}) };
+}
+
+/** Every link source members came from, for the filter dropdown. */
+export async function listWaitlistLinkSources(): Promise<string[]> {
+  const rows = await prisma.waitlistEntry.groupBy({
+    by: ["utmSource"],
+    where: { status: "APPROVED", utmSource: { not: null } },
+    orderBy: { utmSource: "asc" },
+  });
+  return rows.flatMap((r) => (r.utmSource ? [r.utmSource] : []));
+}
 
 export async function listWaitlistEntries(
   input: ListWaitlistEntriesInput = {},
 ): Promise<ListWaitlistEntriesResult> {
   const pageSize = Math.min(input.pageSize ?? DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
   const page = Math.max(input.page ?? 1, 1);
-  const search = input.search?.trim();
-
-  // Members only: applications are listed in Insiders > Applications.
-  const where: Prisma.WaitlistEntryWhereInput = search
-    ? {
-        status: "APPROVED",
-        OR: [
-          { fullName: { contains: search, mode: "insensitive" } },
-          { email: { contains: search, mode: "insensitive" } },
-          { phone: { contains: search } },
-          { insiderCode: { equals: search.replace(/\s+/g, "").toUpperCase() } },
-        ],
-      }
-    : { status: "APPROVED" };
+  const where = waitlistMemberWhere(input);
 
   const skip = (page - 1) * pageSize;
   const [fetched, total] = await Promise.all([
@@ -83,9 +117,11 @@ function csvEscape(value: string): string {
  * scale (thousands, not millions, of rows before December). Revisit if this
  * ever needs to stream rather than build the whole string in memory.
  */
-export async function exportWaitlistEntriesToCsv(): Promise<string> {
+export async function exportWaitlistEntriesToCsv(
+  filters: WaitlistMemberFilters = {},
+): Promise<string> {
   const entries = await prisma.waitlistEntry.findMany({
-    where: { status: "APPROVED" },
+    where: waitlistMemberWhere(filters),
     orderBy: { submittedAt: "desc" },
   });
 
@@ -104,7 +140,7 @@ export async function exportWaitlistEntriesToCsv(): Promise<string> {
     "Link medium",
     "Campaign",
     "Link content",
-    "Submitted at",
+    "Submitted at (India time)",
     "Status",
   ];
   const rows = entries.map((entry) => [
@@ -122,7 +158,7 @@ export async function exportWaitlistEntriesToCsv(): Promise<string> {
     csvEscape(entry.utmMedium ?? ""),
     csvEscape(entry.utmCampaign ?? ""),
     csvEscape(entry.utmContent ?? ""),
-    entry.submittedAt.toISOString(),
+    istSheetDateTime(entry.submittedAt),
     entry.unsubscribedAt ? "Unsubscribed" : "Active",
   ]);
 

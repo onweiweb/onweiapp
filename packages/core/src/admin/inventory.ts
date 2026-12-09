@@ -92,10 +92,38 @@ export async function adjustInventory(
 }
 
 /** Flat variant x warehouse stock list for the admin inventory screen. */
-export async function listInventory(options?: { lowStockOnly?: boolean }) {
+export interface InventoryListOptions {
+  lowStockOnly?: boolean;
+  /** Product name or SKU. */
+  search?: string;
+  categoryId?: string;
+  /** "out": nothing on hand; "low": at or under its reorder level. */
+  stock?: "low" | "out";
+}
+
+export async function listInventory(options: InventoryListOptions = {}) {
+  const search = options.search?.trim();
   const rows = await prisma.inventory.findMany({
     // Deleted products no longer count toward stock lists or "running low".
-    where: { productVariant: { product: { deletedAt: null } } },
+    where: {
+      productVariant: {
+        product: {
+          deletedAt: null,
+          ...(options.categoryId ? { categoryId: options.categoryId } : {}),
+        },
+        ...(search
+          ? {
+              OR: [
+                { sku: { contains: search, mode: "insensitive" } },
+                {
+                  product: { name: { contains: search, mode: "insensitive" } },
+                },
+              ],
+            }
+          : {}),
+      },
+      ...(options.stock === "out" ? { quantityOnHand: { lte: 0 } } : {}),
+    },
     include: {
       productVariant: { include: { product: true } },
       warehouse: true,
@@ -103,6 +131,7 @@ export async function listInventory(options?: { lowStockOnly?: boolean }) {
     orderBy: { productVariant: { sku: "asc" } },
   });
 
-  if (!options?.lowStockOnly) return rows;
+  // Comparing two columns isn't something Prisma can filter on.
+  if (!options.lowStockOnly && options.stock !== "low") return rows;
   return rows.filter((row) => row.quantityOnHand <= row.reorderThreshold);
 }

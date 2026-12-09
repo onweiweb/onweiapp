@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { hasPermission } from "@onwei/auth";
 import {
+  filterDate,
+  filterText,
   formatCurrency,
   istDateOf,
   listCodPayouts,
@@ -10,8 +12,11 @@ import {
 import { requirePageSession } from "../_lib/requirePageSession";
 import { pageWindow, parsePage, trimPage } from "../_lib/pagination";
 import {
+  AdminFilterBar,
   AdminPager,
   AdminTabLinks,
+  FilterDates,
+  FilterSearch,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
@@ -30,7 +35,13 @@ const TABS = [
 export default async function CodMoneyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; page?: string }>;
+  searchParams: Promise<{
+    tab?: string;
+    page?: string;
+    q?: string;
+    from?: string;
+    to?: string;
+  }>;
 }) {
   const staff = await requirePageSession("order:view");
   const canImport = hasPermission(staff.permissions, "order:updateStatus");
@@ -53,15 +64,72 @@ export default async function CodMoneyPage({
         </p>
       ) : null}
       <AdminTabLinks basePath="/cod-money" tabs={TABS} active={tab} />
-      {tab === "waiting" ? <Waiting page={page} /> : <Payouts page={page} />}
+      {tab === "waiting" ? (
+        <Waiting page={page} params={params} />
+      ) : (
+        <Payouts page={page} params={params} />
+      )}
     </main>
   );
 }
 
-async function Waiting({ page }: { page: number }) {
-  const { rows, hasNext } = trimPage(
-    await listUnpaidCodOrders(pageWindow(page)),
+type Params = { q?: string; from?: string; to?: string };
+
+function readFilters(params: Params) {
+  const filters = {
+    search: filterText(params.q),
+    from: filterDate(params.from),
+    to: filterDate(params.to),
+  };
+  return {
+    filters,
+    active: Boolean(filters.search || filters.from || filters.to),
+  };
+}
+
+function CodFilterBar({
+  tab,
+  label,
+  dateLabel,
+  filters,
+  active,
+}: {
+  tab: "waiting" | "payouts";
+  label: string;
+  dateLabel: string;
+  filters: { search?: string; from?: string; to?: string };
+  active: boolean;
+}) {
+  return (
+    <AdminFilterBar pathname="/cod-money" keep={{ tab }} active={active}>
+      <FilterSearch label={label} defaultValue={filters.search} />
+      <FilterDates label={dateLabel} from={filters.from} to={filters.to} />
+    </AdminFilterBar>
   );
+}
+
+async function Waiting({ page, params }: { page: number; params: Params }) {
+  const { filters, active } = readFilters(params);
+  const { rows, hasNext } = trimPage(
+    await listUnpaidCodOrders(pageWindow(page), filters),
+  );
+  const bar = (
+    <CodFilterBar
+      tab="waiting"
+      label="Order number"
+      dateLabel="Delivered"
+      filters={filters}
+      active={active}
+    />
+  );
+  if (rows.length === 0 && active) {
+    return (
+      <>
+        {bar}
+        <EmptyState title="Nothing matches these filters" />
+      </>
+    );
+  }
   if (rows.length === 0 && page === 1) {
     return (
       <EmptyState
@@ -72,6 +140,7 @@ async function Waiting({ page }: { page: number }) {
   }
   return (
     <>
+      {bar}
       <AdminTable>
         <AdminTableHead>
           <AdminTableHeaderCell>Order</AdminTableHeaderCell>
@@ -107,14 +176,39 @@ async function Waiting({ page }: { page: number }) {
         pathname="/cod-money"
         page={page}
         hasNext={hasNext}
-        params={{ tab: "waiting" }}
+        params={{
+          tab: "waiting",
+          q: filters.search,
+          from: filters.from,
+          to: filters.to,
+        }}
       />
     </>
   );
 }
 
-async function Payouts({ page }: { page: number }) {
-  const { rows, hasNext } = trimPage(await listCodPayouts(pageWindow(page)));
+async function Payouts({ page, params }: { page: number; params: Params }) {
+  const { filters, active } = readFilters(params);
+  const { rows, hasNext } = trimPage(
+    await listCodPayouts(pageWindow(page), filters),
+  );
+  const bar = (
+    <CodFilterBar
+      tab="payouts"
+      label="iThink payout number"
+      dateLabel="Paid"
+      filters={filters}
+      active={active}
+    />
+  );
+  if (rows.length === 0 && active) {
+    return (
+      <>
+        {bar}
+        <EmptyState title="Nothing matches these filters" />
+      </>
+    );
+  }
   if (rows.length === 0 && page === 1) {
     return (
       <EmptyState
@@ -125,6 +219,7 @@ async function Payouts({ page }: { page: number }) {
   }
   return (
     <>
+      {bar}
       <AdminTable>
         <AdminTableHead>
           <AdminTableHeaderCell>Paid on</AdminTableHeaderCell>
@@ -153,7 +248,12 @@ async function Payouts({ page }: { page: number }) {
         pathname="/cod-money"
         page={page}
         hasNext={hasNext}
-        params={{ tab: "payouts" }}
+        params={{
+          tab: "payouts",
+          q: filters.search,
+          from: filters.from,
+          to: filters.to,
+        }}
       />
     </>
   );

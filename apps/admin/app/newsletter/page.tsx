@@ -1,13 +1,26 @@
 import Link from "next/link";
-import { istDateOf, listNewsletterIssues } from "@onwei/core";
-import { prisma } from "@onwei/database";
+import {
+  filterDate,
+  filterOneOf,
+  filterText,
+  istDateOf,
+  istDayRange,
+  listNewsletterIssues,
+  formatIstDate,
+} from "@onwei/core";
+import { prisma, type Prisma } from "@onwei/database";
 import { hasPermission } from "@onwei/auth";
 import { requirePageSession } from "../_lib/requirePageSession";
 import { pageWindow, parsePage, trimPage } from "../_lib/pagination";
 import { AddNewsletterSubscriberForm } from "../_components/AddNewsletterSubscriberForm";
 import {
   AdminBadge,
+  AdminFilterBar,
   AdminPager,
+  FilterCount,
+  FilterDates,
+  FilterSearch,
+  FilterSelect,
   AdminTabLinks,
   EmptyState,
   LinkButton,
@@ -22,7 +35,15 @@ import {
 export default async function NewsletterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; tab?: string }>;
+  searchParams: Promise<{
+    page?: string;
+    tab?: string;
+    q?: string;
+    status?: string;
+    source?: string;
+    from?: string;
+    to?: string;
+  }>;
 }) {
   const { permissions } = await requirePageSession("newsletter:view");
   const canManage = hasPermission(permissions, "newsletter:manage");
@@ -43,9 +64,9 @@ export default async function NewsletterPage({
       />
       <AdminTabLinks basePath="/newsletter" tabs={TABS} active={tab} />
       {tab === "newsletters" ? (
-        <Newsletters page={page} />
+        <Newsletters page={page} params={params} />
       ) : (
-        <Subscribers page={page} canManage={canManage} />
+        <Subscribers page={page} canManage={canManage} params={params} />
       )}
     </main>
   );
@@ -62,10 +83,42 @@ const STATUS = {
   SENT: { label: "Sent", tone: "success" },
 } as const;
 
-async function Newsletters({ page }: { page: number }) {
+type Params = Record<string, string | undefined>;
+
+async function Newsletters({ page, params }: { page: number; params: Params }) {
+  const search = filterText(params.q);
+  const status = filterOneOf(params.status, ["DRAFT", "SENDING", "SENT"]);
+  const active = Boolean(search || status);
   const { rows, hasNext } = trimPage(
-    await listNewsletterIssues(pageWindow(page)),
+    await listNewsletterIssues(pageWindow(page), { search, status }),
   );
+  const bar = (
+    <AdminFilterBar
+      pathname="/newsletter"
+      keep={{ tab: "newsletters" }}
+      active={active}
+    >
+      <FilterSearch label="Subject" defaultValue={search} />
+      <FilterSelect
+        label="Status"
+        name="status"
+        allLabel="Any status"
+        defaultValue={status}
+        options={Object.entries(STATUS).map(([value, info]) => ({
+          value,
+          label: info.label,
+        }))}
+      />
+    </AdminFilterBar>
+  );
+  if (rows.length === 0 && active) {
+    return (
+      <>
+        {bar}
+        <EmptyState title="Nothing matches these filters" />
+      </>
+    );
+  }
   if (rows.length === 0 && page === 1) {
     return (
       <EmptyState
@@ -76,6 +129,7 @@ async function Newsletters({ page }: { page: number }) {
   }
   return (
     <>
+      {bar}
       <AdminTable>
         <AdminTableHead>
           <AdminTableHeaderCell>Subject</AdminTableHeaderCell>
@@ -114,7 +168,7 @@ async function Newsletters({ page }: { page: number }) {
         pathname="/newsletter"
         page={page}
         hasNext={hasNext}
-        params={{ tab: "newsletters" }}
+        params={{ tab: "newsletters", q: search, status }}
       />
     </>
   );
@@ -123,23 +177,82 @@ async function Newsletters({ page }: { page: number }) {
 async function Subscribers({
   page,
   canManage,
+  params,
 }: {
   page: number;
   canManage: boolean;
+  params: Params;
 }) {
-  const fetched = await prisma.newsletterSubscriber.findMany({
-    orderBy: [{ subscribedAt: "desc" }, { id: "desc" }],
-    ...pageWindow(page),
+  const search = filterText(params.q);
+  const status = filterOneOf(params.status, ["on", "off"]);
+  const from = filterDate(params.from);
+  const to = filterDate(params.to);
+  const joined = istDayRange(from, to);
+  const sources = await prisma.newsletterSubscriber.groupBy({
+    by: ["source"],
+    where: { source: { not: null } },
+    orderBy: { source: "asc" },
   });
+  const source = filterOneOf(
+    params.source,
+    sources.flatMap((s) => (s.source ? [s.source] : [])),
+  );
+  const active = Boolean(search || status || source || joined);
+  const where: Prisma.NewsletterSubscriberWhereInput = {
+    ...(search ? { email: { contains: search, mode: "insensitive" } } : {}),
+    ...(status === "on" ? { unsubscribedAt: null } : {}),
+    ...(status === "off" ? { unsubscribedAt: { not: null } } : {}),
+    ...(source ? { source } : {}),
+    ...(joined ? { subscribedAt: joined } : {}),
+  };
+  const [fetched, total] = await Promise.all([
+    prisma.newsletterSubscriber.findMany({
+      where,
+      orderBy: [{ subscribedAt: "desc" }, { id: "desc" }],
+      ...pageWindow(page),
+    }),
+    active ? prisma.newsletterSubscriber.count({ where }) : Promise.resolve(0),
+  ]);
   const { rows: subscribers, hasNext } = trimPage(fetched);
 
   return (
     <>
       {canManage ? <AddNewsletterSubscriberForm /> : null}
 
+      <AdminFilterBar
+        pathname="/newsletter"
+        keep={{ tab: "subscribers" }}
+        active={active}
+      >
+        <FilterSearch label="Email" defaultValue={search} />
+        <FilterSelect
+          label="Status"
+          name="status"
+          allLabel="Everyone"
+          defaultValue={status}
+          options={[
+            { value: "on", label: "Subscribed" },
+            { value: "off", label: "Unsubscribed" },
+          ]}
+        />
+        <FilterSelect
+          label="Signed up from"
+          name="source"
+          allLabel="Anywhere"
+          defaultValue={source}
+          options={sources.flatMap((s) =>
+            s.source ? [{ value: s.source, label: s.source }] : [],
+          )}
+        />
+        <FilterDates label="Signed up" from={from} to={to} />
+      </AdminFilterBar>
+      {active ? <FilterCount total={total} noun="subscribers" /> : null}
+
       {subscribers.length === 0 ? (
         <p className="text-onwei-blue/70">
-          No subscribers yet, they&apos;ll show up here once someone signs up.
+          {active
+            ? "No subscribers match these filters."
+            : "No subscribers yet, they'll show up here once someone signs up."}
         </p>
       ) : (
         <AdminTable>
@@ -162,7 +275,7 @@ async function Subscribers({
                   </AdminBadge>
                 </AdminTableCell>
                 <AdminTableCell>
-                  {subscriber.subscribedAt.toLocaleDateString()}
+                  {formatIstDate(subscriber.subscribedAt)}
                 </AdminTableCell>
               </AdminTableRow>
             ))}
@@ -173,7 +286,7 @@ async function Subscribers({
         pathname="/newsletter"
         page={page}
         hasNext={hasNext}
-        params={{ tab: "subscribers" }}
+        params={{ tab: "subscribers", q: search, status, source, from, to }}
       />
     </>
   );

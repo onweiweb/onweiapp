@@ -153,7 +153,7 @@ export default async function DashboardPage() {
     {
       count: lowStockCount,
       label: "items running low on stock",
-      href: "/inventory?lowStockOnly=true",
+      href: "/inventory?stock=low",
     },
   ].filter((item) => item.count !== null && item.count > 0);
 

@@ -19,8 +19,28 @@ export async function saveTrackedLink(input: TrackedLinkInput) {
 }
 
 /** Newest first. Fetches `take` rows as given so the caller can look ahead one row. */
-export async function listTrackedLinks(window: { skip: number; take: number }) {
+export async function listTrackedLinks(
+  window: { skip: number; take: number },
+  filters: {
+    channelId?: string;
+    /** Campaign, extra label or page. */
+    search?: string;
+  } = {},
+) {
+  const search = filters.search?.trim();
   return prisma.trackedLink.findMany({
+    where: {
+      ...(filters.channelId ? { channelId: filters.channelId } : {}),
+      ...(search
+        ? {
+            OR: [
+              { campaign: { contains: search, mode: "insensitive" } },
+              { content: { contains: search, mode: "insensitive" } },
+              { pagePath: { contains: search, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    },
     orderBy: { createdAt: "desc" },
     skip: window.skip,
     take: window.take,

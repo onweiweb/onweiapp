@@ -63,11 +63,27 @@ export interface WaitlistEntrySummary {
   hasCardAddress: boolean;
 }
 
-export interface ListWaitlistEntriesInput {
+/** Insiders > Members filters. Every field is optional; unset means "any". */
+export interface WaitlistMemberFilters {
+  /** Name, email, phone, Insider code or city. */
+  search?: string;
+  /** The signup form's slider, in thirds: low 0-33, mid 34-66, high 67-100. */
+  fitness?: "low" | "mid" | "high" | "none";
+  /** The link's utm_source, as stored ("direct" for none). */
+  linkSource?: string;
+  /** Whether they shared an address for the Insider card. */
+  address?: "yes" | "no";
+  /** Whether they still get Insider emails. */
+  emails?: "on" | "off";
+  /** India dates, YYYY-MM-DD, inclusive. */
+  from?: string;
+  to?: string;
+}
+
+export interface ListWaitlistEntriesInput extends WaitlistMemberFilters {
   /** 1-based page number. */
   page?: number;
   pageSize?: number;
-  search?: string;
 }
 
 export interface ListWaitlistEntriesResult {

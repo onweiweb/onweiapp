@@ -1,6 +1,8 @@
 import { hasPermission } from "@onwei/auth";
 import {
   deriveInStock,
+  filterOneOf,
+  filterText,
   formatCurrency,
   MISSING_DELIVERY_DETAILS,
   toMinorUnits,
@@ -12,9 +14,11 @@ import { DeleteProductButton } from "../_components/DeleteProductButton";
 import { ProductThumb } from "../_components/ProductThumb";
 import {
   AdminBadge,
-  AdminButton,
-  AdminInput,
+  AdminFilterBar,
   AdminPager,
+  FilterCount,
+  FilterSearch,
+  FilterSelect,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
@@ -37,8 +41,7 @@ const STATUS_TONES = {
   ARCHIVED: "problem",
 } as const;
 
-const FILTERS = [
-  { value: "", label: "All" },
+const STATUS_OPTIONS = [
   { value: "ACTIVE", label: "Live" },
   { value: "DRAFT", label: "Draft" },
   { value: "ARCHIVED", label: "Discontinued" },
@@ -62,26 +65,43 @@ export default async function ProductsPage({
     status?: string;
     q?: string;
     missing?: string;
+    category?: string;
   }>;
 }) {
   const { permissions } = await requirePageSession();
   const canDelete = hasPermission(permissions, "product:delete");
-  const { page: pageParam, status, q, missing } = await searchParams;
-  const missingOnly = missing === "1";
-  const page = parsePage(pageParam);
-  const statusFilter = FILTERS.some((f) => f.value && f.value === status)
-    ? (status as "ACTIVE" | "DRAFT" | "ARCHIVED")
-    : undefined;
-  const query = q?.trim() || undefined;
+  const params = await searchParams;
+  const missingOnly = params.missing === "1";
+  const page = parsePage(params.page);
+  const statusFilter = filterOneOf(
+    params.status,
+    STATUS_OPTIONS.map((o) => o.value),
+  );
+  const query = filterText(params.q);
+  const categories = await prisma.category.findMany({
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+  const categoryFilter = filterOneOf(
+    params.category,
+    categories.map((c) => c.id),
+  );
+  const active = Boolean(
+    statusFilter || query || missingOnly || categoryFilter,
+  );
+  const where = {
+    deletedAt: null,
+    ...(statusFilter ? { status: statusFilter } : {}),
+    ...(categoryFilter ? { categoryId: categoryFilter } : {}),
+    ...(query
+      ? { name: { contains: query, mode: "insensitive" as const } }
+      : {}),
+    ...(missingOnly ? MISSING_DELIVERY_DETAILS : {}),
+  };
 
-  const [fetched, missingCount] = await Promise.all([
+  const [fetched, missingCount, total] = await Promise.all([
     prisma.product.findMany({
-      where: {
-        deletedAt: null,
-        ...(statusFilter ? { status: statusFilter } : {}),
-        ...(query ? { name: { contains: query, mode: "insensitive" } } : {}),
-        ...(missingOnly ? MISSING_DELIVERY_DETAILS : {}),
-      },
+      where,
       select: {
         id: true,
         name: true,
@@ -121,17 +141,9 @@ export default async function ProductsPage({
         ...MISSING_DELIVERY_DETAILS,
       },
     }),
+    active ? prisma.product.count({ where }) : Promise.resolve(0),
   ]);
   const { rows: products, hasNext } = trimPage(fetched);
-
-  const hrefFor = (next: string) => {
-    const params = new URLSearchParams();
-    if (next) params.set("status", next);
-    if (query) params.set("q", query);
-    if (missingOnly) params.set("missing", "1");
-    const qs = params.toString();
-    return qs ? `/products?${qs}` : "/products";
-  };
 
   return (
     <main className="flex flex-col gap-5">
@@ -162,44 +174,31 @@ export default async function ProductsPage({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Status" className="flex flex-wrap gap-2">
-          {FILTERS.map((f) => {
-            const on = f.value === (statusFilter ?? "");
-            return (
-              <LinkButton
-                key={f.value || "all"}
-                href={hrefFor(f.value)}
-                variant={on ? "primary" : "secondary"}
-                className="!px-4 !py-1 text-xs"
-              >
-                {f.label}
-              </LinkButton>
-            );
-          })}
-        </nav>
-        <form className="flex items-center gap-2">
-          {statusFilter ? (
-            <input type="hidden" name="status" value={statusFilter} />
-          ) : null}
-          {missingOnly ? (
-            <input type="hidden" name="missing" value="1" />
-          ) : null}
-          <AdminInput
-            name="q"
-            defaultValue={query ?? ""}
-            placeholder="Search by name"
-            aria-label="Search products"
-            className="!h-9 w-56"
-          />
-          <AdminButton type="submit" variant="secondary" className="!py-1.5">
-            Search
-          </AdminButton>
-        </form>
-      </div>
+      <AdminFilterBar
+        pathname="/products"
+        keep={{ missing: missingOnly ? "1" : undefined }}
+        active={active}
+      >
+        <FilterSearch label="Product name" defaultValue={query} />
+        <FilterSelect
+          label="Status"
+          name="status"
+          allLabel="All statuses"
+          defaultValue={statusFilter}
+          options={STATUS_OPTIONS}
+        />
+        <FilterSelect
+          label="Category"
+          name="category"
+          allLabel="All categories"
+          defaultValue={categoryFilter}
+          options={categories.map((c) => ({ value: c.id, label: c.name }))}
+        />
+      </AdminFilterBar>
+      {active ? <FilterCount total={total} noun="products" /> : null}
 
       {products.length === 0 ? (
-        statusFilter || query || missingOnly ? (
+        active ? (
           <EmptyState
             title="No products match"
             description="Try a different status or search."
@@ -311,6 +310,7 @@ export default async function ProductsPage({
           ...(statusFilter ? { status: statusFilter } : {}),
           ...(query ? { q: query } : {}),
           ...(missingOnly ? { missing: "1" } : {}),
+          ...(categoryFilter ? { category: categoryFilter } : {}),
         }}
       />
     </main>

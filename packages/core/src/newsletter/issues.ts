@@ -115,11 +115,20 @@ async function counts(issueIds: string[]) {
   return out;
 }
 
-export async function listNewsletterIssues(page: {
-  skip: number;
-  take: number;
-}): Promise<NewsletterIssueRow[]> {
+export async function listNewsletterIssues(
+  page: { skip: number; take: number },
+  filters: {
+    /** Words in the subject. */
+    search?: string;
+    status?: "DRAFT" | "SENDING" | "SENT";
+  } = {},
+): Promise<NewsletterIssueRow[]> {
+  const search = filters.search?.trim();
   const rows = await prisma.newsletterIssue.findMany({
+    where: {
+      ...(filters.status ? { status: filters.status } : {}),
+      ...(search ? { subject: { contains: search, mode: "insensitive" } } : {}),
+    },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     ...page,
   });

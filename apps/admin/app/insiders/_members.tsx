@@ -4,14 +4,24 @@ import {
   insiderAddressUrl,
   insiderShareMessage,
   listWaitlistEntries,
+  listWaitlistLinkSources,
+  formatIstDate,
 } from "@onwei/core";
+import {
+  hasMemberFilters,
+  memberFilterQuery,
+  memberFiltersFrom,
+} from "./_memberFilters";
 import { webUrl } from "../api/insiders/_lib/insiderMail";
 import { CopyAddressLink } from "./_copyLinks";
 import {
   AdminBadge,
   AdminButton,
-  AdminInput,
+  AdminFilterBar,
   AdminPager,
+  FilterDates,
+  FilterSearch,
+  FilterSelect,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
@@ -20,11 +30,21 @@ import {
 } from "../_components/ui";
 
 /** Insiders > Members: everyone who has signed up (was the Waitlist page). */
-export async function MembersTab({ page, q }: { page: number; q?: string }) {
-  const { entries, hasNext, firstSerial, total } = await listWaitlistEntries({
-    page,
-    search: q,
-  });
+export async function MembersTab({
+  page,
+  params,
+}: {
+  page: number;
+  params: Record<string, string | undefined>;
+}) {
+  const filters = memberFiltersFrom(params);
+  const active = hasMemberFilters(filters);
+  const query = memberFilterQuery(filters);
+  const [{ entries, hasNext, firstSerial, total }, linkSources] =
+    await Promise.all([
+      listWaitlistEntries({ page, ...filters }),
+      listWaitlistLinkSources(),
+    ]);
   const secret = process.env.INSIDER_LINK_SECRET;
   const site = webUrl();
 
@@ -46,39 +66,75 @@ export async function MembersTab({ page, q }: { page: number; q?: string }) {
         from the email, WhatsApp or one you sent, they see the same saved
         address and can change it until the card is posted.
       </p>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <form method="get" className="flex items-end gap-3">
-          <input type="hidden" name="tab" value="members" />
-          <label className="flex flex-col gap-1.5 text-sm">
-            Search by name, email, phone or Insider code
-            <AdminInput
-              type="search"
-              name="q"
-              defaultValue={q}
-              placeholder="e.g. priya@example.com"
-              className="w-72"
-            />
-          </label>
-          <AdminButton type="submit" variant="secondary">
-            Search
-          </AdminButton>
-        </form>
-        <div className="flex items-center gap-3">
-          <p className="text-sm text-onwei-blue/70">
-            {q ? `${total} matching` : `${total} in total`}
-          </p>
-          <a href="/api/waitlist/export">
+      <AdminFilterBar
+        pathname="/insiders"
+        keep={{ tab: "members" }}
+        active={active}
+        actions={
+          <a href={`/api/waitlist/export${query ? `?${query}` : ""}`}>
             <AdminButton type="button" variant="secondary">
-              Export as CSV
+              {active ? "Export these as CSV" : "Export as CSV"}
             </AdminButton>
           </a>
-        </div>
-      </div>
+        }
+      >
+        <FilterSearch
+          label="Name, email, phone, Insider code or city"
+          defaultValue={filters.search}
+          placeholder="e.g. priya@example.com"
+        />
+        <FilterSelect
+          label="Fitness level"
+          name="fitness"
+          allLabel="Any level"
+          defaultValue={filters.fitness}
+          options={[
+            { value: "low", label: "Fridge runs (0 to 33)" },
+            { value: "mid", label: "Daily walks (34 to 66)" },
+            { value: "high", label: "Beating my PBs (67 to 100)" },
+            { value: "none", label: "Not answered" },
+          ]}
+        />
+        <FilterSelect
+          label="Link source"
+          name="source"
+          allLabel="Any source"
+          defaultValue={filters.linkSource}
+          options={[
+            { value: "direct", label: "No tracked link" },
+            ...linkSources.map((s) => ({ value: s, label: s })),
+          ]}
+        />
+        <FilterSelect
+          label="Card address"
+          name="address"
+          allLabel="With or without"
+          defaultValue={filters.address}
+          options={[
+            { value: "yes", label: "Address shared" },
+            { value: "no", label: "No address yet" },
+          ]}
+        />
+        <FilterSelect
+          label="Emails"
+          name="emails"
+          allLabel="Everyone"
+          defaultValue={filters.emails}
+          options={[
+            { value: "on", label: "Still getting emails" },
+            { value: "off", label: "Unsubscribed" },
+          ]}
+        />
+        <FilterDates label="Joined" from={filters.from} to={filters.to} />
+      </AdminFilterBar>
+      <p className="text-sm text-onwei-blue/70">
+        {active ? `${total} match these filters` : `${total} in total`}
+      </p>
 
       {entries.length === 0 ? (
         <p className="text-onwei-blue/70">
-          {q
-            ? "No Insider matches that search."
+          {active
+            ? "No Insider matches these filters."
             : "No Insiders yet. People show up here once they sign up."}
         </p>
       ) : (
@@ -148,7 +204,7 @@ export async function MembersTab({ page, q }: { page: number; q?: string }) {
                     </AdminBadge>
                   </AdminTableCell>
                   <AdminTableCell>
-                    {entry.submittedAt.toLocaleDateString()}
+                    {formatIstDate(entry.submittedAt)}
                   </AdminTableCell>
                 </AdminTableRow>
               ))}
@@ -160,7 +216,10 @@ export async function MembersTab({ page, q }: { page: number; q?: string }) {
         pathname="/insiders"
         page={page}
         hasNext={hasNext}
-        params={{ tab: "members", ...(q ? { q } : {}) }}
+        params={{
+          tab: "members",
+          ...Object.fromEntries(new URLSearchParams(query)),
+        }}
       />
     </div>
   );

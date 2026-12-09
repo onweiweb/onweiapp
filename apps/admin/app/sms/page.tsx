@@ -1,13 +1,14 @@
-import { getSmsStats, listSmsMessages } from "@onwei/core";
+import { filterDate, getSmsStats, listSmsMessages } from "@onwei/core";
 import type { SmsStatus } from "@onwei/database";
 import Link from "next/link";
 import {
   AdminBadge,
-  AdminButton,
   AdminCard,
+  AdminFilterBar,
   AdminInput,
   AdminPager,
-  AdminSelect,
+  FilterDates,
+  FilterSelect,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
@@ -28,7 +29,13 @@ const STATUS_INFO: Record<SmsStatus, { label: string; tone: StatusTone }> = {
   FAILED: { label: "Failed", tone: "problem" },
 };
 
-type SearchParams = { page?: string; status?: string; phone?: string };
+type SearchParams = {
+  page?: string;
+  status?: string;
+  phone?: string;
+  from?: string;
+  to?: string;
+};
 
 /** Text messages (SMS) Onwei sent through MSG91, with how far each got. */
 export default async function SmsPage({
@@ -44,6 +51,9 @@ export default async function SmsPage({
       ? (params.status as SmsStatus)
       : undefined;
   const phone = (params.phone ?? "").replace(/\D/g, "").slice(-10);
+  const from = filterDate(params.from);
+  const to = filterDate(params.to);
+  const active = Boolean(status || phone || from || to);
 
   const [{ rows, hasNext }, stats] = await Promise.all([
     listSmsMessages({
@@ -51,6 +61,8 @@ export default async function SmsPage({
       pageSize: PAGE_SIZE,
       status,
       phoneEnding: phone || undefined,
+      from,
+      to,
     }),
     getSmsStats(),
   ]);
@@ -84,19 +96,18 @@ export default async function SmsPage({
       </AdminCard>
 
       <AdminCard className="flex flex-col gap-3 py-4">
-        <form className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            Status
-            <AdminSelect name="status" defaultValue={status ?? ""}>
-              <option value="">Any status</option>
-              {Object.entries(STATUS_INFO).map(([key, info]) => (
-                <option key={key} value={key}>
-                  {info.label}
-                </option>
-              ))}
-            </AdminSelect>
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
+        <AdminFilterBar pathname="/sms" active={active}>
+          <FilterSelect
+            label="Status"
+            name="status"
+            allLabel="Any status"
+            defaultValue={status}
+            options={Object.entries(STATUS_INFO).map(([key, info]) => ({
+              value: key,
+              label: info.label,
+            }))}
+          />
+          <label className="flex flex-col gap-1.5 text-sm text-onwei-blue">
             Number ends with
             <AdminInput
               name="phone"
@@ -106,10 +117,8 @@ export default async function SmsPage({
               className="w-36"
             />
           </label>
-          <AdminButton type="submit" variant="secondary">
-            Filter
-          </AdminButton>
-        </form>
+          <FilterDates label="Sent" from={from} to={to} />
+        </AdminFilterBar>
         <p className="text-xs text-onwei-blue/70">
           <strong>Sending</strong>: being handed to MSG91. <strong>Sent</strong>
           : MSG91 accepted it. <strong>Delivered</strong>: it reached the phone.{" "}
@@ -124,7 +133,7 @@ export default async function SmsPage({
         <EmptyState
           title="No text messages here"
           description={
-            status || phone
+            active
               ? "Nothing matches these filters."
               : "Once Onwei sends a sign-in code by SMS, it shows up here."
           }
@@ -177,7 +186,7 @@ export default async function SmsPage({
         pathname="/sms"
         page={page}
         hasNext={hasNext}
-        params={{ status, phone: phone || undefined }}
+        params={{ status, phone: phone || undefined, from, to }}
       />
     </main>
   );

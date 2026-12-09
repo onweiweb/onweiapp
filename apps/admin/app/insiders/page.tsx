@@ -1,4 +1,5 @@
 import {
+  filterText,
   getInsiderOverview,
   istDateOf,
   getPrintedCardOverview,
@@ -16,7 +17,9 @@ import {
   AdminBadge,
   AdminButton,
   AdminCard,
+  AdminFilterBar,
   AdminPager,
+  FilterSearch,
   AdminTabLinks,
   AdminTable,
   AdminTableCell,
@@ -83,6 +86,10 @@ export default async function InsidersPage({
     page?: string;
     show?: string;
     q?: string;
+    fitness?: string;
+    source?: string;
+    address?: string;
+    emails?: string;
     view?: string;
     campaign?: string;
     status?: string;
@@ -112,7 +119,7 @@ export default async function InsidersPage({
       />
       <AdminTabLinks basePath="/insiders" tabs={TABS} active={tab} />
       {tab === "members" ? (
-        <MembersTab page={parsePage(params.page)} q={params.q} />
+        <MembersTab page={parsePage(params.page)} params={params} />
       ) : null}
       {tab === "applications" ? (
         <ApplicationsTab
@@ -132,6 +139,7 @@ export default async function InsidersPage({
               ? (params.view as CardShipView)
               : "ready"
           }
+          q={params.q}
         />
       ) : null}
       {tab === "email" ? (
@@ -143,6 +151,7 @@ export default async function InsidersPage({
               ? params.show
               : "notSent"
           }
+          q={params.q}
         />
       ) : null}
       {tab === "whatsapp" ? (
@@ -231,14 +240,17 @@ async function EmailTab({
   canManage,
   page,
   show,
+  q,
 }: {
   canManage: boolean;
   page: number;
   show: "notSent" | "sent" | "all";
+  q?: string;
 }) {
+  const search = filterText(q);
   const [overview, list] = await Promise.all([
     getInsiderOverview(),
-    listInsiderEmailStatus({ page, pageSize: PAGE_SIZE, show }),
+    listInsiderEmailStatus({ page, pageSize: PAGE_SIZE, show, search }),
   ]);
   const missing = overview.members - overview.withCode;
   const fromSakshi = Boolean(process.env.INSIDER_EMAIL_FROM);
@@ -306,14 +318,26 @@ async function EmailTab({
           </a>
         ))}
       </div>
+      <AdminFilterBar
+        pathname="/insiders"
+        keep={{ tab: "email", show }}
+        active={Boolean(search)}
+      >
+        <FilterSearch
+          label="Name, email or Insider code"
+          defaultValue={search}
+        />
+      </AdminFilterBar>
       {list.rows.length === 0 ? (
         <EmptyState
           title={
-            show === "sent"
-              ? "No emails sent yet"
-              : show === "notSent"
-                ? "Everyone has had the email"
-                : "No Insiders yet"
+            search
+              ? "Nothing matches this search"
+              : show === "sent"
+                ? "No emails sent yet"
+                : show === "notSent"
+                  ? "Everyone has had the email"
+                  : "No Insiders yet"
           }
           description={
             show === "notSent"
@@ -358,7 +382,7 @@ async function EmailTab({
         pathname="/insiders"
         page={page}
         hasNext={list.hasNext}
-        params={{ tab: "email", show }}
+        params={{ tab: "email", show, q: search }}
       />
     </div>
   );
