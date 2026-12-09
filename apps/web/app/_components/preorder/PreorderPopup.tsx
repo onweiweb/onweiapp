@@ -42,10 +42,22 @@ function units(iso: string, now: number) {
   const ms = Math.max(0, Date.parse(iso) - now);
   const pad = (n: number) => String(n).padStart(2, "0");
   return [
-    { value: pad(Math.floor(ms / 86_400_000)), label: "days" },
-    { value: pad(Math.floor((ms % 86_400_000) / 3_600_000)), label: "hours" },
-    { value: pad(Math.floor((ms % 3_600_000) / 60_000)), label: "minutes" },
-    { value: pad(Math.floor((ms % 60_000) / 1000)), label: "seconds" },
+    { value: pad(Math.floor(ms / 86_400_000)), label: "days", short: "days" },
+    {
+      value: pad(Math.floor((ms % 86_400_000) / 3_600_000)),
+      label: "hours",
+      short: "hrs",
+    },
+    {
+      value: pad(Math.floor((ms % 3_600_000) / 60_000)),
+      label: "minutes",
+      short: "mins",
+    },
+    {
+      value: pad(Math.floor((ms % 60_000) / 1000)),
+      label: "seconds",
+      short: "secs",
+    },
   ];
 }
 
@@ -65,24 +77,25 @@ function Countdown({
 }) {
   return (
     <div
-      className={`flex w-full flex-col items-center justify-center overflow-hidden rounded-[1.25rem] bg-onwei-green text-center text-onwei-blue ${mobile ? "gap-2 px-[0.875rem] py-3" : "gap-3 p-4"}`}
+      className={`@container flex w-full flex-col items-center justify-center overflow-hidden rounded-[1.25rem] bg-onwei-green text-center text-onwei-blue ${mobile ? "gap-2 px-[0.875rem] py-3" : "gap-3 p-4"}`}
     >
       <p className="font-grotesk text-[length:max(0.75rem,11px)]">Closes in:</p>
-      <div
-        className={`flex w-full items-center justify-between ${mobile ? "px-2" : ""}`}
-      >
+      <div className={`grid w-full grid-cols-4 gap-1 ${mobile ? "px-2" : ""}`}>
         {units(endsAt, now).map((u) => (
           <div
             key={u.label}
-            className="flex flex-col items-center gap-[0.375rem]"
+            className="flex min-w-0 flex-col items-center gap-[0.375rem]"
           >
             <span
-              className={`font-display font-bold uppercase leading-[0.9] ${mobile ? "text-[length:max(2rem,24px)]" : "text-[length:max(1.875rem,22px)]"}`}
+              className={`font-display font-bold uppercase leading-[0.9] ${mobile ? "text-[length:min(max(2rem,24px),16cqi)]" : "text-[length:min(max(1.875rem,22px),16cqi)]"}`}
             >
               {u.value}
             </span>
-            <span className="font-grotesk text-[length:max(0.6875rem,10px)]">
+            <span className="font-grotesk text-[length:max(0.6875rem,10px)] @max-[15rem]:hidden">
               {u.label}
+            </span>
+            <span className="hidden font-grotesk text-[length:max(0.6875rem,10px)] @max-[15rem]:inline">
+              {u.short}
             </span>
           </div>
         ))}
