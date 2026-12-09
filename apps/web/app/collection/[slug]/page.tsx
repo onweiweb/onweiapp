@@ -146,7 +146,11 @@ function CategorySection({
         // hangs outside the tile's own box, never risks getting clipped
         // by the scroll container's overflow).
         <div className="flex w-full flex-col items-start gap-8 desk:flex-row">
-          {promo?.side === "start" ? promo.tile : null}
+          {promo?.side === "start" ? (
+            // Phones: products first, the promo picture after them (owner,
+            // 2026-12-10: the picture first looked like an empty category).
+            <div className="max-desk:order-last">{promo.tile}</div>
+          ) : null}
           <ScrollCarousel
             gap="gap-8"
             className="items-start"
@@ -162,7 +166,9 @@ function CategorySection({
         // illustration room to hang outside its tile without being clipped by
         // the scroll box, and cancels itself out in layout.
         <div className="no-scrollbar -mb-12 -mt-6 flex w-full items-start gap-8 overflow-x-auto pb-12 pr-6 pt-6 desk:m-0 desk:overflow-visible desk:p-0">
-          {promo?.side === "start" ? promo.tile : null}
+          {promo?.side === "start" ? (
+            <div className="shrink-0 max-desk:order-last">{promo.tile}</div>
+          ) : null}
           {productCards}
           {promo?.side === "end" ? promo.tile : null}
         </div>
