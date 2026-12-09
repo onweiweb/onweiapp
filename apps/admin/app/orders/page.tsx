@@ -88,6 +88,26 @@ export default async function OrdersPage({
     active ? prisma.order.count({ where }) : Promise.resolve(0),
   ]);
   const { rows: orders, hasNext } = trimPage(fetched);
+  // Shoppers who signed in with a phone have no email on the order; show
+  // the one from their Insider or waitlist signup instead (owner, 2026-12-10).
+  const phonesWithoutEmail = [
+    ...new Set(
+      orders
+        .filter((o) => !o.contactEmail && !o.customer.email)
+        .map((o) => o.contactPhone ?? o.customer.phone)
+        .filter((phone): phone is string => Boolean(phone)),
+    ),
+  ];
+  const signupEmails = new Map(
+    phonesWithoutEmail.length
+      ? (
+          await prisma.waitlistEntry.findMany({
+            where: { phone: { in: phonesWithoutEmail } },
+            select: { phone: true, email: true },
+          })
+        ).map((entry) => [entry.phone, entry.email])
+      : [],
+  );
   const openShipments =
     canUpdate && readIthinkConfig() ? await countOpenOrderShipments() : 0;
 
@@ -179,12 +199,18 @@ export default async function OrdersPage({
                   ) : null}
                 </AdminTableCell>
                 <AdminTableCell>
-                  {order.customer.name ??
-                    order.contactEmail ??
-                    order.customer.email ??
-                    order.contactPhone ??
-                    order.customer.phone ??
-                    "-"}
+                  <CustomerCell
+                    name={order.customer.name}
+                    email={
+                      order.contactEmail ??
+                      order.customer.email ??
+                      signupEmails.get(
+                        order.contactPhone ?? order.customer.phone ?? "",
+                      ) ??
+                      null
+                    }
+                    phone={order.contactPhone ?? order.customer.phone}
+                  />
                 </AdminTableCell>
                 <AdminTableCell>{formatIstDate(order.placedAt)}</AdminTableCell>
                 <AdminTableCell>
@@ -214,5 +240,29 @@ export default async function OrdersPage({
         }}
       />
     </main>
+  );
+}
+
+/** Name, email and phone stacked, whichever the order has. */
+function CustomerCell({
+  name,
+  email,
+  phone,
+}: {
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+}) {
+  if (!name && !email && !phone) return <>-</>;
+  return (
+    <div className="flex flex-col">
+      {name ? <span className="font-medium">{name}</span> : null}
+      {email ? (
+        <span className="break-all text-xs text-onwei-blue/80">{email}</span>
+      ) : null}
+      {phone ? (
+        <span className="text-xs text-onwei-blue/80">{phone}</span>
+      ) : null}
+    </div>
   );
 }
