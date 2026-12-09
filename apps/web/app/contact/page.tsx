@@ -4,13 +4,9 @@ import Image from "@/_components/ScaledImage";
 import { SiteHeader } from "@/_components/SiteHeader";
 import { GrievanceOfficer } from "@/_components/CompanyDetails";
 import { SiteFooter } from "@/_components/SiteFooter";
-import { FaqSection } from "@/_components/FaqSection";
 import { InstagramGrid } from "@/_components/InstagramGrid";
 import { InstagramIcon, LinkedInIcon } from "@/_components/SocialIcons";
-import {
-  cachedListFaqs as listFaqs,
-  cachedListInstagramPhotos as listInstagramPhotos,
-} from "../../lib/cachedCatalog";
+import { cachedListInstagramPhotos as listInstagramPhotos } from "../../lib/cachedCatalog";
 import { ContactForm } from "./ContactForm";
 
 export const metadata: Metadata = {
@@ -34,13 +30,12 @@ function handleFrom(url: string, prefix: string): string {
 }
 
 // Figma Contact Us: desktop 1189:6006, mobile 1189:6203 (file
-// TgMpkXMC2QpghHlH6N63oV). Header, FAQ band, Instagram row and footer are
+// TgMpkXMC2QpghHlH6N63oV). Header, Instagram row (FAQ band removed, owner 2026-12-10) and footer are
 // the shared storefront sections; only the form card and the "For more
 // support" band are new. Contact details come from admin Settings.
 export default async function ContactPage() {
-  const [settings, faqs, instagramPhotos] = await Promise.all([
+  const [settings, instagramPhotos] = await Promise.all([
     getSiteSetting(),
-    listFaqs(),
     listInstagramPhotos(),
   ]);
   const {
@@ -181,8 +176,6 @@ export default async function ContactPage() {
 
       {/* E-Commerce Rules: the Grievance Officer, shown when set in admin. */}
       <GrievanceOfficer outerClassName="flex justify-center px-5 pb-14 desk:px-24 [&>section]:w-full [&>section]:max-w-[78rem]" />
-
-      <FaqSection faqs={faqs} expandAfter={4} />
 
       {/* 1189:6109: "@onwei", the script note left of it, no arrow. */}
       <InstagramGrid

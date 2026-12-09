@@ -214,11 +214,6 @@ export default async function AboutPage() {
             className="font-grotesk text-body leading-[1.3] text-onwei-white"
             paragraphs={SABHYA_BIO}
           />
-          {!isWaitlistMode && (
-            <span className="w-fit rounded-[1.875rem] bg-onwei-beige px-6 py-3 font-grotesk text-body uppercase text-onwei-blue">
-              Read Sabhya&apos;s substack
-            </span>
-          )}
         </ScrollReveal>
         {/* Wrapper (not the photo div itself, which clips via
             overflow-hidden) so the pickleball-swing illustration (Figma

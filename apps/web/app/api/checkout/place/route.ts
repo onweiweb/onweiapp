@@ -13,6 +13,7 @@ const bodySchema = z.object({
   addressId: z.string().min(1).max(64),
   paymentMethod: z.enum(["RAZORPAY", "COD"]),
   expectedTotal: z.number().int().nonnegative(),
+  email: z.string().trim().max(200).optional(),
 });
 
 export const maxDuration = 30;

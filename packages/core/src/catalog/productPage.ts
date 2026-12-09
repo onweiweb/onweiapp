@@ -26,6 +26,12 @@ export interface DisplayPrice {
   /** Paise: what an Insider pays today (equal to selling when no extra). */
   insider: number;
   insiderPercent: number;
+  /**
+   * Why Insiders pay less, for the line under the price: "Insider week, 20%
+   * off" while the Insider week lap runs (the lap is their whole discount),
+   * otherwise "extra 5% off for Onwei Insiders". Null when it's the same.
+   */
+  insiderNote: string | null;
 }
 
 export interface PricedItem {
@@ -97,12 +103,21 @@ export async function loadShopPricing(): Promise<
       item.compareAtPriceMinorUnits ?? 0,
     );
     const mrp = base > selling ? base : null;
+    const insiderNote =
+      insider >= selling
+        ? null
+        : tier?.insidersOnly
+          ? `${tier.label}, ${Math.round(((base - insider) / base) * 100)}% off`
+          : insiderPercent > 0
+            ? `extra ${insiderPercent}% off for Onwei Insiders`
+            : null;
     return {
       mrp,
       selling,
       percentOff: mrp ? Math.round(((mrp - selling) / mrp) * 100) : 0,
       insider,
       insiderPercent,
+      insiderNote,
     };
   };
 }

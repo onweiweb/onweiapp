@@ -5,6 +5,7 @@ import {
   getStoreSettings,
   listAddresses,
   getCardAddressForEntry,
+  saveAddress,
 } from "@onwei/core";
 import { getSession } from "../../lib/session";
 import { CheckoutShell } from "./_components/CheckoutShell";
@@ -28,23 +29,26 @@ export default async function CheckoutPage({
     session ? listAddresses(session.customerId) : Promise.resolve([]),
     getStoreSettings(),
   ]);
-  // No saved address yet: an Insider's card address fills the form, ready
-  // to use with one tap (owner, 2026-12-10).
+  // No saved address yet: an Insider's card address is saved to their
+  // account and shows as their selected address, with Edit (owner,
+  // 2026-12-10). Only when they have none, so it happens once.
   const card =
-    addresses.length === 0 && account?.insider
+    session && addresses.length === 0 && account?.insider
       ? await getCardAddressForEntry(account.insider.waitlistEntryId)
       : null;
-  const suggestedAddress = card?.address
-    ? {
-        fullName: card.address.fullName,
-        phone: card.address.phone,
-        line1: card.address.line1,
-        line2: card.address.line2,
-        city: card.address.city,
-        state: card.address.state,
-        postalCode: card.address.postalCode,
-      }
-    : null;
+  if (session && card?.address) {
+    const saved = await saveAddress(session.customerId, {
+      fullName: card.address.fullName,
+      phone: card.address.phone,
+      line1: card.address.line1,
+      line2: card.address.line2 ?? undefined,
+      city: card.address.city,
+      state: card.address.state,
+      postalCode: card.address.postalCode,
+      isDefault: true,
+    }).catch(() => null);
+    if (saved?.ok) addresses.push(saved.address);
+  }
 
   return (
     <CheckoutShell>
@@ -55,12 +59,14 @@ export default async function CheckoutPage({
             ? {
                 name: account.name,
                 email: account.emailVerified ? account.email : null,
+                // Filled in at checkout, editable: the account's email, else
+                // the one from their Insider signup.
+                contactEmail: account.email ?? account.signup?.email ?? null,
                 phone: account.phoneVerified ? account.phone : null,
               }
             : null
         }
         initialAddresses={addresses}
-        suggestedAddress={suggestedAddress}
         preferCod={pay === "cod"}
         states={INDIAN_STATES}
         cod={{

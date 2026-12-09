@@ -25,14 +25,10 @@ describe.skipIf(!process.env.DATABASE_URL)("AboutPage", () => {
       expect(
         screen.getAllByRole("link", { name: /join the movement/i }).length,
       ).toBeGreaterThan(0);
-      expect(
-        screen.queryByText(/read sabhya's substack/i),
-      ).not.toBeInTheDocument();
     } else {
       expect(
         screen.getByRole("link", { name: /explore the collection/i }),
       ).toBeInTheDocument();
-      expect(screen.getByText(/read sabhya's substack/i)).toBeInTheDocument();
     }
   });
 });

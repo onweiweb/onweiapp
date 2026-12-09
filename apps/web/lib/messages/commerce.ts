@@ -103,6 +103,7 @@ export const CHECKOUT_ERRORS: Record<string, string> = {
   CART_NEEDS_ATTENTION:
     "Something in your bag needs a look before you pay. Check the items marked below.",
   ADDRESS_REQUIRED: "Add the address we should deliver to.",
+  EMAIL_REQUIRED: "Add your email so we can send your order details.",
   PIN_NOT_SERVICEABLE:
     "We can't deliver to this PIN code yet. Check it, or choose another address.",
   COD_NOT_AVAILABLE:

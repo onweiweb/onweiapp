@@ -151,6 +151,7 @@ export default async function ProductPage({
         percentOff: price.percentOff,
         insider: price.insider < price.selling ? money(price.insider) : null,
         insiderPercent: price.insiderPercent,
+        insiderNote: price.insiderNote,
       },
     ]),
   );

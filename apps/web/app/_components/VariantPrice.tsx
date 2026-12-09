@@ -11,6 +11,8 @@ export interface PriceBlock {
   /** Insider price; null when Insiders pay the same. */
   insider: string | null;
   insiderPercent: number;
+  /** "Insider week, 20% off" or "extra 5% off for Onwei Insiders". */
+  insiderNote?: string | null;
 }
 
 // Client feedback 2026-12-09: today's price large, the MRP struck through
@@ -49,11 +51,8 @@ export function VariantPrice({
       {block.insider ? (
         <p className="font-grotesk text-[length:max(0.875rem,12px)] text-onwei-blue">
           Insider price <span className="font-semibold">{block.insider}</span>
-          {block.insiderPercent > 0 ? (
-            <span className="text-onwei-blue/70">
-              {" "}
-              (extra {block.insiderPercent}% off for Onwei Insiders)
-            </span>
+          {block.insiderNote ? (
+            <span className="text-onwei-blue/70"> ({block.insiderNote})</span>
           ) : null}
         </p>
       ) : null}

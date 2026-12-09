@@ -18,6 +18,7 @@ import {
   type CartView,
 } from "./cart";
 import { variantLabelOf } from "./variantLabel";
+import { isValidEmail } from "../validation/email";
 import { getCustomerIdentity } from "./customerIdentity";
 import { codAllowedFor, getStoreSettings } from "./storeSettings";
 
@@ -60,6 +61,7 @@ export type PlaceOrderResult =
         | "EMPTY_CART"
         | "CART_NEEDS_ATTENTION"
         | "ADDRESS_REQUIRED"
+        | "EMAIL_REQUIRED"
         | "PIN_NOT_SERVICEABLE"
         | "COD_NOT_AVAILABLE"
         | "COD_NOT_AVAILABLE_HERE"
@@ -122,6 +124,11 @@ export async function placeOrder(input: {
   /** The total the customer saw on the review step, paise. */
   expectedTotal: number;
   razorpay: RazorpayConfig | null;
+  /**
+   * Where the confirmation and updates go (owner, 2026-12-10). Shown filled
+   * in at checkout and editable; required when the account has no email.
+   */
+  email?: string | null;
 }): Promise<PlaceOrderResult> {
   await releaseExpiredOrders();
   if (await shopIsPreorderOnly()) return { ok: false, reason: "PREORDER_ONLY" };
@@ -130,6 +137,12 @@ export async function placeOrder(input: {
   if (!identity || (!identity.email && !identity.phone)) {
     return { ok: false, reason: "NOT_SIGNED_IN" };
   }
+  const typedEmail = input.email?.trim().toLowerCase() || null;
+  if (typedEmail && !isValidEmail(typedEmail))
+    return { ok: false, reason: "EMAIL_REQUIRED" };
+  const contactEmail = typedEmail ?? identity.email;
+  if (!contactEmail) return { ok: false, reason: "EMAIL_REQUIRED" };
+  await rememberCheckoutEmail(input.customerId, contactEmail);
   const address = await prisma.address.findFirst({
     where: {
       id: input.addressId,
@@ -347,7 +360,7 @@ export async function placeOrder(input: {
               billingAddressId: address.id,
               shippingAddressSnapshot:
                 snapshot as unknown as Prisma.InputJsonValue,
-              contactEmail: identity.email,
+              contactEmail,
               contactPhone: identity.phone ?? (address.phone || null),
               couponCode: couponDiscounts.map((d) => d.code).join(", ") || null,
               reservationExpiresAt: isCod ? null : holdUntil,
@@ -1023,4 +1036,23 @@ export async function confirmRazorpayPayment(input: {
     method: payment.method,
     razorpay: input.razorpay,
   });
+}
+
+/**
+ * Saves a checkout email on an account that has none, so it's filled in next
+ * time. Not verified, so it doesn't sign anyone in; skipped if another
+ * account already uses it.
+ */
+async function rememberCheckoutEmail(
+  customerId: string,
+  email: string,
+): Promise<void> {
+  const taken = await prisma.customer.findFirst({
+    where: { email, NOT: { id: customerId } },
+    select: { id: true },
+  });
+  if (taken) return;
+  await prisma.customer
+    .updateMany({ where: { id: customerId, email: null }, data: { email } })
+    .catch(() => undefined);
 }

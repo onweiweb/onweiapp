@@ -5,10 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ProductImage } from "@/_components/ProductImage";
-import {
-  AddressForm,
-  type AddressPrefill,
-} from "@/_components/commerce/AddressForm";
+import { AddressForm } from "@/_components/commerce/AddressForm";
 import { CodeBox } from "@/_components/commerce/CartDrawer";
 import { PreorderSummary } from "@/_components/commerce/PreorderSummary";
 import { InsiderBox } from "@/_components/commerce/InsiderBox";
@@ -34,6 +31,8 @@ export interface CheckoutAccount {
   name: string | null;
   email: string | null;
   phone: string | null;
+  /** Filled into the order email box (account email or Insider signup). */
+  contactEmail?: string | null;
 }
 
 const PRIMARY =
@@ -143,7 +142,7 @@ export function CheckoutFlow({
   signedIn,
   account,
   initialAddresses,
-  suggestedAddress = null,
+
   states,
   cod,
   preferCod = false,
@@ -151,8 +150,7 @@ export function CheckoutFlow({
   signedIn: boolean;
   account: CheckoutAccount | null;
   initialAddresses: AddressView[];
-  /** The Insider card address, filled in when nothing is saved yet. */
-  suggestedAddress?: AddressPrefill | null;
+
   /** From the payment failed page: open on payment with cash on delivery. */
   preferCod?: boolean;
   states: readonly string[];
@@ -173,6 +171,12 @@ export function CheckoutFlow({
       null,
   );
   const [adding, setAdding] = useState(initialAddresses.length === 0);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  // Order email: shown filled in with Edit; a box when there's none
+  // (owner, 2026-12-10).
+  const [email, setEmail] = useState(account?.contactEmail ?? "");
+  const [editingEmail, setEditingEmail] = useState(!account?.contactEmail);
+  const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
   const [method, setMethod] = useState<Method>(
     preferCod && cod.enabled ? "COD" : "RAZORPAY",
   );
@@ -370,6 +374,7 @@ export function CheckoutFlow({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         addressId: address.id,
+        email: email.trim(),
         paymentMethod: preorder ? "RAZORPAY" : method,
         expectedTotal: view.pricing.total,
       }),
@@ -473,9 +478,47 @@ export function CheckoutFlow({
             <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
               Contact
             </p>
-            <p className="font-grotesk text-[length:max(0.875rem,12px)]">
-              {account?.email ?? account?.phone}
-            </p>
+            {editingEmail ? (
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="checkout-email"
+                  className="font-grotesk text-[length:max(0.75rem,11px)]"
+                >
+                  Email for your order details
+                </label>
+                <input
+                  id="checkout-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  className="h-11 w-full rounded-full border border-onwei-blue bg-onwei-white px-4 font-grotesk text-[length:max(0.9375rem,16px)] text-onwei-blue placeholder:text-onwei-blue/50"
+                />
+                {email && !emailOk ? (
+                  <p className="font-grotesk text-[length:max(0.75rem,11px)] text-[#b91c1c]">
+                    That email doesn&apos;t look right.
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <p className="flex items-center gap-3 font-grotesk text-[length:max(0.875rem,12px)]">
+                <span className="min-w-0 break-all">{email}</span>
+                <button
+                  type="button"
+                  onClick={() => setEditingEmail(true)}
+                  className="shrink-0 text-[length:max(0.75rem,11px)] underline underline-offset-2"
+                >
+                  Edit
+                </button>
+              </p>
+            )}
+            {account?.phone ? (
+              <p className="font-grotesk text-[length:max(0.8125rem,11px)]">
+                {account.phone}
+              </p>
+            ) : null}
             <button
               type="button"
               onClick={async () => {
@@ -519,6 +562,17 @@ export function CheckoutFlow({
                       <br />
                       {a.phone}
                     </span>
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setEditingId(a.id);
+                        setAdding(true);
+                      }}
+                      className="ml-auto shrink-0 self-start font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
+                    >
+                      Edit
+                    </button>
                   </label>
                 ))}
               </fieldset>
@@ -526,16 +580,22 @@ export function CheckoutFlow({
             {adding ? (
               <AddressForm
                 states={states}
-                prefill={addresses.length ? null : suggestedAddress}
-                note={
-                  !addresses.length && suggestedAddress
-                    ? "We've filled in the address from your Insider card. Check it and tap Use this address, or change anything."
+                address={
+                  editingId
+                    ? addresses.find((a) => a.id === editingId)
                     : undefined
                 }
                 defaultName={account?.name}
                 defaultPhone={account?.phone}
-                submitLabel="Use this address"
-                onCancel={addresses.length ? () => setAdding(false) : undefined}
+                submitLabel={editingId ? "Save changes" : "Use this address"}
+                onCancel={
+                  addresses.length
+                    ? () => {
+                        setAdding(false);
+                        setEditingId(null);
+                      }
+                    : undefined
+                }
                 onSaved={(saved) => {
                   setAddresses((list) => [
                     saved,
@@ -543,12 +603,16 @@ export function CheckoutFlow({
                   ]);
                   setAddressId(saved.id);
                   setAdding(false);
+                  setEditingId(null);
                 }}
               />
             ) : (
               <button
                 type="button"
-                onClick={() => setAdding(true)}
+                onClick={() => {
+                  setEditingId(null);
+                  setAdding(true);
+                }}
                 className="w-fit font-grotesk text-[length:max(0.8125rem,11px)] underline underline-offset-2"
               >
                 + Add a new address
@@ -626,7 +690,12 @@ export function CheckoutFlow({
           <button
             type="button"
             disabled={
-              placing || checkingPin || adding || !view?.canCheckout || !address
+              placing ||
+              checkingPin ||
+              adding ||
+              !view?.canCheckout ||
+              !address ||
+              !emailOk
             }
             onClick={place}
             className={PRIMARY}
