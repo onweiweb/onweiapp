@@ -50,12 +50,12 @@ function HeroSection({ marqueeItems }: { marqueeItems: string[] }) {
             frame. */}
         <div className="relative flex h-[29.6875rem] w-full flex-col justify-end gap-[1.125rem] overflow-hidden rounded-[1.25rem] px-6 py-24 desk:h-[39.6875rem] desk:gap-8 desk:rounded-[1.875rem] desk:px-14">
           <Image
-            src="/images/hero/pickleball-bg.png"
-            alt="Woman sitting on a pickleball court holding a paddle"
+            src="/images/hero/pickleball-paddle-court.jpg"
+            alt="An Onwei paddle and two balls on a pickleball court"
             fill
             priority
             sizes="((min-width: 768px)) 45vw, 100vw"
-            className="object-cover desk:!top-[-13.72%] desk:!h-[173.8%]"
+            className="object-cover object-center"
           />
           <div className="absolute inset-0 bg-black/30" />
           {/* Client feedback 2026-11-16: the stamp on this banner too. */}
@@ -129,8 +129,8 @@ function HeroSection({ marqueeItems }: { marqueeItems: string[] }) {
             Client feedback 2026-11-16: Pilates comes first (order-first). */}
         <div className="relative order-first flex h-[29.6875rem] w-full flex-col justify-end gap-6 overflow-hidden rounded-[1.25rem] px-6 py-24 desk:h-[39.6875rem] desk:gap-8 desk:rounded-[1.875rem] desk:px-14">
           <Image
-            src="/images/hero/pilates-bg.png"
-            alt="Rolled yoga mat with an Onwei stamp"
+            src="/images/hero/pilates-mat-hold.jpg"
+            alt="Someone carrying a rolled Onwei mat"
             fill
             sizes="((min-width: 768px)) 45vw, 100vw"
             className="object-cover"
