@@ -4,9 +4,9 @@ import type { CartPreorder } from "@onwei/core";
 // the lap discount locked in. Paid in full today. No Figma frame; styled like
 // the totals above it (design approved 2026-11-26).
 export function PreorderSummary({ preorder }: { preorder: CartPreorder }) {
-  // 0% means the lap isn't theirs (Insider week, not signed in as an
-  // Insider): nothing is locked in, so say nothing.
-  if (preorder.percent <= 0) return null;
+  // Only the free gifts (owner, 2026-12-10: the "locked in today" line was
+  // dropped; the lap discount already shows in the totals).
+  if (preorder.gifts.length === 0) return null;
   return (
     <div className="flex flex-col gap-1.5">
       {preorder.gifts.length ? (
@@ -19,10 +19,6 @@ export function PreorderSummary({ preorder }: { preorder: CartPreorder }) {
           ))}
         </ul>
       ) : null}
-      <p className="font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/70">
-        {preorder.tierLabel}, {preorder.percent}% off, locked in today. Paid in
-        full now, and it ships with its gifts as soon as it&apos;s ready.
-      </p>
     </div>
   );
 }

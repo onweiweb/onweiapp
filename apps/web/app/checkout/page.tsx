@@ -4,6 +4,7 @@ import {
   getAccountSummary,
   getStoreSettings,
   listAddresses,
+  getCardAddressForEntry,
 } from "@onwei/core";
 import { getSession } from "../../lib/session";
 import { CheckoutShell } from "./_components/CheckoutShell";
@@ -27,6 +28,23 @@ export default async function CheckoutPage({
     session ? listAddresses(session.customerId) : Promise.resolve([]),
     getStoreSettings(),
   ]);
+  // No saved address yet: an Insider's card address fills the form, ready
+  // to use with one tap (owner, 2026-12-10).
+  const card =
+    addresses.length === 0 && account?.insider
+      ? await getCardAddressForEntry(account.insider.waitlistEntryId)
+      : null;
+  const suggestedAddress = card?.address
+    ? {
+        fullName: card.address.fullName,
+        phone: card.address.phone,
+        line1: card.address.line1,
+        line2: card.address.line2,
+        city: card.address.city,
+        state: card.address.state,
+        postalCode: card.address.postalCode,
+      }
+    : null;
 
   return (
     <CheckoutShell>
@@ -42,6 +60,7 @@ export default async function CheckoutPage({
             : null
         }
         initialAddresses={addresses}
+        suggestedAddress={suggestedAddress}
         preferCod={pay === "cod"}
         states={INDIAN_STATES}
         cod={{

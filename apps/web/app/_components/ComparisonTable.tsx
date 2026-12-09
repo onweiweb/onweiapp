@@ -97,6 +97,13 @@ export function ComparisonTable({
                       })}
                     </p>
                   </div>
+                  {/* Under each photo (owner, 2026-12-10), not below the table. */}
+                  <CtaLink
+                    href={`/product/${product.slug}`}
+                    className="w-full bg-onwei-blue text-onwei-beige"
+                  >
+                    Add to cart
+                  </CtaLink>
                 </div>
               ))}
             </div>
@@ -131,19 +138,6 @@ export function ComparisonTable({
                   );
                 })}
               </div>
-            ))}
-          </div>
-
-          <div className="mt-5 flex min-w-[65.5625rem] gap-6">
-            <div className={LABEL_COLUMN} aria-hidden />
-            {products.map((product) => (
-              <CtaLink
-                key={product.slug}
-                href={`/product/${product.slug}`}
-                className={`${COLUMN} bg-onwei-blue text-onwei-beige`}
-              >
-                Add to cart
-              </CtaLink>
             ))}
           </div>
         </div>

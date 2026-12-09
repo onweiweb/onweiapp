@@ -406,25 +406,29 @@ export default async function CollectionPage({
           aria-label="Category"
           className="flex w-full flex-wrap items-center justify-between gap-4 bg-onwei-white px-6 py-6 desk:items-start desk:gap-8 desk:px-14 desk:pb-6 desk:pt-12"
         >
-          <div className="flex flex-wrap items-center gap-4 desk:gap-8">
-            <p className="whitespace-nowrap font-grotesk text-body uppercase text-onwei-blue">
+          {/* Phone: the label sits above one row of tabs that scrolls
+              sideways, instead of tabs wrapping onto a second line. */}
+          <div className="flex w-full flex-col gap-1 desk:w-auto desk:flex-row desk:flex-wrap desk:items-center desk:gap-8">
+            <p className="whitespace-nowrap font-grotesk text-[length:max(0.75rem,11px)] uppercase text-onwei-blue desk:text-body">
               Categories:
             </p>
-            {visibleTabs.map((tab) => (
-              <Link
-                key={tab.slug}
-                href={`/collection/${tab.slug}`}
-                className={`relative whitespace-nowrap font-display text-[1.25rem] uppercase text-onwei-blue ${
-                  tab.slug === slug ? "font-medium" : "font-normal"
-                }`}
-              >
-                {tab.slug === slug ? (
-                  <HandDrawnOval variant="tab">{tab.label}</HandDrawnOval>
-                ) : (
-                  tab.label
-                )}
-              </Link>
-            ))}
+            <div className="no-scrollbar -mx-6 flex items-center gap-6 overflow-x-auto px-6 py-3 desk:mx-0 desk:gap-8 desk:overflow-visible desk:p-0">
+              {visibleTabs.map((tab) => (
+                <Link
+                  key={tab.slug}
+                  href={`/collection/${tab.slug}`}
+                  className={`relative shrink-0 whitespace-nowrap font-display text-[1.25rem] uppercase text-onwei-blue ${
+                    tab.slug === slug ? "font-medium" : "font-normal"
+                  }`}
+                >
+                  {tab.slug === slug ? (
+                    <HandDrawnOval variant="tab">{tab.label}</HandDrawnOval>
+                  ) : (
+                    tab.label
+                  )}
+                </Link>
+              ))}
+            </div>
           </div>
           <SortDropdown />
         </nav>

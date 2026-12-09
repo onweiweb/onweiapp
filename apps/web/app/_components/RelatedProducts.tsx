@@ -6,7 +6,8 @@ import { ProductCard } from "./ProductCard";
 // Homepage/Collection shop grid, backed here by `listRelatedProducts`
 // (same category, excludes the current product) instead of a static list.
 // Heading 72px under the previous band, cards spread edge to edge, 96px
-// below.
+// below. Fewer than four sit side by side in the middle instead of
+// pushed to the edges with a hole between (owner, 2026-12-10).
 export function RelatedProducts({ products }: { products: ProductListItem[] }) {
   if (products.length === 0) return null;
 
@@ -16,7 +17,9 @@ export function RelatedProducts({ products }: { products: ProductListItem[] }) {
         <p className="font-display text-[2.5rem] font-bold uppercase leading-[0.9] text-onwei-blue desk:text-display-md">
           you may also like
         </p>
-        <div className="no-scrollbar flex w-full items-start gap-8 overflow-x-auto desk:justify-between desk:overflow-visible">
+        <div
+          className={`no-scrollbar flex w-full items-start gap-8 overflow-x-auto desk:overflow-visible ${products.length >= 4 ? "desk:justify-between" : "desk:justify-center"}`}
+        >
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

@@ -24,10 +24,22 @@ function localPhone(e164: string): string {
     : digits;
 }
 
+export interface AddressPrefill {
+  fullName: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+}
+
 /** Add or edit a delivery address. Saves to the account, then hands it back. */
 export function AddressForm({
   states,
   address,
+  prefill,
+  note,
   defaultName,
   defaultPhone,
   onSaved,
@@ -36,6 +48,10 @@ export function AddressForm({
 }: {
   states: readonly string[];
   address?: AddressView;
+  /** Values to start a new address with (e.g. the Insider card address). */
+  prefill?: AddressPrefill | null;
+  /** A line above the fields explaining where the values came from. */
+  note?: string;
   defaultName?: string | null;
   defaultPhone?: string | null;
   onSaved: (address: AddressView) => void;
@@ -43,18 +59,19 @@ export function AddressForm({
   submitLabel?: string;
 }) {
   const baseId = useId();
+  const start = address ?? prefill ?? null;
   const [values, setValues] = useState({
-    fullName: address?.fullName ?? defaultName ?? "",
-    phone: address?.phone
-      ? localPhone(address.phone)
+    fullName: start?.fullName ?? defaultName ?? "",
+    phone: start?.phone
+      ? localPhone(start.phone)
       : defaultPhone
         ? localPhone(defaultPhone)
         : "",
-    line1: address?.line1 ?? "",
-    line2: address?.line2 ?? "",
-    city: address?.city ?? "",
-    state: address?.state ?? "",
-    postalCode: address?.postalCode ?? "",
+    line1: start?.line1 ?? "",
+    line2: start?.line2 ?? "",
+    city: start?.city ?? "",
+    state: start?.state ?? "",
+    postalCode: start?.postalCode ?? "",
   });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -140,6 +157,11 @@ export function AddressForm({
       noValidate
       className="flex flex-col gap-4 text-onwei-blue"
     >
+      {note ? (
+        <p className="rounded-[0.75rem] bg-onwei-green/60 px-4 py-3 font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.5]">
+          {note}
+        </p>
+      ) : null}
       <div className="grid grid-cols-1 gap-4 desk:grid-cols-2">
         {input("fullName", "Full name", { autoComplete: "name" })}
         {input("phone", "Mobile number", {
