@@ -101,7 +101,8 @@ export function ReviewWall({
   writeReview?: React.ReactNode;
 }) {
   // With a write button the section shows even before the first review.
-  if (reviews.length === 0 && !writeReview) return null;
+  // No reviews: the whole section is hidden (owner, 2026-12-10).
+  if (reviews.length === 0) return null;
 
   return (
     <section className="relative flex flex-col items-center bg-onwei-white px-3 pb-14 pt-24 desk:px-12 desk:pb-24">
@@ -137,12 +138,6 @@ export function ReviewWall({
             ) : null}
           </div>
         </div>
-
-        {reviews.length === 0 ? (
-          <p className="text-center font-grotesk text-body text-onwei-blue">
-            No reviews here yet. Tried our gear? Be the first to write one.
-          </p>
-        ) : null}
         <ScrollCarousel
           wrapperClassName="w-full desk:gap-8"
           trackClassName="max-desk:hidden"

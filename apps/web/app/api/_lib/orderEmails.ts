@@ -2,6 +2,7 @@ import {
   getOrderDetailById,
   notifyPreorderConfirmed,
   sendOrderToIthink,
+  sendOrderWhatsApp,
 } from "@onwei/core";
 import {
   renderNewOrderAlertEmail,
@@ -52,6 +53,10 @@ export function sendOrderEmailsInBackground(orderId: string): void {
           renderOrderConfirmationEmail(input),
         );
       }
+      await sendOrderWhatsApp(
+        orderId,
+        order.preorder ? "PREORDER_CONFIRMED" : "ORDER_CONFIRMED",
+      );
       const alertTo = process.env.ORDER_ALERT_EMAIL;
       if (alertTo) {
         const adminUrl = `${process.env.ADMIN_APP_URL ?? "https://admin.onwei.in"}/orders/${orderId}`;

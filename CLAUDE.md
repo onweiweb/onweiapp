@@ -299,7 +299,8 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 ## Current phase
 
 **Status (updated 2026-12-10).** Everything below is pushed and live; prod is migrated (latest migration
-`20261211180000_lap_insiders_only`). Prod is still in WAITLIST mode,
+`20261212100000_legal_details`; `20261213100000_whatsapp_order_updates` must run on prod before its push). Prod is
+still in WAITLIST mode,
 so the storefront is hidden behind `/ontheway` until the owner flips it to LIVE. **Every open item lives in
 `docs/OPEN_DECISIONS.md`** (owner set-up, waiting on outside services, decisions, design gaps, loose ends). Keep it
 current instead of adding pending lists here.
@@ -379,6 +380,13 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   at the bottom of every page, `GrievanceOfficer` shows on Contact, Terms and Refunds. All hide until filled in.
   `/refunds` (Shipping, Cancellation and Refunds, a Legal page) is the footer's Return Policy link. Contact and warranty
   submissions get an automatic acknowledgement email (48 hours / one month). Products have a country of origin field.
+- WhatsApp order updates (owner, 2026-12-10): `ORDER_CONFIRMED`, `PREORDER_CONFIRMED`, `ORDER_SHIPPED`,
+  `ORDER_OUT_FOR_DELIVERY`, `ORDER_DELIVERED`, `ORDER_CANCELLED`, `ORDER_REFUNDED` in admin WhatsApp templates, each off
+  until a Utility template is picked and switched on. One sender, `sendOrderWhatsApp` (core
+  `messaging/whatsapp/orderMessages.ts`), called beside the matching email; a View order button link is
+  `https://www.onwei.in/account/orders/{{1}}` filled with the order number. Checkout always takes an email now (filled in
+  with Edit for Insiders), so every confirmed order gets its email.
+- Review sections (homepage wall, collection, product page) are hidden when there are no reviews (owner, 2026-12-10).
 - One-off data scripts (all read `DIRECT_URL`, dry run unless `--apply`): `packages/core/scripts/import-product-sheets.ts`
   (client product sheets), `reset-legal-page.ts` (standard legal text), `set-shipping.ts` (shipper boxes and product
   weights); `packages/database/scripts/apply-migrations.mjs` (backup for `prisma migrate deploy`).

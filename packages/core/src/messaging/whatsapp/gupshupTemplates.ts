@@ -183,8 +183,10 @@ export function suggestTemplateValues(
   const usual = info.variables.map((v) => v.key);
   // Button links end in a token or an order number, never in body text.
   const buttonOnly = ["addressToken"];
+  // Order messages: a "View order" button link ends in the order number.
   const buttonKey =
     info.available.find((key) => buttonOnly.includes(key)) ??
+    (info.available.includes("orderNumber") ? "orderNumber" : undefined) ??
     usual[0] ??
     "code";
   // The usual values first, then anything else this message can fill.

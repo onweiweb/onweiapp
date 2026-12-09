@@ -1655,6 +1655,15 @@ enum WhatsAppPurpose {
   PREORDER_RESERVED
   PREORDER_BALANCE
   PREORDER_CREDIT
+  // Order updates (owner, 2026-12-10), each switched on in admin once its
+  // template is approved.
+  ORDER_CONFIRMED
+  PREORDER_CONFIRMED
+  ORDER_SHIPPED
+  ORDER_OUT_FOR_DELIVERY
+  ORDER_DELIVERED
+  ORDER_CANCELLED
+  ORDER_REFUNDED
 }
 
 enum WhatsAppHeader {

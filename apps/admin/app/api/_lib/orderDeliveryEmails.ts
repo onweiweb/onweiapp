@@ -1,4 +1,8 @@
-import { getOrderDeliveryEmail, type OrderEvent } from "@onwei/core";
+import {
+  getOrderDeliveryEmail,
+  sendOrderWhatsApp,
+  type OrderEvent,
+} from "@onwei/core";
 import {
   renderOrderDeliveredEmail,
   renderOrderShippedEmail,
@@ -17,6 +21,16 @@ export function sendOrderDeliveryEmails(events: OrderEvent[]): void {
   const task = async () => {
     for (const event of events) {
       try {
+        // WhatsApp update too (off until its template is switched on).
+        await sendOrderWhatsApp(
+          event.orderId,
+          event.type === "SHIPPED"
+            ? "ORDER_SHIPPED"
+            : event.type === "OUT_FOR_DELIVERY"
+              ? "ORDER_OUT_FOR_DELIVERY"
+              : "ORDER_DELIVERED",
+        );
+        if (event.type === "OUT_FOR_DELIVERY") continue;
         const email = await getOrderDeliveryEmail(event.orderId);
         if (!email) continue;
         await sendEmailSafely(

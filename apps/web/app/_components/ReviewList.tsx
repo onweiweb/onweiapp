@@ -92,7 +92,8 @@ export function ReviewList({
    * the first review. */
   writeReview?: React.ReactNode;
 }) {
-  if (reviews.length === 0 && !writeReview) return null;
+  // No reviews: the whole section is hidden (owner, 2026-12-10).
+  if (reviews.length === 0) return null;
   return (
     <section className="flex flex-col items-center bg-onwei-green px-3 py-14 desk:px-14 desk:py-[4.5rem]">
       <div className="flex w-full max-w-[90rem] flex-col items-center gap-10">
@@ -102,11 +103,6 @@ export function ReviewList({
           </p>
           {writeReview}
         </div>
-        {reviews.length === 0 ? (
-          <p className="w-full font-grotesk text-body text-onwei-blue">
-            No reviews here yet. Tried it? Be the first to write one.
-          </p>
-        ) : null}
         <div className="flex w-full flex-col gap-6">
           {reviews.slice(0, max).map((review) => (
             <ReviewRow key={review.id} review={review} />

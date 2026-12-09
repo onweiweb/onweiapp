@@ -499,7 +499,11 @@ const ATTENTION: Partial<Record<ShipmentStatus, string>> = {
     "The courier booking was cancelled in the iThink portal. Send it again from Delivery, or cancel the order.",
 };
 
-export type OrderEvent = { orderId: string; type: "SHIPPED" | "DELIVERED" };
+export type OrderEvent = {
+  orderId: string;
+  /** OUT_FOR_DELIVERY has no email, only the WhatsApp update. */
+  type: "SHIPPED" | "OUT_FOR_DELIVERY" | "DELIVERED";
+};
 
 /**
  * Moves an order along the courier's progress, one history row per step
@@ -587,6 +591,8 @@ async function moveOrderWithCourier(
   }
   const events: OrderEvent[] = [];
   if (shipped) events.push({ orderId, type: "SHIPPED" });
+  if (steps.includes("OUT_FOR_DELIVERY") && !delivered)
+    events.push({ orderId, type: "OUT_FOR_DELIVERY" });
   if (delivered) events.push({ orderId, type: "DELIVERED" });
   return events;
 }

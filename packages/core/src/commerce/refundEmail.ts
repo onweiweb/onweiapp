@@ -1,6 +1,7 @@
 import { prisma } from "@onwei/database";
 import { renderRefundEmail, sendEmailSafely } from "@onwei/emails";
 import { toMinorUnits } from "../catalog/helpers";
+import { sendOrderWhatsApp } from "../messaging/whatsapp/orderMessages";
 
 /**
  * Emails the customer that money is on its way back: once per refund row,
@@ -25,8 +26,13 @@ export async function sendRefundEmail(refundId: string): Promise<void> {
         },
       },
     });
-    const to = refund?.order.contactEmail;
-    if (!refund || !to) return;
+    if (!refund) return;
+    // WhatsApp update too (off until its template is switched on).
+    await sendOrderWhatsApp(refund.orderId, "ORDER_REFUNDED", {
+      refundAmount: toMinorUnits(refund.amount),
+    });
+    const to = refund.order.contactEmail;
+    if (!to) return;
     const payoutUpi = refund.returnRequestId
       ? ((
           await prisma.returnRequest.findUnique({

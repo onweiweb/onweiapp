@@ -1,5 +1,5 @@
-import { cancelOrderByStaff } from "@onwei/core";
-import { NextResponse } from "next/server";
+import { cancelOrderByStaff, sendOrderWhatsApp } from "@onwei/core";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { defineAdminRoute } from "../../../_lib/defineAdminRoute";
 import { actionError } from "../../../_lib/orderActionResponse";
@@ -18,6 +18,8 @@ export const POST = defineAdminRoute<typeof bodySchema, { id: string }>(
         { staffUserId: staff.staffUserId },
         razorpayConfig(),
       );
+      // WhatsApp update (off until its template is switched on).
+      after(() => sendOrderWhatsApp(params.id, "ORDER_CANCELLED"));
       return NextResponse.json({ ok: true, ...result });
     } catch (error) {
       return actionError(error);

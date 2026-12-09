@@ -45,6 +45,21 @@ const MEMBER: WhatsAppValueKey[] = [
   "email",
 ];
 
+// Every order message can fill these.
+const ORDER: WhatsAppValueKey[] = [
+  "firstName",
+  "fullName",
+  "orderNumber",
+  "orderTotal",
+  "orderItems",
+  "orderLink",
+];
+const SHIPPING: WhatsAppValueKey[] = [
+  "courierName",
+  "trackingNumber",
+  "trackingLink",
+];
+
 /**
  * The deposit pre-order messages, removed with the deposit flow (pre-orders
  * are paid in full now). The values stay in the database enum until the
@@ -83,6 +98,26 @@ export interface WhatsAppPurposeInfo {
   allowsImage: boolean;
 }
 
+// Order updates (owner, 2026-12-10). Sent with the matching email, to the
+// phone on the order. Utility templates; each is off until staff switch it on.
+const orderMessage = (
+  purpose: TemplatePurpose,
+  title: string,
+  whenSent: string,
+  usual: WhatsAppValueKey[],
+  extra: WhatsAppValueKey[] = [],
+): WhatsAppPurposeInfo => ({
+  purpose,
+  title,
+  whenSent,
+  category: "Utility",
+  variables: values(...usual),
+  available: [...new Set([...ORDER, ...extra, ...SITE_WIDE])],
+  allowsFixedText: true,
+  respectsOptOut: true,
+  allowsImage: true,
+});
+
 export const WHATSAPP_PURPOSES: Record<TemplatePurpose, WhatsAppPurposeInfo> = {
   SIGN_IN_CODE: {
     purpose: "SIGN_IN_CODE",
@@ -120,6 +155,54 @@ export const WHATSAPP_PURPOSES: Record<TemplatePurpose, WhatsAppPurposeInfo> = {
     respectsOptOut: true,
     allowsImage: true,
   },
+
+  ORDER_CONFIRMED: orderMessage(
+    "ORDER_CONFIRMED",
+    "Order confirmed",
+    "When an order is paid online, or placed with cash on delivery.",
+    ["firstName", "orderNumber", "orderTotal", "orderNumber"],
+  ),
+  PREORDER_CONFIRMED: orderMessage(
+    "PREORDER_CONFIRMED",
+    "Pre-order confirmed",
+    "When a pre-order is paid. Sent instead of Order confirmed.",
+    ["firstName", "orderNumber", "shipDate", "orderNumber"],
+    ["shipDate"],
+  ),
+  ORDER_SHIPPED: orderMessage(
+    "ORDER_SHIPPED",
+    "Order shipped",
+    "When the courier picks the order up (from iThink, or when staff mark it shipped).",
+    ["firstName", "orderNumber", "courierName", "orderNumber"],
+    SHIPPING,
+  ),
+  ORDER_OUT_FOR_DELIVERY: orderMessage(
+    "ORDER_OUT_FOR_DELIVERY",
+    "Out for delivery",
+    "When the courier says the order is out for delivery today.",
+    ["firstName", "orderNumber", "orderNumber"],
+    SHIPPING,
+  ),
+  ORDER_DELIVERED: orderMessage(
+    "ORDER_DELIVERED",
+    "Order delivered",
+    "When the courier marks the order delivered, or staff do.",
+    ["firstName", "orderNumber", "orderNumber"],
+    SHIPPING,
+  ),
+  ORDER_CANCELLED: orderMessage(
+    "ORDER_CANCELLED",
+    "Order cancelled",
+    "When staff cancel a paid or cash on delivery order. Not for unpaid checkouts that lapse.",
+    ["firstName", "orderNumber"],
+  ),
+  ORDER_REFUNDED: orderMessage(
+    "ORDER_REFUNDED",
+    "Refund sent",
+    "When a refund is sent, from a cancelled order or a return.",
+    ["firstName", "refundAmount", "orderNumber"],
+    ["refundAmount"],
+  ),
 };
 
 export const WHATSAPP_PURPOSE_LIST = Object.values(WHATSAPP_PURPOSES);

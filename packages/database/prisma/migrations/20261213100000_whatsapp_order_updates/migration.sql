@@ -1,0 +1,8 @@
+-- WhatsApp order updates (owner, 2026-12-10): new message kinds for admin WhatsApp templates.
+ALTER TYPE "WhatsAppPurpose" ADD VALUE 'ORDER_CONFIRMED';
+ALTER TYPE "WhatsAppPurpose" ADD VALUE 'PREORDER_CONFIRMED';
+ALTER TYPE "WhatsAppPurpose" ADD VALUE 'ORDER_SHIPPED';
+ALTER TYPE "WhatsAppPurpose" ADD VALUE 'ORDER_OUT_FOR_DELIVERY';
+ALTER TYPE "WhatsAppPurpose" ADD VALUE 'ORDER_DELIVERED';
+ALTER TYPE "WhatsAppPurpose" ADD VALUE 'ORDER_CANCELLED';
+ALTER TYPE "WhatsAppPurpose" ADD VALUE 'ORDER_REFUNDED';
