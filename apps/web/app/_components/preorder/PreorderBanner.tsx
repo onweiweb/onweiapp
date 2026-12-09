@@ -51,7 +51,7 @@ function LapCard({
     : "min-w-0 flex-1 gap-2 rounded-[1.125rem] px-4 py-[0.875rem]";
   return (
     <div className={`flex flex-col items-start ${box} ${size}`}>
-      <div className="flex w-full items-center justify-between gap-2">
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <p
           className={`whitespace-nowrap font-display font-semibold uppercase ${mobile ? "text-[length:max(0.75rem,11px)]" : "text-[length:max(0.875rem,11px)]"}`}
         >
@@ -84,7 +84,9 @@ function LapCard({
           </span>
         </span>
       </div>
-      <p className="flex items-baseline gap-[0.375rem] whitespace-nowrap">
+      <p
+        className={`flex items-baseline gap-x-[0.375rem] ${mobile ? "whitespace-nowrap" : "min-w-0 flex-wrap"}`}
+      >
         <span
           className={`font-display font-bold leading-[0.95] ${mobile ? "text-[length:max(1.375rem,18px)]" : "text-[length:max(1.875rem,20px)]"} ${closed ? "line-through" : ""}`}
         >
@@ -133,7 +135,7 @@ export function PreorderBanner() {
                 {line}
               </p>
             </div>
-            <div className="flex items-end gap-3">
+            <div className="flex items-stretch gap-3">
               {status.tiers.map((tier, index) => (
                 <LapCard
                   key={tier.label + index}

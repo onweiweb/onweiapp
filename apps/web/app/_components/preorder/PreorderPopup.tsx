@@ -42,23 +42,57 @@ function units(iso: string, now: number) {
   const ms = Math.max(0, Date.parse(iso) - now);
   const pad = (n: number) => String(n).padStart(2, "0");
   return [
-    { value: pad(Math.floor(ms / 86_400_000)), label: "days", short: "days" },
+    {
+      value: pad(Math.floor(ms / 86_400_000)),
+      label: "days",
+      short: "days",
+      letter: "d",
+    },
     {
       value: pad(Math.floor((ms % 86_400_000) / 3_600_000)),
       label: "hours",
       short: "hrs",
+      letter: "h",
     },
     {
       value: pad(Math.floor((ms % 3_600_000) / 60_000)),
       label: "minutes",
       short: "mins",
+      letter: "m",
     },
     {
       value: pad(Math.floor((ms % 60_000) / 1000)),
       label: "seconds",
       short: "secs",
+      letter: "s",
     },
   ];
+}
+
+const DAY_MONTH = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Asia/Kolkata",
+});
+
+/** The lap's dates in India time, e.g. "12–17 Dec" or "28 Dec – 2 Jan". */
+function lapDates(tier: PreorderPublicTier): string {
+  const first = new Date(tier.startsAt);
+  // endsAt is the moment the next lap starts, so the last day is just before.
+  const last = new Date(Math.max(first.getTime(), Date.parse(tier.endsAt) - 1));
+  const a = DAY_MONTH.formatToParts(first);
+  const b = DAY_MONTH.formatToParts(last);
+  const part = (parts: Intl.DateTimeFormatPart[], type: string) =>
+    parts.find((x) => x.type === type)?.value ?? "";
+  const [d1, m1, d2, m2] = [
+    part(a, "day"),
+    part(a, "month"),
+    part(b, "day"),
+    part(b, "month"),
+  ];
+  if (d1 === d2 && m1 === m2) return `${d1} ${m1}`;
+  if (m1 === m2) return `${d1}–${d2} ${m1}`;
+  return `${d1} ${m1} – ${d2} ${m2}`;
 }
 
 function plus(tier: PreorderPublicTier, short: boolean): string | null {
@@ -91,11 +125,14 @@ function Countdown({
             >
               {u.value}
             </span>
-            <span className="font-grotesk text-[length:max(0.6875rem,10px)] @max-[15rem]:hidden">
+            <span className="font-grotesk text-[length:max(0.6875rem,10px)] @max-[200px]:hidden">
               {u.label}
             </span>
-            <span className="hidden font-grotesk text-[length:max(0.6875rem,10px)] @max-[15rem]:inline">
+            <span className="hidden font-grotesk text-[length:max(0.6875rem,10px)] @max-[200px]:inline @max-[130px]:hidden">
               {u.short}
+            </span>
+            <span className="hidden font-grotesk text-[length:max(0.6875rem,10px)] @max-[130px]:inline">
+              {u.letter}
             </span>
           </div>
         ))}
@@ -160,10 +197,10 @@ function SideCard({
   const closed = tier.state === "CLOSED";
   return (
     <div
-      className={`flex flex-col items-start border border-onwei-blue text-onwei-blue ${closed ? "bg-onwei-beige" : "bg-onwei-purple"} ${mobile ? "min-w-0 flex-1 gap-[0.375rem] self-stretch rounded-[1.25rem] px-4 py-[0.875rem]" : "h-[17.25rem] min-w-0 flex-1 justify-between rounded-[1.875rem] p-7"}`}
+      className={`flex flex-col items-start border border-onwei-blue text-onwei-blue ${closed ? "bg-onwei-beige" : "bg-onwei-purple"} ${mobile ? "min-w-0 flex-1 gap-[0.375rem] self-stretch rounded-[1.25rem] px-4 py-[0.875rem]" : "min-h-[17.25rem] min-w-0 flex-1 justify-between gap-4 rounded-[1.875rem] p-7"}`}
     >
       <div
-        className={`flex w-full justify-between gap-2 ${mobile ? "flex-wrap items-center" : "items-start"}`}
+        className={`flex w-full gap-2 ${mobile ? "flex-wrap items-center justify-between" : "flex-col items-start"}`}
       >
         <div className="flex flex-col gap-1 whitespace-nowrap">
           <p
@@ -171,11 +208,11 @@ function SideCard({
           >
             {tier.label}
           </p>
-          {mobile ? null : (
-            <p className="font-grotesk text-[length:max(0.75rem,11px)]">
-              Days {tier.firstDay}–{tier.lastDay}
-            </p>
-          )}
+          <p
+            className={`font-grotesk ${mobile ? "text-[length:max(0.625rem,9px)]" : "text-[length:max(0.75rem,11px)]"}`}
+          >
+            {lapDates(tier)}
+          </p>
         </div>
         <Tag tier={tier} dark={false} />
       </div>
@@ -237,7 +274,9 @@ function LiveCard({
     <div
       className={`relative flex flex-col items-start bg-onwei-blue text-onwei-white drop-shadow-[0_1.125rem_1.25rem_rgba(22,24,69,0.28)] ${mobile ? "w-full gap-[0.625rem] rounded-[1.5rem] px-5 pb-4 pt-[1.125rem]" : `${wide ? "w-full" : "min-w-0 flex-1"} gap-6 rounded-[1.875rem] px-7 pb-7 pt-[1.875rem]`}`}
     >
-      <div className="flex w-full items-start justify-between gap-2">
+      <div
+        className={`flex w-full gap-2 ${mobile ? "flex-wrap items-start justify-between" : "flex-col items-start"}`}
+      >
         <div className="flex flex-col gap-1 whitespace-nowrap max-desk:gap-[0.1875rem]">
           <p
             className={`font-display uppercase ${mobile ? "text-[length:max(1.25rem,16px)] font-semibold" : "text-[length:max(1.375rem,16px)] font-bold"}`}
@@ -245,7 +284,7 @@ function LiveCard({
             {tier.label}
           </p>
           <p className="font-grotesk text-[length:max(0.75rem,11px)] text-onwei-purple max-desk:text-[length:max(0.6875rem,10px)]">
-            Days {tier.firstDay}–{tier.lastDay}
+            {lapDates(tier)}
           </p>
         </div>
         <Tag tier={tier} dark />
@@ -348,10 +387,14 @@ function Body({
           </p>
         </div>
         <div className="relative w-full pt-12">
-          <div className="grid w-full auto-cols-[minmax(0,1fr)] grid-flow-col items-end gap-4">
+          <div className="grid w-full auto-cols-[minmax(0,1fr)] grid-rows-[1fr_auto] gap-x-4">
             {status.tiers.map((tier, index) =>
               index === status.liveIndex ? (
-                <div key={index} className="relative min-w-0 flex-1">
+                <div
+                  key={index}
+                  style={{ gridColumn: index + 1 }}
+                  className="relative row-span-2 row-start-1 min-w-0"
+                >
                   <p className="absolute left-[2.625rem] top-[-3.3125rem] whitespace-nowrap font-script text-[length:max(1.25rem,15px)] uppercase leading-none">
                     you are here
                   </p>
@@ -366,7 +409,13 @@ function Body({
                   <LiveCard tier={tier} now={now} mobile={false} wide />
                 </div>
               ) : (
-                <SideCard key={index} tier={tier} now={now} mobile={false} />
+                <div
+                  key={index}
+                  style={{ gridColumn: index + 1 }}
+                  className="row-start-2 flex min-w-0"
+                >
+                  <SideCard tier={tier} now={now} mobile={false} />
+                </div>
               ),
             )}
           </div>
