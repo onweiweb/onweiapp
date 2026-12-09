@@ -1,6 +1,6 @@
 "use client";
 
-import { upload } from "@vercel/blob/client";
+import { uploadPresigned } from "@vercel/blob/client";
 import { useId, useState } from "react";
 import { FieldError, INVALID_BORDER } from "@/_components/FieldError";
 import { MESSAGE_INPUT, PILL_INPUT } from "@/_components/formStyles";
@@ -92,7 +92,7 @@ export function WarrantyClaimForm({
       setUploading((n) => n + 1);
       try {
         const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-60);
-        const blob = await upload(`warranty/${safe || "file"}`, file, {
+        const blob = await uploadPresigned(`warranty/${safe || "file"}`, file, {
           access: "public",
           handleUploadUrl: "/api/warranty/upload",
         });

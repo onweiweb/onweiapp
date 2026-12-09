@@ -5,21 +5,27 @@ import {
   checkWarrantyRateLimit,
   getClientIp,
 } from "@onwei/core";
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { issueSignedToken } from "@vercel/blob";
+import {
+  handleUploadPresigned,
+  type HandleUploadPresignedBody,
+} from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 
 // Warranty claim photos and videos go straight from the browser to Blob
 // storage (Vercel refuses request bodies over 4.5MB, phone videos are
-// bigger). This route only hands out a short-lived upload permission, for
-// the warranty/ folder, photo and video types and up to 50MB.
+// bigger). This route only hands out a short-lived presigned upload URL for
+// one file in the warranty/ folder, photo and video types, up to 50MB. The
+// web project reaches the Blob store through Vercel OIDC (BLOB_STORE_ID),
+// not a read-write token.
 export async function POST(request: Request) {
   const body = (await request
     .json()
-    .catch(() => null)) as HandleUploadBody | null;
+    .catch(() => null)) as HandleUploadPresignedBody | null;
   if (!body)
     return NextResponse.json({ ok: false, reason: "INVALID" }, { status: 400 });
 
-  if (body.type === "blob.generate-client-token") {
+  if (body.type === "blob.generate-presigned-url") {
     const { allowed } = await checkWarrantyRateLimit(
       getClientIp(request) ?? "unknown",
     );
@@ -31,17 +37,23 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await handleUpload({
+    const result = await handleUploadPresigned({
       body,
       request,
-      onBeforeGenerateToken: async (pathname) => {
+      getSignedToken: async (pathname) => {
         if (!pathname.startsWith(WARRANTY_UPLOAD_PREFIX))
           throw new Error("Uploads must go in the warranty folder.");
-        return {
+        const limits = {
           allowedContentTypes: [...WARRANTY_MEDIA_TYPES],
           maximumSizeInBytes: WARRANTY_LIMITS.fileBytes,
-          addRandomSuffix: true,
         };
+        const token = await issueSignedToken({
+          pathname,
+          operations: ["put"],
+          validUntil: Date.now() + 15 * 60 * 1000,
+          ...limits,
+        });
+        return { token, urlOptions: { ...limits, addRandomSuffix: true } };
       },
     });
     return NextResponse.json(result);

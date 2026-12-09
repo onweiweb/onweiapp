@@ -358,8 +358,8 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
   `packages/core/scripts/import-product-sheets.ts` (reads `DIRECT_URL`, dry run unless `--apply`).
 - Warranty (owner, 2026-12-10): `/warranty` shows the client's policy (Legal pages, standard text in
   `defaultLegalContent.ts`; `packages/core/scripts/reset-legal-page.ts warranty` puts it on a database) and a claim form.
-  Photos and videos upload from the browser straight to Blob (`/api/warranty/upload`, `warranty/` folder, 50MB, needs
-  `BLOB_READ_WRITE_TOKEN` on the web project); claims are `WarrantyClaim` rows, handled in admin Warranty claims
+  Photos and videos upload from the browser straight to Blob (`/api/warranty/upload`, `warranty/` folder, 50MB, presigned
+  uploads via OIDC: the web project has `BLOB_STORE_ID`, not a read-write token); claims are `WarrantyClaim` rows, handled in admin Warranty claims
   (`customer:view`), with an email alert to the contact address.
 - Prisma's migrate tool can fail on flaky networks where normal connections work: `packages/database/scripts/
 apply-migrations.mjs` applies pending migrations the same way (dry run unless `--apply`).
