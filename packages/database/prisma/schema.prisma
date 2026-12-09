@@ -1040,6 +1040,36 @@ enum ContactStatus {
   REPLIED
 }
 
+// Warranty claims from the form on /warranty (owner, 2026-12-10). The
+// product name is kept as typed at the time, in case the product is renamed
+// or removed later. Customer data: never read or print it outside admin.
+model WarrantyClaim {
+  id               String              @id @default(cuid())
+  fullName         String
+  email            String
+  phone            String
+  productId        String?
+  productName      String
+  // As the customer typed it; matched to an order in admin when it exists.
+  orderNumber      String
+  issue            String?
+  mediaUrls        String[]            @default([])
+  status           WarrantyClaimStatus @default(NEW)
+  staffNote        String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  handledByStaffId String?
+
+  @@index([status, createdAt])
+}
+
+enum WarrantyClaimStatus {
+  NEW
+  IN_REVIEW
+  APPROVED
+  DECLINED
+}
+
 // Shop rules staff set in admin Settings: delivery fee, cash on delivery and
 // returns. One row ("singleton"). Money in rupees, GST inclusive.
 model StoreSetting {

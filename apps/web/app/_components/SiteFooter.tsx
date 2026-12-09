@@ -45,6 +45,7 @@ const FOOTER_COLUMNS = [
         href: "/terms",
         mobileLabel: "Terms\n& Conditions",
       },
+      { label: "Warranty", href: "/warranty" },
     ],
   },
 ] as const;

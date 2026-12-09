@@ -61,3 +61,35 @@ export async function ensureLegalPages(): Promise<void> {
     }
   }
 }
+
+/**
+ * Replaces a legal page's title, intro and points with the standard text in
+ * defaultLegalContent.ts (owner asked for new Warranty text, 2026-12-10).
+ * Creates the page if it's missing. Old points are deleted, so only run it
+ * when the standard text should win over edits made in admin.
+ */
+export async function resetLegalPage(slug: string): Promise<boolean> {
+  const page = DEFAULT_LEGAL_PAGES.find((p) => p.slug === slug);
+  if (!page) return false;
+  await prisma.$transaction(
+    async (tx) => {
+      const existing = await tx.legalPage.upsert({
+        where: { slug },
+        create: { slug, title: page.title, intro: page.intro },
+        update: { title: page.title, intro: page.intro },
+        select: { id: true },
+      });
+      await tx.legalSection.deleteMany({ where: { pageId: existing.id } });
+      await tx.legalSection.createMany({
+        data: page.sections.map((section, index) => ({
+          pageId: existing.id,
+          heading: section.heading,
+          body: section.body,
+          sortOrder: index,
+        })),
+      });
+    },
+    { timeout: 60_000, maxWait: 20_000 },
+  );
+  return true;
+}

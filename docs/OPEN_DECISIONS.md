@@ -69,6 +69,10 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   (owner, 2026-12-10). Each sport's trust strip comes from its sheet. The Warranty page text has [placeholders].
 - **Stacking with the launch offer (decide on the offer):** today the 20% offer, the pre-order lap and the Insider % all
   add up (e.g. 20 + 8 = 28% off in Lap 3, plus 5% for Insiders). Change "Combines with" on the offer if that's too much.
+- **Warranty claims (2026-12-10), before the push:** run migration `20261211150000_warranty_claims` on prod; connect the
+  Vercel Blob store to the web project (`onweiapp`) so `BLOB_READ_WRITE_TOKEN` exists there (uploads fail without it);
+  after the push run `scripts/reset-legal-page.ts warranty --apply` (packages/core) to put the new policy text on prod.
+  The client's policy says "paddle" in two places although mats are sold too; edit in admin if wanted.
 - **Prod migration `20261211120000_category_trust_strip`** must run before the push that moves the trust strip.
 - **Clean-up migration after launch:** drop `SiteSetting.trustHeading` / `trustPoints` (unused since 2026-12-10).
 

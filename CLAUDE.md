@@ -356,6 +356,13 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
   (and Insiders, for the Insider line) into `priceCart`. Never add a second price or discount field on products.
 - The real catalog is the 3 Pilates mats and 3 Pickleball paddles from the client's sheets, loaded with
   `packages/core/scripts/import-product-sheets.ts` (reads `DIRECT_URL`, dry run unless `--apply`).
+- Warranty (owner, 2026-12-10): `/warranty` shows the client's policy (Legal pages, standard text in
+  `defaultLegalContent.ts`; `packages/core/scripts/reset-legal-page.ts warranty` puts it on a database) and a claim form.
+  Photos and videos upload from the browser straight to Blob (`/api/warranty/upload`, `warranty/` folder, 50MB, needs
+  `BLOB_READ_WRITE_TOKEN` on the web project); claims are `WarrantyClaim` rows, handled in admin Warranty claims
+  (`customer:view`), with an email alert to the contact address.
+- Prisma's migrate tool can fail on flaky networks where normal connections work: `packages/database/scripts/
+apply-migrations.mjs` applies pending migrations the same way (dry run unless `--apply`).
 - Every variant needs an Inventory row to show on the Inventory page: `ensureStockRows` (core) makes 0-stock rows; it runs
   when a variant is added, on import and when the Inventory page opens.
 - While the site is in pre-order mode, joining Insiders always needs approval (`getEffectiveJoinMode`), even if the "Who

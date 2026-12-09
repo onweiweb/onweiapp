@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { renderContactAlertEmail } from "./contactEmails";
+import {
+  renderContactAlertEmail,
+  renderWarrantyClaimAlertEmail,
+} from "./contactEmails";
 
 describe("renderContactAlertEmail", () => {
   it("names the sender and escapes what they typed", () => {
@@ -14,5 +17,22 @@ describe("renderContactAlertEmail", () => {
     expect(email.text).toContain("Phone: not given");
     expect(email.html).toContain("&lt;b&gt;hi&lt;/b&gt;");
     expect(email.html).not.toContain("<b>hi</b>");
+  });
+});
+
+describe("renderWarrantyClaimAlertEmail", () => {
+  it("names the product and escapes what they typed", () => {
+    const email = renderWarrantyClaimAlertEmail({
+      fullName: "<Asha>",
+      productName: "OnWei Reset Soft-more",
+      orderNumber: "ONW1234",
+      mediaCount: 2,
+      adminUrl: "https://admin.onwei.in/warranty-claims",
+    });
+    expect(email.subject).toBe(
+      "Warranty claim: OnWei Reset Soft-more, from <Asha>",
+    );
+    expect(email.text).toContain("Photos or videos: 2");
+    expect(email.html).toContain("&lt;Asha&gt;");
   });
 });

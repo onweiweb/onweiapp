@@ -23,7 +23,11 @@ export {
   updateLegalPage,
   updateLegalSection,
 } from "./admin/legalPage";
-export { ensureLegalPages, getLegalPage } from "./legal/legalPage";
+export {
+  ensureLegalPages,
+  getLegalPage,
+  resetLegalPage,
+} from "./legal/legalPage";
 export type { LegalPageView } from "./legal/legalPage";
 export { getCurrentConsentVersion } from "./legal/consentVersion";
 export { formatLegalBody } from "./legal/formatLegalBody";
@@ -643,3 +647,4 @@ export {
   type FeatureChip,
   type FeatureChipIcon,
 } from "./catalog/productPage";
+export * from "./warranty/warrantyClaims";

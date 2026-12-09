@@ -17,7 +17,14 @@ import { CookieChoiceLink } from "@/_components/CookieBanner";
 // Chrome follows siteMode like /about does: the legal pages are reachable
 // while siteMode is WAITLIST (see proxy.ts), so they need the waitlist
 // header and footer then, not the full storefront's.
-export async function LegalPageView({ page }: { page: LegalPageData }) {
+export async function LegalPageView({
+  page,
+  children,
+}: {
+  page: LegalPageData;
+  /** Shown after the last point (the Warranty page's claim form). */
+  children?: React.ReactNode;
+}) {
   const { siteMode, instagramUrl, youtubeUrl, spotifyUrl } =
     await getSiteSetting();
   const isWaitlistMode = siteMode === "WAITLIST";
@@ -73,6 +80,7 @@ export async function LegalPageView({ page }: { page: LegalPageData }) {
             </section>
           ))}
           {page.slug === "privacy" ? <CookieChoiceLink /> : null}
+          {children}
         </div>
       </article>
       {isWaitlistMode ? (

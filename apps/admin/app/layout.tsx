@@ -64,6 +64,11 @@ const NAV_GROUPS = [
       { label: "Coupons and discounts", href: "/coupons", icon: "Ticket" },
       { label: "Customers", href: "/customers", icon: "UsersRound" },
       { label: "Messages", href: "/messages", icon: "Inbox" },
+      {
+        label: "Warranty claims",
+        href: "/warranty-claims",
+        icon: "ShieldCheck",
+      },
     ],
   },
   {

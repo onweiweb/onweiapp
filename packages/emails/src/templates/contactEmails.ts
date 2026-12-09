@@ -36,3 +36,30 @@ export function renderContactAlertEmail(
   const html = `<pre style="font-family:${BODY_FONT};font-size:14px;color:${NAVY};white-space:pre-wrap;">${escapeHtml(text)}</pre>`;
   return { subject, html, text };
 }
+
+export interface WarrantyClaimAlertInput {
+  fullName: string;
+  productName: string;
+  orderNumber: string;
+  mediaCount: number;
+  /** Admin Warranty claims page. */
+  adminUrl: string;
+}
+
+/** Staff alert for a new warranty claim. Reply goes to the customer. */
+export function renderWarrantyClaimAlertEmail(
+  input: WarrantyClaimAlertInput,
+): RenderedEmail {
+  const subject = `Warranty claim: ${input.productName}, from ${input.fullName}`;
+  const text = [
+    subject,
+    "",
+    `Order ID they gave: ${input.orderNumber}`,
+    `Photos or videos: ${input.mediaCount === 0 ? "none" : input.mediaCount}`,
+    "",
+    "See the claim and their details in admin:",
+    input.adminUrl,
+  ].join("\n");
+  const html = `<pre style="font-family:${BODY_FONT};font-size:14px;color:${NAVY};white-space:pre-wrap;">${escapeHtml(text)}</pre>`;
+  return { subject, html, text };
+}

@@ -9,6 +9,9 @@ const ALWAYS_ALLOWED_PREFIXES = [
   "/privacy",
   "/terms",
   "/warranty",
+  // The claim form on /warranty and its photo upload permission (rate
+  // limited, uploads only to the warranty/ folder).
+  "/api/warranty",
   "/api/waitlist",
   // Private links from the Insider email ("Share your address",
   // unsubscribe). Each request is checked against its signed token.

@@ -28,8 +28,14 @@ export type {
   OrderEmailInput,
   RefundEmailInput,
 } from "./templates/orderEmails";
-export { renderContactAlertEmail } from "./templates/contactEmails";
-export type { ContactAlertInput } from "./templates/contactEmails";
+export {
+  renderContactAlertEmail,
+  renderWarrantyClaimAlertEmail,
+} from "./templates/contactEmails";
+export type {
+  ContactAlertInput,
+  WarrantyClaimAlertInput,
+} from "./templates/contactEmails";
 export {
   renderPreorderConfirmedEmail,
   rupeesText,

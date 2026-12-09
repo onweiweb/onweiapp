@@ -157,33 +157,33 @@ const TERMS: DefaultLegalPage = {
   ],
 };
 
-// Linked from "See what's covered" on product pages (client, 2026-12-09).
-// Starting text only: the client confirms what is covered in admin.
+// Linked from "See what's covered" on product pages. The client's policy
+// (owner, 2026-12-10); the claim form sits under it on /warranty.
 const WARRANTY: DefaultLegalPage = {
   slug: "warranty",
-  title: "Warranty",
+  title: "Warranty Policy",
   intro:
-    "Every Onwei product comes with a free warranty, because we've got your back. Here is what it covers and how to claim it.",
+    "At Onwei, we are dedicated to providing our customers with premium quality equipment and exceptional service. Our products come with a comprehensive warranty to ensure your peace of mind and satisfaction.",
   sections: [
     {
-      heading: "How long it lasts",
-      body: "[6 months] from the day your order is delivered. The product page shows the warranty for each product.",
+      heading: "Warranty Coverage",
+      body: "We offer a standard warranty for 6 months, beginning from the date of purchase. Within this period, we cover all manufacturing defects in materials and workmanship related to the paddle's life.",
     },
     {
-      heading: "What's covered",
-      body: "Faults in materials or how the product was made, used as intended. For example:\n- [Layers separating or peeling]\n- [Seams or edges coming apart]\n- [Defects you notice when it arrives]",
+      heading: "What is Covered",
+      body: "- Manufacturing defects in the material\n- Workmanship flaws\n- Any issues emerging from the creation process that affect the product's performance",
     },
     {
-      heading: "What's not covered",
-      body: "- Normal wear and tear, such as surface marks and fading over time.\n- Damage from misuse, such as shoes, sharp objects, dropped weights, heat or harsh cleaners.\n- Not following the care instructions on the product page.\n- Products bought from sellers other than Onwei.",
+      heading: "What is Not Covered",
+      body: "Our warranty does not cover damages arising from:\n- Normal wear and tear\n- Abuse or neglect\n- User modifications or unauthorized repairs\n- Natural fading of graphics over time\n- Surface texture changes due to extended use",
     },
     {
-      heading: "Arrived damaged or faulty?",
-      body: "Tell us within 10 days of delivery and we'll replace it or refund you. Send your order number and a few photos to admin@onwei.in.",
+      heading: "Warranty Terms",
+      body: "Onwei reserves the right to assess the condition of the paddle and determine whether the issue falls under our warranty policy.\n\nIn cases covered under our warranty, Onwei holds the discretion to either repair or replace the product.\n\nProducts that have already undergone a warranty replacement are no longer eligible for further warranty coverage.",
     },
     {
-      heading: "How to claim",
-      body: "Email admin@onwei.in with your order number, a short note on what went wrong and photos. We reply within [2 working days]. If the claim is covered, we repair or replace the product, or refund you if we can't.",
+      heading: "Claim Process",
+      body: "To initiate a warranty claim, please fill the form below. Our team will guide you through the steps to evaluate your claim and provide appropriate solutions.\n\nAt Onwei, your satisfaction is paramount. We are committed to ensuring that Onwei upholds its excellence. Thank you for choosing Onwei, where quality and performance go hand in hand.",
     },
   ],
 };
