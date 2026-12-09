@@ -30,6 +30,13 @@ export function ProductCard({
       dropZeroPaise: true,
     },
   );
+  // Today's price after offers, with the MRP struck through and the % off
+  // when an offer applies (owner, 2026-12-10).
+  const mrp = product.mrpMinorUnits ?? null;
+  const percentOff =
+    mrp && mrp > product.priceRangeMinorUnits.min
+      ? Math.round(((mrp - product.priceRangeMinorUnits.min) / mrp) * 100)
+      : 0;
   const tags = product.highlightTags.slice(0, 3);
 
   return (
@@ -56,7 +63,21 @@ export function ProductCard({
             <p className="min-w-0 flex-1 text-[1.125rem] leading-[1.15] desk:text-[1.25rem]">
               {product.name}
             </p>
-            <p className="shrink-0 text-[length:max(0.75rem,11px)]">{price}</p>
+            <div className="flex shrink-0 flex-col items-end gap-0.5">
+              <p className="text-[length:max(0.875rem,12px)] font-semibold">
+                {price}
+              </p>
+              {percentOff > 0 && mrp ? (
+                <p className="text-[length:max(0.6875rem,10px)] normal-case">
+                  <span className="text-onwei-blue/60 line-through">
+                    {formatCurrency(mrp, "INR", "en-IN", {
+                      dropZeroPaise: true,
+                    })}
+                  </span>{" "}
+                  <span className="font-semibold">{percentOff}% off</span>
+                </p>
+              ) : null}
+            </div>
           </div>
           <HighlightTags tags={tags} />
         </div>
