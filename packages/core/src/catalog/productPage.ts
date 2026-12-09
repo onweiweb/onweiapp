@@ -4,7 +4,7 @@ import {
   getInsiderStackMode,
 } from "../insiders/insiderTiers";
 import { getStorefront } from "../preorders/storefront";
-import { liveTier } from "../preorders/campaign";
+import { lapPricingFor, liveTier } from "../preorders/campaign";
 import { listShopOffers } from "../commerce/couponEligibility";
 import { prisma } from "@onwei/database";
 import type { ProductListItem } from "./types";
@@ -61,8 +61,9 @@ export async function loadShopPricing(): Promise<
       campaign.productIds.includes(item.productId)
         ? liveTier(campaign)
         : null;
-    const goods = (insider: boolean) =>
-      priceCart({
+    const goods = (insider: boolean) => {
+      const lap = lapPricingFor(tier, insider);
+      return priceCart({
         lines: [
           {
             key: item.key,
@@ -74,15 +75,21 @@ export async function loadShopPricing(): Promise<
           },
         ],
         insider:
-          insider && insiderPercent > 0 ? { percent: insiderPercent } : null,
+          insider && lap.insiderExtra && insiderPercent > 0
+            ? { percent: insiderPercent }
+            : null,
         insiderMode,
         orderKind: tier ? "PREORDER" : "STANDARD",
-        preorder: tier ? { percent: tier.percent, label: tier.label } : null,
+        preorder:
+          tier && lap.lapApplies
+            ? { percent: tier.percent, label: tier.label }
+            : null,
         coupons: insider ? offers.insiders : offers.everyone,
         paymentMethod: "RAZORPAY",
         shipping: { freeThreshold: 0, fee: 0 },
         codFee: 0,
       }).merchandiseTotal;
+    };
     const selling = goods(false);
     const insider = Math.min(selling, goods(true));
     const base = Math.max(

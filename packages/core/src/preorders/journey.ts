@@ -8,6 +8,7 @@ import {
   type InsiderStackMode,
 } from "../insiders/insiderTiers";
 import { priceCart } from "../pricing/engine";
+import { lapPricingFor } from "./campaign";
 
 export { insiderExtraText } from "./journeyText";
 
@@ -21,6 +22,8 @@ export { insiderExtraText } from "./journeyText";
 export interface JourneyTierInput {
   label: string;
   percent: number;
+  /** Insider week: only Insiders can pre-order, at this percent only. */
+  insidersOnly?: boolean;
 }
 
 export interface JourneyPrice {
@@ -36,7 +39,12 @@ export interface JourneyPreview {
   price: number;
   insiderPercent: number;
   insiderMode: InsiderStackMode;
-  tiers: { label: string; everyone: JourneyPrice; insider: JourneyPrice }[];
+  tiers: {
+    label: string;
+    /** Null in an Insiders-only lap: the public can't pre-order then. */
+    everyone: JourneyPrice | null;
+    insider: JourneyPrice;
+  }[];
 }
 
 export async function previewPreorderJourney(input: {
@@ -56,6 +64,10 @@ export async function previewPreorderJourney(input: {
   const price = toMinorUnits(variant.price);
 
   function priceFor(tier: JourneyTierInput, insider: boolean): JourneyPrice {
+    const lap = lapPricingFor(
+      { insidersOnly: Boolean(tier.insidersOnly) },
+      insider,
+    );
     const pricing = priceCart({
       lines: [
         {
@@ -67,10 +79,12 @@ export async function previewPreorderJourney(input: {
           quantity: 1,
         },
       ],
-      insider: insider ? { percent: insiderPercent } : null,
+      insider: insider && lap.insiderExtra ? { percent: insiderPercent } : null,
       insiderMode,
       orderKind: "PREORDER",
-      preorder: { percent: tier.percent, label: tier.label },
+      preorder: lap.lapApplies
+        ? { percent: tier.percent, label: tier.label }
+        : null,
       coupons: [],
       paymentMethod: "RAZORPAY",
       shipping: {
@@ -92,7 +106,7 @@ export async function previewPreorderJourney(input: {
     insiderMode,
     tiers: input.tiers.map((tier) => ({
       label: tier.label,
-      everyone: priceFor(tier, false),
+      everyone: tier.insidersOnly ? null : priceFor(tier, false),
       insider: priceFor(tier, true),
     })),
   };

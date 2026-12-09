@@ -18,7 +18,7 @@ import {
 } from "./customerIdentity";
 import { getStoreSettings, type StoreSettings } from "./storeSettings";
 import { getStorefront, type Storefront } from "../preorders/storefront";
-import { liveTier } from "../preorders/campaign";
+import { lapPricingFor, liveTier } from "../preorders/campaign";
 import { preorderGiftsFor, type PreorderGift } from "../preorders/quote";
 import {
   getInsiderStackMode,
@@ -78,7 +78,8 @@ function sellable(variant: CartItemRow["productVariant"]): boolean {
 /**
  * The bag is shut: pre-order mode with no lap running (before the campaign
  * starts, or after it ends). While a lap runs, the bag takes campaign
- * products only, Insiders only, paid in full at checkout.
+ * products only, paid in full at checkout. Insider week laps are for
+ * Insiders only (owner, 2026-12-10); public laps are open to everyone.
  */
 export async function shopIsPreorderOnly(): Promise<boolean> {
   const storefront = await getStorefront();
@@ -502,7 +503,11 @@ export async function getCartView(
     identity: context.identity,
     insider: context.insider,
   });
-  const insiderOn = Boolean(context.insider) && (cart?.applyInsider ?? true);
+  const lap = lapPricingFor(tier, Boolean(context.insider));
+  const insiderWanted =
+    Boolean(context.insider) && (cart?.applyInsider ?? true);
+  // In Insider week the lap percent is the Insider's whole discount.
+  const insiderOn = insiderWanted && lap.insiderExtra;
   const pricing = priceCart({
     lines: pricingLines,
     insider:
@@ -511,7 +516,7 @@ export async function getCartView(
         : null,
     insiderMode: context.insiderMode,
     orderKind: tier ? "PREORDER" : "STANDARD",
-    ...(tier
+    ...(tier && lap.lapApplies
       ? {
           preorder: {
             percent: tier.percent,
@@ -569,20 +574,23 @@ export async function getCartView(
     };
   });
 
-  const insidersOnly = storefront.preorderMode && !context.insider;
+  // Insider week (or no lap running): only Insiders can check out. In a
+  // public lap everyone can.
+  const insidersOnly =
+    storefront.preorderMode && !context.insider && (!tier || tier.insidersOnly);
   let preorder: CartPreorder | null = null;
   if (campaign && tier) {
     const itemCount = priceable.reduce((sum, line) => sum + line.quantity, 0);
     preorder = {
       campaignId: campaign.id,
       tierLabel: tier.label,
-      percent: tier.percent,
+      percent: lap.lapApplies ? tier.percent : 0,
       productTotal: pricing.subtotal,
       gifts: await preorderGiftsFor({
         campaign,
         tier,
         itemCount,
-        insider: insiderOn,
+        insider: insiderWanted,
         freeItems: pricing.freeItems,
       }),
       closesAt: campaign.endsAt.toISOString(),
@@ -603,7 +611,7 @@ export async function getCartView(
       ? {
           code: context.insider.code,
           percent: context.insider.percent,
-          switchedOn: insiderOn,
+          switchedOn: insiderWanted,
           applied: pricing.insiderApplied,
           blockedBy: pricing.insiderBlockedBy,
         }

@@ -13,7 +13,8 @@ import { timeLeft, useNow, usePreorderStatus } from "./usePreorderStatus";
 // links to the shop. Mobile: the cards swipe sideways, live tier first.
 
 function offerText(tier: PreorderPublicTier): string {
-  return tier.giftLabel ? `off + ${tier.giftLabel.toLowerCase()}` : "off";
+  const off = tier.insidersOnly ? "off for Insiders" : "off";
+  return tier.giftLabel ? `${off} + ${tier.giftLabel.toLowerCase()}` : off;
 }
 
 function statusText(
@@ -106,9 +107,12 @@ export function PreorderBanner() {
   const live = status.tiers[status.liveIndex];
   if (!live) return null;
   const isLast = status.liveIndex === status.tiers.length - 1;
-  const line = isLast
-    ? "Last lap! Insiders, pre-order yours before pre-orders close."
-    : "Insiders, pre-order yours now. The earlier you move, the more you save.";
+  // Insider week is for Insiders only; the laps after it are open to all.
+  const line = live.insidersOnly
+    ? "Insider week: only Onwei Insiders can pre-order now. Everyone else, your lap opens next."
+    : isLast
+      ? "Last lap! Pre-order yours before pre-orders close."
+      : "Pre-order yours now. The earlier you move, the more you save.";
   const mobileOrder = [
     live,
     ...status.tiers.filter((_, i) => i !== status.liveIndex),

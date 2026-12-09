@@ -457,23 +457,35 @@ describe.skipIf(!process.env.DATABASE_URL)(
       }
     });
 
-    it("lets anyone add a pre-order but only Insiders check out", async () => {
+    it("Insider week lets only Insiders check out, a public lap lets everyone", async () => {
       const guest = { customerId: null, guestToken: `guest-${TAG}` };
+      const setInsiderWeek = (on: boolean) =>
+        prisma.preorderTier.updateMany({
+          where: { campaignId, position: 1 },
+          data: { insidersOnly: on },
+        });
       try {
+        // Tier 1 as a public lap: anyone can check out.
         expect(await addToCart(guest, variantId, 1)).toMatchObject({
           ok: true,
         });
+        const outsider = await makeCustomer(false);
+        await addToCart({ customerId: outsider.id }, variantId, 1);
+        const publicView = await getCartView({ customerId: outsider.id });
+        expect(publicView.insidersOnly).toBe(false);
+        expect(publicView.canCheckout).toBe(true);
+        expect(publicView.preorder?.percent).toBe(15);
+
+        // Tier 1 as Insider week: only Insiders.
+        await setInsiderWeek(true);
         const guestView = await getCartView(guest);
         expect(guestView.insidersOnly).toBe(true);
         expect(guestView.canCheckout).toBe(false);
-
-        const outsider = await makeCustomer(false);
-        expect(
-          await addToCart({ customerId: outsider.id }, variantId, 1),
-        ).toMatchObject({ ok: true });
         const outsiderView = await getCartView({ customerId: outsider.id });
         expect(outsiderView.insidersOnly).toBe(true);
         expect(outsiderView.canCheckout).toBe(false);
+        // They see no lap price they can't buy at.
+        expect(outsiderView.preorder?.percent).toBe(0);
 
         // A waiting application isn't an Insider yet.
         const waiting = await makeCustomer();
@@ -484,7 +496,16 @@ describe.skipIf(!process.env.DATABASE_URL)(
         expect(
           (await getCartView({ customerId: waiting.id })).insidersOnly,
         ).toBe(true);
+
+        // An Insider in Insider week pays the lap percent only.
+        const member = await makeCustomer();
+        await addToCart({ customerId: member.id }, variantId, 1);
+        const memberView = await getCartView({ customerId: member.id });
+        expect(memberView.insidersOnly).toBe(false);
+        expect(memberView.pricing.insiderApplied).toBe(false);
+        expect(memberView.pricing.preorderApplied).toBe(true);
       } finally {
+        await setInsiderWeek(false);
         await prisma.cartItem.deleteMany({
           where: {
             cart: {
@@ -556,8 +577,22 @@ describe.skipIf(!process.env.DATABASE_URL)(
       });
       expect(preview?.price).toBe(400000);
       const [one, two] = preview!.tiers;
-      expect(one!.everyone.total).toBeLessThan(two!.everyone.total);
-      expect(one!.insider.total).toBeLessThanOrEqual(one!.everyone.total);
+      expect(one!.everyone!.total).toBeLessThan(two!.everyone!.total);
+      expect(one!.insider.total).toBeLessThanOrEqual(one!.everyone!.total);
+    });
+
+    it("prices Insider week at the lap percent only, and not for the public", async () => {
+      const preview = await previewPreorderJourney({
+        variantId,
+        tiers: [
+          { label: "Insider week", percent: 20, insidersOnly: true },
+          { label: "Lap 2", percent: 20 },
+        ],
+      });
+      const [week, lap] = preview!.tiers;
+      expect(week!.everyone).toBeNull();
+      // Same 20% lap: Insider week has no Insider % on top, a public lap does.
+      expect(week!.insider.total).toBeGreaterThan(lap!.insider.total);
     });
 
     it("gives every gift option its value", async () => {

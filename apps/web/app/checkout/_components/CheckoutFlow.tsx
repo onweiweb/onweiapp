@@ -250,9 +250,10 @@ export function CheckoutFlow({
           Pre-orders are for Insiders
         </h1>
         <p className="font-grotesk leading-[1.6]">
-          Pre-orders are open to Onwei Insiders only. Apply to become an
-          Insider, and once you&apos;re approved you can order with your Insider
-          price. Everyone else can order when we launch.
+          It&apos;s Insider week: pre-orders are open to Onwei Insiders only.
+          Apply to become an Insider, and once you&apos;re approved you can
+          order at your Insider price. Everyone else can pre-order when the next
+          lap opens.
         </p>
         <Link
           href="/insiders"

@@ -255,8 +255,11 @@ export function PreorderCampaignForm({
           </h2>
           <p className="text-sm text-onwei-blue/70">
             Tiers run one after another. Change a tier&apos;s days to make it
-            longer or shorter; the later tiers move with it. Reservations
-            already paid keep their tier.
+            longer or shorter; the later tiers move with it. Tick &quot;Insiders
+            only&quot; for Insider week: only Insiders can pre-order, and the
+            tier&apos;s discount is all they get. In the other tiers everyone
+            can pre-order and Insiders get their extra % on top. Orders already
+            paid keep their tier.
           </p>
         </div>
         {errors.tiers ? (
@@ -298,6 +301,17 @@ export function PreorderCampaignForm({
                     <span className="text-xs text-onwei-blue/60">
                       {windows[index]}
                     </span>
+                    <label className="flex items-center gap-1.5 text-xs">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(tier.insidersOnly)}
+                        disabled={disabled}
+                        onChange={(e) =>
+                          setTier(index, { insidersOnly: e.target.checked })
+                        }
+                      />
+                      Insiders only (Insider week)
+                    </label>
                   </div>
                   <AdminInput
                     aria-label="Days"
@@ -343,11 +357,13 @@ export function PreorderCampaignForm({
                   </div>
                   <div className="flex flex-col gap-0.5 pt-2">
                     <span className="font-medium">
-                      {insiderExtraText(
-                        Number(tier.percent) || 0,
-                        insiderTerms.percent,
-                        insiderTerms.mode,
-                      )}
+                      {tier.insidersOnly
+                        ? `${Number(tier.percent) || 0}% in total (no extra Insider %). The public can't pre-order yet.`
+                        : insiderExtraText(
+                            Number(tier.percent) || 0,
+                            insiderTerms.percent,
+                            insiderTerms.mode,
+                          )}
                     </span>
                     {box ? (
                       <span className="text-xs text-onwei-blue/70">
@@ -517,11 +533,19 @@ function JourneyPreview({
   const [variantId, setVariantId] = useState(sorted[0]?.id ?? "");
   const [preview, setPreview] = useState<{
     price: number;
-    tiers: { label: string; everyone: PreviewPrice; insider: PreviewPrice }[];
+    tiers: {
+      label: string;
+      everyone: PreviewPrice | null;
+      insider: PreviewPrice;
+    }[];
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const tierKey = JSON.stringify(
-    tiers.map((t) => ({ label: t.label, percent: Number(t.percent) || 0 })),
+    tiers.map((t) => ({
+      label: t.label,
+      percent: Number(t.percent) || 0,
+      insidersOnly: Boolean(t.insidersOnly),
+    })),
   );
 
   useEffect(() => {
@@ -591,6 +615,7 @@ function JourneyPreview({
               <tr className="bg-onwei-beige/40 text-left text-[11px] uppercase tracking-wide">
                 <th className={`${cell} font-medium`}>Tier</th>
                 <th className={`${cell} font-medium`}>Normal price</th>
+                <th className={`${cell} font-medium`}>Everyone pays</th>
                 <th className={`${cell} font-medium`}>Insiders pay</th>
                 <th className={`${cell} font-medium`}>Delivery</th>
               </tr>
@@ -600,6 +625,9 @@ function JourneyPreview({
                 <tr key={i} className="border-t border-onwei-beige/60">
                   <td className={cell}>{t.label}</td>
                   <td className={cell}>{rupees(preview.price)}</td>
+                  <td className={cell}>
+                    {t.everyone ? rupees(t.everyone.total) : "Insiders only"}
+                  </td>
                   <td className={cell}>{rupees(t.insider.total)}</td>
                   <td className={cell}>
                     {t.insider.shippingFee

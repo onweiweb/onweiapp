@@ -71,6 +71,7 @@ export async function PreorderTab({ canManage }: { canManage: boolean }) {
           percent: t.percent,
           giftVariantId: t.giftVariantId,
           giftLabel: t.giftLabel,
+          insidersOnly: t.insidersOnly,
         })),
       }
     : DEFAULT_CAMPAIGN(istDateOf(new Date()));

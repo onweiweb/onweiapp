@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
 import Image from "@/_components/ScaledImage";
 
-// Pre-orders are for Onwei Insiders only. Shown when someone who isn't a
+// Insider week: pre-orders are for Onwei Insiders only. Shown when someone who isn't a
 // signed-in Insider tries to put a pre-order in the bag. Built from the
 // pre-order pop-up (Figma 1257:6055 / 1257:6666): same green card, close
 // button and buttons (owner approved reusing it, 2026-12-09).
@@ -59,9 +59,10 @@ export function InsidersOnlyPopup({
           for Insiders
         </h2>
         <p className="font-grotesk text-[length:max(0.875rem,12px)] leading-[1.5]">
-          Pre-orders are open to Onwei Insiders only. Apply to become an
-          Insider, and once we approve you, you can pre-order at your Insider
-          price. Everyone else can order when we launch.
+          It&apos;s Insider week: pre-orders are open to Onwei Insiders only.
+          Apply to become an Insider, and once we approve you, you can pre-order
+          at your Insider price. Everyone else can pre-order when the next lap
+          opens.
         </p>
         <div className="flex w-full flex-col gap-3 pt-1">
           <Link

@@ -1373,6 +1373,9 @@ model PreorderTier {
   // The mystery box for this tier: a gift-only product variant.
   giftVariantId String?
   giftLabel     String?
+  // Insider week (owner, 2026-12-10): only Insiders can pre-order in this
+  // lap, and its percent is their whole discount (no Insider % on top).
+  insidersOnly  Boolean  @default(false)
 
   @@unique([campaignId, position])
 }

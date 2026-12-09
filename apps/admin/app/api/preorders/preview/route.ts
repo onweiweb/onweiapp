@@ -10,6 +10,7 @@ const bodySchema = z.object({
       z.object({
         label: z.string().max(60),
         percent: z.number().int().min(0).max(90),
+        insidersOnly: z.boolean().optional(),
       }),
     )
     .min(1)

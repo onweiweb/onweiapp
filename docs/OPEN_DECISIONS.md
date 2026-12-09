@@ -45,7 +45,11 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 - **Launch:** flip prod from WAITLIST to LIVE (admin Settings, site mode). Check Homepage, a collection page and a
   product page right after: those pages are prebuilt.
-- **Pre-orders (Insiders only, paid in full, from 2026-12-09):** create the campaign and gift-only products, enter stock
+- **Pre-order laps (owner, 2026-12-10):** Lap 1 "Insider week" (tick "Insiders only", 20%, days as wanted), then public
+  laps with their own % and days. Prod migration `20261211180000_lap_insiders_only` before the push. Switch off the
+  "launch price" automatic offer on Coupons and discounts (owner is doing it), or it stacks on every lap. The prod Terms
+  "Pre-orders" text still says Insiders only: update it in admin (new default in `defaultLegalContent.ts`).
+- **Pre-orders (paid in full, from 2026-12-09):** create the campaign and gift-only products, enter stock
   in Inventory (pre-orders sell only what's in stock), replace the "Pre-orders" section of the Terms on prod (Legal
   pages; prod text still describes the reserve, the new default is in `defaultLegalContent.ts`) and drop the reserve
   sentence from "Returns and refunds", then set site mode to PREORDERS. Send each paid pre-order to iThink from its

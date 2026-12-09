@@ -109,6 +109,8 @@ export interface PreorderPublicTier {
   label: string;
   percent: number;
   giftLabel: string | null;
+  /** Insider week: only Insiders can pre-order in this lap. */
+  insidersOnly: boolean;
   state: TierState;
   /** Day numbers, 1-based, e.g. 8 and 14. */
   firstDay: number;
@@ -176,6 +178,7 @@ export async function getPreorderPublicStatus(
       label: tier.label,
       percent: tier.percent,
       giftLabel: tier.giftLabel,
+      insidersOnly: tier.insidersOnly,
       state: tierState(tier, now),
       firstDay,
       lastDay: dayCursor - 1,

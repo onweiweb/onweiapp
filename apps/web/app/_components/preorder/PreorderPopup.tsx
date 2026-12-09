@@ -11,7 +11,7 @@ import { timeLeft, useNow, usePreorderStatus } from "./usePreorderStatus";
 // Figma "Pre-order Pop-up" desktop (1257:6055) and mobile sheet (1257:6666).
 // Shown once per visit while pre-orders are live, in place of the sign-in
 // pop-up. "Pre-order now" goes to the shop, where every pre-order product
-// has a Pre-order button (Insiders only).
+// has a Pre-order button (Insiders only in Insider week, everyone after).
 export const PREORDER_POPUP_SEEN = "onwei_preorder_popup_seen";
 const SKIP_PREFIXES = [
   "/ontheway",
@@ -273,8 +273,9 @@ function Body({
   const urgency = next
     ? `${next.label} starts in ${timeLeft(next.startsAt, now)} and the saving drops to ${next.percent}%.`
     : `Pre-orders close in ${timeLeft(live.endsAt, now)}.`;
-  const holds =
-    "Open to Onwei Insiders. Pay in full today and it ships with its gifts.";
+  const holds = live.insidersOnly
+    ? "Insider week: open to Onwei Insiders. Pay in full today and it ships with its gifts."
+    : "Pay in full today and it ships with its gifts. Insiders save extra.";
   const others = status.tiers.filter((_, i) => i !== status.liveIndex);
   const preorderButton = (mobile: boolean) => (
     <Link
