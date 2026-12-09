@@ -39,6 +39,14 @@ export interface SiteSettingSummary {
   // Collection "Shop all" video, same rules as the homepage one.
   collectionVideoDesktopUrl: string | null;
   collectionVideoMobileUrl: string | null;
+  // Legal details (footer, Contact, Terms); each shows only when filled in.
+  companyName: string | null;
+  companyCin: string | null;
+  registeredAddress: string | null;
+  grievanceOfficerName: string | null;
+  grievanceOfficerTitle: string | null;
+  grievanceOfficerEmail: string | null;
+  grievanceOfficerPhone: string | null;
 }
 
 let cached: { value: SiteSettingSummary; expiresAt: number } | null = null;
@@ -63,6 +71,13 @@ function toSummary(row: {
   homeVideoMobileUrl: string | null;
   collectionVideoDesktopUrl: string | null;
   collectionVideoMobileUrl: string | null;
+  companyName: string | null;
+  companyCin: string | null;
+  registeredAddress: string | null;
+  grievanceOfficerName: string | null;
+  grievanceOfficerTitle: string | null;
+  grievanceOfficerEmail: string | null;
+  grievanceOfficerPhone: string | null;
 }): SiteSettingSummary {
   return {
     siteMode: row.siteMode,
@@ -84,6 +99,13 @@ function toSummary(row: {
     homeVideoMobileUrl: row.homeVideoMobileUrl,
     collectionVideoDesktopUrl: row.collectionVideoDesktopUrl,
     collectionVideoMobileUrl: row.collectionVideoMobileUrl,
+    companyName: row.companyName,
+    companyCin: row.companyCin,
+    registeredAddress: row.registeredAddress,
+    grievanceOfficerName: row.grievanceOfficerName,
+    grievanceOfficerTitle: row.grievanceOfficerTitle,
+    grievanceOfficerEmail: row.grievanceOfficerEmail,
+    grievanceOfficerPhone: row.grievanceOfficerPhone,
   };
 }
 
@@ -131,6 +153,13 @@ export interface UpdateSiteSettingInput {
   homeVideoMobileUrl?: string | null;
   collectionVideoDesktopUrl?: string | null;
   collectionVideoMobileUrl?: string | null;
+  companyName?: string | null;
+  companyCin?: string | null;
+  registeredAddress?: string | null;
+  grievanceOfficerName?: string | null;
+  grievanceOfficerTitle?: string | null;
+  grievanceOfficerEmail?: string | null;
+  grievanceOfficerPhone?: string | null;
 }
 
 export async function updateSiteSetting(
@@ -170,6 +199,13 @@ export async function updateSiteSetting(
         homeVideoMobileUrl: input.homeVideoMobileUrl,
         collectionVideoDesktopUrl: input.collectionVideoDesktopUrl,
         collectionVideoMobileUrl: input.collectionVideoMobileUrl,
+        companyName: input.companyName,
+        companyCin: input.companyCin,
+        registeredAddress: input.registeredAddress,
+        grievanceOfficerName: input.grievanceOfficerName,
+        grievanceOfficerTitle: input.grievanceOfficerTitle,
+        grievanceOfficerEmail: input.grievanceOfficerEmail,
+        grievanceOfficerPhone: input.grievanceOfficerPhone,
         updatedByStaffId: actor.staffUserId,
       },
     });

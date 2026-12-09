@@ -237,6 +237,8 @@ model Product {
   // [{ label, value }]. All optional, a blank one falls back or hides.
   ratings          Json?
   ratingNote       String?
+  // E-Commerce Rules: shown in Material and specs, e.g. "India".
+  countryOfOrigin  String?
   preorderNote     String?
   shippingText     String?
   compareRows      Json?
@@ -1001,6 +1003,16 @@ model SiteSetting {
   contactAddress          String?
   contactPhone            String?
   contactEmail            String?
+  // Legal details shown subtly in the footer and on Contact/Terms (Companies
+  // Act s.12(3)(c) and Rule 26; Consumer Protection (E-Commerce) Rules 2020).
+  // Each piece shows only when filled in (admin Settings).
+  companyName             String?
+  companyCin              String?
+  registeredAddress       String?
+  grievanceOfficerName    String?
+  grievanceOfficerTitle   String?
+  grievanceOfficerEmail   String?
+  grievanceOfficerPhone   String?
   // Unused since 2026-12-10 (the trust strip moved to Category). Drop in the
   // post-launch clean-up migration.
   trustHeading            String?

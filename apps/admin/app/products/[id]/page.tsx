@@ -144,6 +144,7 @@ async function TabBody({
             value: String(r.value),
           })),
           ratingNote: product.ratingNote ?? "",
+          countryOfOrigin: product.countryOfOrigin ?? "",
           preorderNote: product.preorderNote ?? "",
           shippingText: product.shippingText ?? "",
           compareRows: mapCompareRows(product.compareRows),

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   renderContactAlertEmail,
   renderWarrantyClaimAlertEmail,
+  renderComplaintAckEmail,
 } from "./contactEmails";
 
 describe("renderContactAlertEmail", () => {
@@ -34,5 +35,21 @@ describe("renderWarrantyClaimAlertEmail", () => {
     );
     expect(email.text).toContain("Photos or videos: 2");
     expect(email.html).toContain("&lt;Asha&gt;");
+  });
+});
+
+describe("renderComplaintAckEmail", () => {
+  it("promises a reply within 48 hours and resolution within a month", () => {
+    const email = renderComplaintAckEmail({
+      name: "Asha <Rao>",
+      kind: "warranty",
+      productName: "OnWei Reset Soft-more",
+    });
+    expect(email.subject).toBe("We've got your warranty claim");
+    expect(email.text).toContain("Hi Asha,");
+    expect(email.text).toContain("for OnWei Reset Soft-more");
+    expect(email.text).toContain("within 48 hours");
+    expect(email.text).toContain("within one month");
+    expect(email.html).not.toContain("<Rao>");
   });
 });

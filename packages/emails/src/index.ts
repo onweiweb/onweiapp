@@ -31,10 +31,12 @@ export type {
 export {
   renderContactAlertEmail,
   renderWarrantyClaimAlertEmail,
+  renderComplaintAckEmail,
 } from "./templates/contactEmails";
 export type {
   ContactAlertInput,
   WarrantyClaimAlertInput,
+  ComplaintAckInput,
 } from "./templates/contactEmails";
 export {
   renderPreorderConfirmedEmail,

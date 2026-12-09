@@ -78,6 +78,11 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 - **Still open from the client's sheets:** the mats' Construction and Thickness rows have [placeholders]; typos
   (cushioining, betterr, rubberr, Doesnt); Pose-itive's FAQ describes a ribbed top and pod base that don't match its
   specs; product photos.
+- **Legal details (2026-12-10):** prod migration `20261212100000_legal_details` before the push (SiteSetting is read on
+  every request). Then in admin: Settings > "Company and grievance details" (company name, CIN, registered address,
+  Grievance Officer name, designation, email, phone) and the support phone and email; each product's Country of origin;
+  Legal pages > "Shipping, cancellation and refunds" (fill the [bracketed] numbers). Annual Return on the site is due
+  only after 31 December 2027. Not built: GSTIN display (add if the client wants it).
 - **Clean-up migration after launch:** drop `SiteSetting.trustHeading` / `trustPoints` (unused since 2026-12-10).
 
 ## Built 2026-11-28, waiting to go live

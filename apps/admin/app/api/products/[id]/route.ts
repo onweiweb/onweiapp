@@ -51,6 +51,7 @@ const bodySchema = z.object({
   warrantyText: z.string().max(200).nullable().optional(),
   ratings: z.array(z.unknown()).max(10).nullable().optional(),
   ratingNote: z.string().max(200).nullable().optional(),
+  countryOfOrigin: z.string().trim().max(60).nullable().optional(),
   preorderNote: z.string().max(400).nullable().optional(),
   shippingText: z.string().max(2000).nullable().optional(),
   compareRows: specsSchema.nullable().optional(),

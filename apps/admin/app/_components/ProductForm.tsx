@@ -64,6 +64,7 @@ export function ProductForm({
     warrantyText?: string;
     ratings?: { label: string; value: string }[];
     ratingNote?: string;
+    countryOfOrigin?: string;
     preorderNote?: string;
     shippingText?: string;
     compareRows?: ProductSpecRow[];
@@ -103,6 +104,9 @@ export function ProductForm({
     );
   });
   const [ratingNote, setRatingNote] = useState(initial?.ratingNote ?? "");
+  const [countryOfOrigin, setCountryOfOrigin] = useState(
+    initial?.countryOfOrigin ?? "",
+  );
   const [preorderNote, setPreorderNote] = useState(initial?.preorderNote ?? "");
   const [shippingText, setShippingText] = useState(initial?.shippingText ?? "");
   const [compareRows, setCompareRows] = useState<ProductSpecRow[]>(
@@ -128,6 +132,7 @@ export function ProductForm({
     warrantyText,
     ratings,
     ratingNote,
+    countryOfOrigin,
     preorderNote,
     shippingText,
     compareRows,
@@ -205,6 +210,7 @@ export function ProductForm({
               value: r.value.trim() === "" ? null : Number(r.value),
             })),
           ratingNote: ratingNote.trim() || null,
+          countryOfOrigin: countryOfOrigin.trim() || null,
           preorderNote: preorderNote.trim() || null,
           shippingText: shippingText.trim() || null,
           compareRows: compareRows.filter(
@@ -375,6 +381,18 @@ export function ProductForm({
               </div>
             ))}
           </div>
+
+          <Field
+            label="Country of origin"
+            hint="Required by law for online shops. Shown under Material and specs, e.g. India."
+          >
+            <AdminInput
+              value={countryOfOrigin}
+              onChange={(event) => setCountryOfOrigin(event.target.value)}
+              maxLength={60}
+              className="max-w-xs"
+            />
+          </Field>
 
           <Field
             label="Warranty line"

@@ -45,6 +45,52 @@ function toDatetimeLocalValue(iso: string): string {
   return local.toISOString().slice(0, 16);
 }
 
+const LEGAL_FIELDS = [
+  {
+    key: "companyName",
+    label: "Company name",
+    placeholder: "KYROFIT PRIVATE LIMITED",
+    type: "",
+  },
+  {
+    key: "companyCin",
+    label: "CIN (Corporate Identity Number)",
+    placeholder: "U00000KA2025PTC000000",
+    type: "",
+  },
+  {
+    key: "registeredAddress",
+    label: "Registered office address",
+    placeholder: "Street, City, State, PIN code",
+    type: "area",
+  },
+  {
+    key: "grievanceOfficerName",
+    label: "Grievance Officer name",
+    placeholder: "",
+    type: "",
+  },
+  {
+    key: "grievanceOfficerTitle",
+    label: "Grievance Officer designation",
+    placeholder: "e.g. Director",
+    type: "",
+  },
+  {
+    key: "grievanceOfficerEmail",
+    label: "Grievance Officer email",
+    placeholder: "grievance@onwei.in",
+    type: "email",
+  },
+  {
+    key: "grievanceOfficerPhone",
+    label: "Grievance Officer phone",
+    placeholder: "+91 98765 43210",
+    type: "",
+  },
+] as const;
+type LegalKey = (typeof LEGAL_FIELDS)[number]["key"];
+
 export function SiteSettingForm({
   initialSiteMode,
   initialLaunchAt,
@@ -60,6 +106,7 @@ export function SiteSettingForm({
   initialContactAddress,
   initialContactPhone,
   initialContactEmail,
+  initialLegal,
 }: {
   initialSiteMode: SiteMode;
   initialLaunchAt: string;
@@ -76,6 +123,8 @@ export function SiteSettingForm({
   initialContactAddress: string;
   initialContactPhone: string;
   initialContactEmail: string;
+  /** Company and Grievance Officer details, shown only when filled in. */
+  initialLegal: Record<LegalKey, string>;
 }) {
   const router = useRouter();
   const [siteMode, setSiteMode] = useState<SiteMode>(initialSiteMode);
@@ -100,6 +149,7 @@ export function SiteSettingForm({
   const [contactAddress, setContactAddress] = useState(initialContactAddress);
   const [contactPhone, setContactPhone] = useState(initialContactPhone);
   const [contactEmail, setContactEmail] = useState(initialContactEmail);
+  const [legal, setLegal] = useState(initialLegal);
   const toast = useToast();
   const [submitting, setSubmitting] = useState(false);
 
@@ -119,6 +169,7 @@ export function SiteSettingForm({
     contactAddress.trim(),
     contactPhone.trim(),
     contactEmail.trim(),
+    legal,
   ]);
   const [baseline, setBaseline] = useState(current);
   const dirty = current !== baseline;
@@ -151,6 +202,9 @@ export function SiteSettingForm({
           contactAddress: contactAddress.trim() || null,
           contactPhone: contactPhone.trim() || null,
           contactEmail: contactEmail.trim() || null,
+          ...Object.fromEntries(
+            LEGAL_FIELDS.map((f) => [f.key, legal[f.key].trim() || null]),
+          ),
         }),
       });
       const data = (await response.json()) as { ok: boolean; error?: string };
@@ -395,6 +449,39 @@ export function SiteSettingForm({
             placeholder="support@onwei.in"
           />
         </label>
+
+        <div className="flex flex-col gap-1 pt-4">
+          <p className="text-sm font-medium">Company and grievance details</p>
+          <p className="text-xs text-onwei-blue/70">
+            Required by Indian law for an online shop. Shown in small text at
+            the bottom of every page, and the Grievance Officer on the Contact
+            Us and Terms pages. Leave a field blank to hide it.
+          </p>
+        </div>
+        {LEGAL_FIELDS.map((field) => (
+          <label key={field.key} className="flex flex-col gap-1.5 text-sm">
+            {field.label}
+            {field.type === "area" ? (
+              <AdminTextarea
+                rows={3}
+                value={legal[field.key]}
+                onChange={(event) =>
+                  setLegal((l) => ({ ...l, [field.key]: event.target.value }))
+                }
+                placeholder={field.placeholder}
+              />
+            ) : (
+              <AdminInput
+                type={field.type === "email" ? "email" : "text"}
+                value={legal[field.key]}
+                onChange={(event) =>
+                  setLegal((l) => ({ ...l, [field.key]: event.target.value }))
+                }
+                placeholder={field.placeholder}
+              />
+            )}
+          </label>
+        ))}
       </div>
     </form>
   );

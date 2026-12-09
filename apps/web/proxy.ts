@@ -9,6 +9,7 @@ const ALWAYS_ALLOWED_PREFIXES = [
   "/privacy",
   "/terms",
   "/warranty",
+  "/refunds",
   // The claim form on /warranty and its photo upload permission (rate
   // limited, uploads only to the warranty/ folder).
   "/api/warranty",

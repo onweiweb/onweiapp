@@ -65,6 +65,15 @@ export default async function SettingsPage({
         initialContactAddress={setting.contactAddress ?? ""}
         initialContactPhone={setting.contactPhone ?? ""}
         initialContactEmail={setting.contactEmail ?? ""}
+        initialLegal={{
+          companyName: setting.companyName ?? "",
+          companyCin: setting.companyCin ?? "",
+          registeredAddress: setting.registeredAddress ?? "",
+          grievanceOfficerName: setting.grievanceOfficerName ?? "",
+          grievanceOfficerTitle: setting.grievanceOfficerTitle ?? "",
+          grievanceOfficerEmail: setting.grievanceOfficerEmail ?? "",
+          grievanceOfficerPhone: setting.grievanceOfficerPhone ?? "",
+        }}
       />
     </main>
   );

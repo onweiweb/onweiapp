@@ -70,6 +70,21 @@ const bodySchema = z.object({
       error: "That support email doesn't look right.",
     })
     .optional(),
+  // Company and Grievance Officer details (footer, Contact, Terms).
+  companyName: z.string().trim().max(120).nullable().optional(),
+  companyCin: z.string().trim().max(120).nullable().optional(),
+  registeredAddress: z.string().trim().max(300).nullable().optional(),
+  grievanceOfficerName: z.string().trim().max(120).nullable().optional(),
+  grievanceOfficerTitle: z.string().trim().max(120).nullable().optional(),
+  grievanceOfficerEmail: z
+    .string()
+    .trim()
+    .nullable()
+    .refine((value) => !value || isValidEmail(value), {
+      error: "That Grievance Officer email doesn't look right.",
+    })
+    .optional(),
+  grievanceOfficerPhone: z.string().trim().max(120).nullable().optional(),
 });
 
 export const PATCH = defineAdminRoute(

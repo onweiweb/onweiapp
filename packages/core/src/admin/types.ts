@@ -49,6 +49,8 @@ export interface CreateProductInput {
   /** Checked with validateRatings before saving. */
   ratings?: unknown;
   ratingNote?: string | null;
+  /** E-Commerce Rules: e.g. "India". */
+  countryOfOrigin?: string | null;
   preorderNote?: string | null;
   shippingText?: string | null;
   compareRows?: ProductSpecInput[] | null;

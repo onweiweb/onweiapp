@@ -1,9 +1,9 @@
-// Starting text for the Privacy Policy, Terms and Warranty pages. Staff edit every
+// Starting text for the Privacy Policy, Terms, Warranty and Refunds pages. Staff edit every
 // point from the admin (Content > Legal pages), this is only what gets
 // created the first time. Text in [square brackets] is a placeholder that
 // must be replaced before launch. Have a lawyer review all of it.
 
-export type LegalSlug = "privacy" | "terms" | "warranty";
+export type LegalSlug = "privacy" | "terms" | "warranty" | "refunds";
 
 export interface DefaultLegalSection {
   heading: string;
@@ -21,6 +21,7 @@ export const LEGAL_SLUGS: readonly LegalSlug[] = [
   "privacy",
   "terms",
   "warranty",
+  "refunds",
 ];
 
 const PRIVACY: DefaultLegalPage = {
@@ -188,8 +189,45 @@ const WARRANTY: DefaultLegalPage = {
   ],
 };
 
+// Consumer Protection (E-Commerce) Rules 2020: a clear cancellation, return
+// and refund policy, linked from the footer (owner, 2026-12-10). Text in
+// [square brackets] must be confirmed before launch.
+const REFUNDS: DefaultLegalPage = {
+  slug: "refunds",
+  title: "Shipping, Cancellation and Refunds",
+  intro:
+    "How we deliver your order, how to cancel or return it, and how refunds work. Prices on the site include all taxes.",
+  sections: [
+    {
+      heading: "Shipping and delivery",
+      body: "- We deliver across India through our courier partner. Delivery charges, if any, are shown in your bag and at checkout before you pay.\n- In-stock orders are usually dispatched within [2 working days] and delivered within [3 to 7 working days] of dispatch, depending on your PIN code.\n- Pre-orders show their expected delivery date on the product page and at checkout. We keep you posted by email at every step.\n- You get a tracking link by email once your order ships.",
+    },
+    {
+      heading: "Payment",
+      body: "Orders are paid online at checkout (cards, UPI, net banking and wallets through Razorpay). Pre-orders are paid in full when you order. When cash on delivery is offered, it is shown at checkout with any fee.",
+    },
+    {
+      heading: "Cancelling an order",
+      body: "- You can cancel an order before it ships. Write to us with your order number and we cancel it and refund you in full.\n- Pre-orders can be cancelled any time before they ship, with a full refund of the amount you paid.\n- Once an order has shipped it can't be cancelled, but you can return it as described below.",
+    },
+    {
+      heading: "Returns",
+      body: "- Arrived damaged or defective? Tell us within 10 days of delivery, with your order number and a few photos, and we replace it or refund you.\n- Other returns: products marked returnable can be returned within [7] days of delivery, unused, with tags and in the original packaging. Start a return from your account, or write to us.\n- We arrange the pickup from your address.",
+    },
+    {
+      heading: "Refunds",
+      body: "Once we receive and check a returned item, or cancel an order, we refund the amount you paid to your original payment method within [5 to 7 working days]. Your bank may take a few more days to show it. Free gifts that came with an order are returned with it.",
+    },
+    {
+      heading: "Complaints",
+      body: "Not happy with something? Write to us at admin@onwei.in or to our Grievance Officer (details below). We acknowledge every complaint within 48 hours and resolve it within one month of receiving it.",
+    },
+  ],
+};
+
 export const DEFAULT_LEGAL_PAGES: readonly DefaultLegalPage[] = [
   PRIVACY,
   TERMS,
   WARRANTY,
+  REFUNDS,
 ];

@@ -15,6 +15,7 @@ import { CartProvider } from "./_components/commerce/CartProvider";
 import { CartDrawer } from "./_components/commerce/CartDrawer";
 import { EntryPopup } from "./_components/commerce/EntryPopup";
 import { PreorderPopup } from "./_components/preorder/PreorderPopup";
+import { CompanyDetails } from "./_components/CompanyDetails";
 import "./globals.css";
 
 // Figma specs "Author Variable" (display headlines, weights Medium/Semibold/
@@ -97,6 +98,7 @@ export default function RootLayout({
         <JsonLd data={buildWebSiteJsonLd()} />
         <CartProvider>
           {children}
+          <CompanyDetails />
           <CartDrawer />
           <EntryPopup />
           <PreorderPopup />

@@ -61,6 +61,8 @@ export interface ProductDetail {
   ratings: RatingBar[];
   /** Small note under the score bars. */
   ratingNote: string | null;
+  /** E-Commerce Rules: e.g. "India", shown under Material and specs. */
+  countryOfOrigin: string | null;
   /** Pre-order line under the buttons; null uses the default. */
   preorderNote: string | null;
   /** Shipping and returns text; null uses the default. */

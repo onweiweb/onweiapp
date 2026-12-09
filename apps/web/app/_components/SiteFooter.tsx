@@ -31,7 +31,7 @@ const FOOTER_COLUMNS = [
       // Mobile frame (761:5259) calls this "Shipping & Returns".
       {
         label: "Return Policy",
-        href: "#",
+        href: "/refunds",
         mobileLabel: "Shipping & Returns",
         mobileWidth: "max-desk:w-[5.625rem]",
       },

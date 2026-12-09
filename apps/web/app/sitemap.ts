@@ -43,6 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/warranty`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE_URL}/refunds`, changeFrequency: "yearly", priority: 0.2 },
     ...categories.map((category) => ({
       url: `${SITE_URL}/collection/${category.slug}`,
       changeFrequency: "weekly" as const,

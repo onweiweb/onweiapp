@@ -10,6 +10,7 @@ import {
   ResendEmailSender,
   createEmailSender,
   renderWarrantyClaimAlertEmail,
+  renderComplaintAckEmail,
   sendEmailSafely,
 } from "@onwei/emails";
 import { NextResponse, after } from "next/server";
@@ -66,6 +67,24 @@ export async function POST(request: Request) {
   // The saved claim is the record; the alert never fails the request.
   after(async () => {
     const { contactEmail } = await getSiteSetting();
+    const apiKeyForAck = process.env.RESEND_API_KEY;
+    // Acknowledge straight away (E-Commerce Rules: within 48 hours); replies
+    // go to the support email.
+    await sendEmailSafely(
+      checked.value.email,
+      renderComplaintAckEmail({
+        name: checked.value.fullName,
+        kind: "warranty",
+        productName: saved.productName,
+      }),
+      apiKeyForAck
+        ? new ResendEmailSender(
+            apiKeyForAck,
+            process.env.EMAIL_FROM ?? "Onwei <hello@onwei.in>",
+            contactEmail ?? undefined,
+          )
+        : createEmailSender(),
+    );
     const to = contactEmail ?? process.env.ORDER_ALERT_EMAIL;
     if (!to) return;
     const apiKey = process.env.RESEND_API_KEY;

@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { getSiteSetting } from "@onwei/core";
+
+// Company details required by law for an online shop in India (Companies Act
+// s.12(3)(c) with Rule 26; Consumer Protection (E-Commerce) Rules 2020),
+// shown subtly at the very bottom of every page (owner, 2026-12-10). Each
+// piece is edited in admin Settings and shows only when filled in.
+export async function CompanyDetails() {
+  const s = await getSiteSetting();
+  const parts = [
+    s.companyName,
+    s.companyCin ? `CIN ${s.companyCin}` : null,
+    s.registeredAddress
+      ? `Registered office: ${s.registeredAddress.replace(/\s*\n\s*/g, ", ")}`
+      : null,
+    s.contactPhone ? `Customer care: ${s.contactPhone}` : null,
+    s.contactEmail,
+  ].filter((p): p is string => Boolean(p));
+  if (parts.length === 0) return null;
+  return (
+    <div className="bg-onwei-white px-6 py-4 desk:px-14">
+      <p className="mx-auto max-w-[90rem] text-center font-grotesk text-[length:max(0.6875rem,10px)] leading-[1.6] text-onwei-blue/60">
+        {parts.join(" · ")}
+        {s.grievanceOfficerName || s.grievanceOfficerEmail ? (
+          <>
+            {" · "}
+            <Link
+              href="/contact#grievance"
+              className="underline underline-offset-2"
+            >
+              Grievance Officer
+            </Link>
+          </>
+        ) : null}
+      </p>
+    </div>
+  );
+}
+
+/** The Grievance Officer block for Contact Us and the legal pages. */
+export async function GrievanceOfficer({
+  tone = "light",
+  outerClassName,
+}: {
+  tone?: "light" | "dark";
+  /** Wraps the block in a div with these classes (only when it shows). */
+  outerClassName?: string;
+}) {
+  const s = await getSiteSetting();
+  if (!s.grievanceOfficerName && !s.grievanceOfficerEmail) return null;
+  const text = tone === "dark" ? "text-onwei-beige" : "text-onwei-blue";
+  const block = (
+    <section
+      id="grievance"
+      className={`flex scroll-mt-24 flex-col gap-2 font-grotesk text-[length:max(0.875rem,12px)] leading-[1.6] ${text}`}
+    >
+      <h2 className="font-display text-[length:max(1.125rem,15px)] font-bold uppercase leading-none">
+        Grievance Officer
+      </h2>
+      <p>
+        {[s.grievanceOfficerName, s.grievanceOfficerTitle]
+          .filter(Boolean)
+          .join(", ")}
+        {s.companyName ? ` (${s.companyName})` : ""}
+      </p>
+      {s.grievanceOfficerEmail ? (
+        <p>
+          Email:{" "}
+          <a className="underline" href={`mailto:${s.grievanceOfficerEmail}`}>
+            {s.grievanceOfficerEmail}
+          </a>
+        </p>
+      ) : null}
+      {s.grievanceOfficerPhone ? (
+        <p>
+          Phone:{" "}
+          <a
+            className="underline"
+            href={`tel:${s.grievanceOfficerPhone.replace(/\s+/g, "")}`}
+          >
+            {s.grievanceOfficerPhone}
+          </a>
+        </p>
+      ) : null}
+      <p className="opacity-80">
+        We acknowledge every complaint within 48 hours and resolve it within one
+        month of receiving it.
+      </p>
+    </section>
+  );
+  return outerClassName ? <div className={outerClassName}>{block}</div> : block;
+}

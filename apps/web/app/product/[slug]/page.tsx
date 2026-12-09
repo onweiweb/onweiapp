@@ -268,10 +268,23 @@ export default async function ProductPage({
                   </AccordionItem>
                 ) : null}
 
-                {product.specs.length > 0 ? (
+                {product.specs.length > 0 || product.countryOfOrigin ? (
                   <AccordionItem title="Material and specs">
                     <dl className="flex flex-col gap-3">
-                      {product.specs.map((spec, index) => (
+                      {[
+                        ...product.specs,
+                        ...(product.countryOfOrigin &&
+                        !product.specs.some((spec) =>
+                          /country of origin/i.test(spec.label),
+                        )
+                          ? [
+                              {
+                                label: "Country of origin",
+                                value: product.countryOfOrigin,
+                              },
+                            ]
+                          : []),
+                      ].map((spec, index) => (
                         <div
                           key={index}
                           className="grid gap-1 desk:grid-cols-[10rem_1fr] desk:gap-4"

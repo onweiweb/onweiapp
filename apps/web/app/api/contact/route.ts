@@ -10,6 +10,7 @@ import {
   ResendEmailSender,
   createEmailSender,
   renderContactAlertEmail,
+  renderComplaintAckEmail,
   sendEmailSafely,
 } from "@onwei/emails";
 import { NextResponse, after } from "next/server";
@@ -59,6 +60,23 @@ export async function POST(request: Request) {
   // the request.
   after(async () => {
     const { contactEmail } = await getSiteSetting();
+    const apiKeyForAck = process.env.RESEND_API_KEY;
+    // Acknowledge straight away (E-Commerce Rules: within 48 hours); replies
+    // go to the support email.
+    await sendEmailSafely(
+      checked.value.email,
+      renderComplaintAckEmail({
+        name: checked.value.fullName,
+        kind: "message",
+      }),
+      apiKeyForAck
+        ? new ResendEmailSender(
+            apiKeyForAck,
+            process.env.EMAIL_FROM ?? "Onwei <hello@onwei.in>",
+            contactEmail ?? undefined,
+          )
+        : createEmailSender(),
+    );
     const to = contactEmail ?? process.env.ORDER_ALERT_EMAIL;
     if (!to) return;
     const apiKey = process.env.RESEND_API_KEY;

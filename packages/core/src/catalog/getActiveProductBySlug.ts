@@ -41,6 +41,7 @@ export async function getActiveProductBySlug(
     careInstructions: product.careInstructions,
     ratings: mapRatings(product.ratings),
     ratingNote: product.ratingNote,
+    countryOfOrigin: product.countryOfOrigin,
     preorderNote: product.preorderNote,
     shippingText: product.shippingText,
     compareRows: mapCompareRows(product.compareRows),

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getSiteSetting } from "@onwei/core";
 import Image from "@/_components/ScaledImage";
 import { SiteHeader } from "@/_components/SiteHeader";
+import { GrievanceOfficer } from "@/_components/CompanyDetails";
 import { SiteFooter } from "@/_components/SiteFooter";
 import { FaqSection } from "@/_components/FaqSection";
 import { InstagramGrid } from "@/_components/InstagramGrid";
@@ -177,6 +178,9 @@ export default async function ContactPage() {
           </div>
         </section>
       ) : null}
+
+      {/* E-Commerce Rules: the Grievance Officer, shown when set in admin. */}
+      <GrievanceOfficer outerClassName="flex justify-center px-5 pb-14 desk:px-24 [&>section]:w-full [&>section]:max-w-[78rem]" />
 
       <FaqSection faqs={faqs} expandAfter={4} />
 
