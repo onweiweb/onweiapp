@@ -29,6 +29,8 @@ export default async function EditCategoryPage({
           isActive: category.isActive,
           sortOrder: category.sortOrder,
           metaTitle: category.metaTitle ?? "",
+          trustHeading: category.trustHeading ?? "",
+          trustPoints: category.trustPoints.join("\n"),
           metaDescription: category.metaDescription ?? "",
         }}
       />

@@ -1,3 +1,4 @@
+import { withShopPricesForComparison } from "./productPage";
 import { prisma } from "@onwei/database";
 import { mapSpecs } from "./mapProduct";
 import { mapCompareRows } from "./productPageText";
@@ -38,7 +39,7 @@ export async function listCompareSet(
       },
     },
   });
-  return rows
+  const set = rows
     .map((row) => ({ row, compareRows: mapCompareRows(row.compareRows) }))
     .filter(({ row, compareRows }) => compareRows.length > 0 && row.variants[0])
     .map(({ row, compareRows }) => ({
@@ -54,6 +55,7 @@ export async function listCompareSet(
         a.priceMinorUnits - b.priceMinorUnits || a.name.localeCompare(b.name),
     )
     .slice(0, limit);
+  return withShopPricesForComparison(set);
 }
 
 export async function listComparableProducts(

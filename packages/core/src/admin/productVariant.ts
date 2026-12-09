@@ -1,3 +1,4 @@
+import { ensureStockRows } from "./inventory";
 import { prisma } from "@onwei/database";
 import { writeAuditLog } from "./auditLog";
 import { checkWeightGrams, DeliveryDetailsError } from "./productDelivery";
@@ -47,6 +48,8 @@ export async function createProductVariant(
     entityId: variant.id,
     afterState: serializeVariant(variant),
   });
+  // A stock row (0 on hand) so it shows on Inventory straight away.
+  await ensureStockRows(input.productId);
 
   return variant;
 }

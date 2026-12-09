@@ -1,13 +1,40 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@onwei/database";
-import { afterEach, describe, expect, it } from "vitest";
+import type { SiteMode } from "@onwei/database";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { subscribeToWaitlist } from "./subscribeToWaitlist";
+import { clearSiteSettingCache } from "../settings/siteSetting";
+import { getInsiderJoinMode } from "../insiders/applications";
 
 describe.skipIf(!process.env.DATABASE_URL)(
   "subscribeToWaitlist (integration)",
   { timeout: 120000 },
   () => {
     const createdEmails: string[] = [];
+    let previousSiteMode: SiteMode;
+
+    // The open form only works outside pre-order mode, with Insiders open.
+    beforeAll(async () => {
+      const row = await prisma.siteSetting.findUniqueOrThrow({
+        where: { id: "singleton" },
+      });
+      previousSiteMode = row.siteMode;
+      await prisma.siteSetting.update({
+        where: { id: "singleton" },
+        data: { siteMode: "LIVE" },
+      });
+      clearSiteSettingCache();
+      if ((await getInsiderJoinMode()) !== "OPEN")
+        throw new Error("Dev Insiders join mode must be Open for this test.");
+    }, 120000);
+
+    afterAll(async () => {
+      await prisma.siteSetting.update({
+        where: { id: "singleton" },
+        data: { siteMode: previousSiteMode },
+      });
+      clearSiteSettingCache();
+    }, 120000);
 
     afterEach(async () => {
       await prisma.waitlistEntry.deleteMany({

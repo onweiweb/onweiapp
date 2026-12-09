@@ -53,6 +53,8 @@ export async function updateCategory(
       sortOrder: input.sortOrder,
       metaTitle: input.metaTitle,
       metaDescription: input.metaDescription,
+      trustHeading: input.trustHeading,
+      trustPoints: input.trustPoints,
     },
   });
 

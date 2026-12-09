@@ -1,3 +1,4 @@
+import { withShopPrices } from "./productPage";
 import { prisma } from "@onwei/database";
 import { mapToListItem } from "./mapProduct";
 import { storefrontProductWhere } from "../preorders/storefront";
@@ -56,9 +57,11 @@ export async function searchProducts(
   });
   const nameHits = (name: string) =>
     terms.filter((term) => name.toLowerCase().includes(term)).length;
-  return products
-    .map((product) => ({ product, hits: nameHits(product.name) }))
-    .sort((a, b) => b.hits - a.hits)
-    .slice(0, limit)
-    .map(({ product }) => mapToListItem(product));
+  return withShopPrices(
+    products
+      .map((product) => ({ product, hits: nameHits(product.name) }))
+      .sort((a, b) => b.hits - a.hits)
+      .slice(0, limit)
+      .map(({ product }) => mapToListItem(product)),
+  );
 }

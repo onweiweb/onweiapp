@@ -387,3 +387,40 @@ export async function resolveCoupons(input: {
 
   return { coupons, checks, insiderCodeEntered };
 }
+
+/**
+ * Automatic offers the shop shows before anyone signs in: on product pages,
+ * cards, search and the comparison table (owner, 2026-12-10: one price per
+ * product, every discount set on Coupons and discounts). `everyone` are
+ * offers for all shoppers; `insiders` adds the ones only Insiders get, for
+ * the Insider price line. Offers for first orders or named people, and used-up
+ * ones, are left out: the bag still applies them once it knows who's buying.
+ */
+export async function listShopOffers(now = new Date()): Promise<{
+  everyone: PricingCoupon[];
+  insiders: PricingCoupon[];
+}> {
+  const autos = await prisma.coupon.findMany({
+    where: {
+      autoApply: true,
+      isActive: true,
+      audience: { in: ["EVERYONE", "INSIDERS"] },
+      OR: [{ startsAt: null }, { startsAt: { lte: now } }],
+      AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }],
+    },
+    include: couponInclude,
+    orderBy: [{ priority: "desc" }, { createdAt: "asc" }],
+    take: 20,
+  });
+  const freeItems = await loadFreeItemInfo(autos);
+  const everyone: PricingCoupon[] = [];
+  const insiders: PricingCoupon[] = [];
+  for (const coupon of autos) {
+    if (await usageProblem(coupon, null)) continue;
+    const pricing = toPricingCoupon(coupon, "auto", freeItems);
+    if (!pricing) continue;
+    insiders.push(pricing);
+    if (coupon.audience === "EVERYONE") everyone.push(pricing);
+  }
+  return { everyone, insiders };
+}

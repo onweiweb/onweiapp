@@ -43,7 +43,9 @@ export function ComparisonTable({
   if (rowLabels.length === 0) return null;
   const valueOf = (product: ComparisonProduct, label: string) =>
     written && label === "Price"
-      ? price(product)
+      ? product.mrpMinorUnits
+        ? `${price(product)} (MRP ${formatCurrency(product.mrpMinorUnits, "INR", "en-IN", { dropZeroPaise: true })})`
+        : price(product)
       : rowsOf(product).find((spec) => spec.label === label)?.value;
   const highlight = (product: ComparisonProduct) =>
     product.slug === currentSlug ? "rounded-[1rem] ring-2 ring-onwei-blue" : "";

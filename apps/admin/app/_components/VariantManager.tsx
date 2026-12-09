@@ -193,6 +193,14 @@ export function VariantManager({
           </>
         )}
       </p>
+      <p className="text-xs text-onwei-blue/70">
+        Enter the full price (MRP). Discounts, like a launch price, are set once
+        on{" "}
+        <Link href="/coupons" className="underline">
+          Coupons and discounts
+        </Link>{" "}
+        and show on the shop with the MRP struck through.
+      </p>
       {variants.length === 0 ? (
         <EmptyState
           title="No variants yet"
@@ -203,7 +211,7 @@ export function VariantManager({
           <AdminTableHead>
             <AdminTableHeaderCell>SKU</AdminTableHeaderCell>
             <AdminTableHeaderCell>Attributes</AdminTableHeaderCell>
-            <AdminTableHeaderCell>Price</AdminTableHeaderCell>
+            <AdminTableHeaderCell>MRP</AdminTableHeaderCell>
             <AdminTableHeaderCell>Weight (g)</AdminTableHeaderCell>
             <AdminTableHeaderCell>Status</AdminTableHeaderCell>
           </AdminTableHead>
@@ -268,7 +276,7 @@ export function VariantManager({
             className="!h-9"
           />
         </Field>
-        <Field label="Price (₹)" className="w-32">
+        <Field label="MRP (₹)" className="w-32">
           <AdminInput
             type="number"
             min="0"

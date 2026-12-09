@@ -1,5 +1,5 @@
 // Product page trust strip (client mat sheet, 2026-12-09): a heading and
-// short points, edited in admin (Website content). Hidden with no points.
+// short points, set per category in admin (Categories). Hidden with no points.
 export function TrustStrip({
   heading,
   points,

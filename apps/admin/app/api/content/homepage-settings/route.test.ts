@@ -62,29 +62,6 @@ describe("PATCH /api/content/homepage-settings", () => {
     expect(triggerCatalogRevalidate).toHaveBeenCalledWith("site-setting");
   });
 
-  it("saves the trust strip, dropping empty points", async () => {
-    const response = await patch({
-      trustHeading: " We did it the long wei ",
-      trustPoints: ["25+ builds tested", " ", "100+ mat trials"],
-    });
-    expect(response.status).toBe(200);
-    expect(updateSiteSetting).toHaveBeenCalledWith(
-      {
-        trustHeading: "We did it the long wei",
-        trustPoints: ["25+ builds tested", "100+ mat trials"],
-      },
-      { staffUserId: "staff-1" },
-    );
-  });
-
-  it("refuses more than 8 trust points", async () => {
-    const response = await patch({
-      trustPoints: Array.from({ length: 9 }, (_, i) => `Point ${i}`),
-    });
-    expect(response.status).toBe(400);
-    expect(updateSiteSetting).not.toHaveBeenCalled();
-  });
-
   it("refuses staff without content:manage", async () => {
     permissions = ["settings:manage"];
     const response = await patch({ moversCount: 5 });

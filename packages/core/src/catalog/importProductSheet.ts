@@ -1,6 +1,10 @@
 import { prisma, Prisma } from "@onwei/database";
 import { upsertRedirect } from "../admin/redirect";
+import { ensureStockRows } from "../admin/inventory";
 import type { SheetProduct } from "./productSheet";
+
+// A slow connection must not cut a product's save in half.
+const TX = { timeout: 120_000, maxWait: 30_000 };
 
 export interface ImportPlan {
   categorySlug: string;
@@ -18,15 +22,15 @@ export interface ImportOptions {
   stock?: number;
   /** Add the products to the active pre-order campaign. */
   addToCampaign: boolean;
-  /** Sets the site-wide trust strip from this category's sheet. */
-  trustFrom?: string;
 }
 
 /**
  * Loads the client's product sheets (owner, 2026-12-09: the Pilates mats and
  * Pickleball paddles are the real catalog). Updates a product with the same
- * page address, otherwise creates it. Prices: MRP is the struck price, the
- * sheet's discounted price is the selling price. Returns lines describing
+ * page address, otherwise creates it. Price: the sheet's MRP is the product
+ * price; the launch discount is an automatic offer on Coupons and discounts
+ * (owner, 2026-12-10), so the sheet's discounted price is only shown in the
+ * log as a check. Returns lines describing
  * every change, so a dry run shows what would happen.
  */
 export async function importProductSheets(
@@ -66,7 +70,7 @@ export async function importProductSheets(
           ? "ACTIVE"
           : "DRAFT";
       log.push(
-        `${existing ? "Update" : "Create"} ${item.name} in ${category.name} (${status === "ACTIVE" ? "live" : "draft"}), MRP ${item.mrp}, price ${item.discounted}, ${item.faqs.length} FAQs`,
+        `${existing ? "Update" : "Create"} ${item.name} in ${category.name} (${status === "ACTIVE" ? "live" : "draft"}), MRP ${item.mrp} (sheet's discounted price ${item.discounted}), ${item.faqs.length} FAQs`,
       );
       if (!options.apply) continue;
 
@@ -107,17 +111,14 @@ export async function importProductSheets(
               productId: product.id,
               sku,
               attributes: {},
-              price: item.discounted,
-              compareAtPrice: item.mrp > item.discounted ? item.mrp : null,
+              price: item.mrp,
+              compareAtPrice: null,
             },
           });
         } else {
           await tx.productVariant.updateMany({
             where: { productId: product.id },
-            data: {
-              price: item.discounted,
-              compareAtPrice: item.mrp > item.discounted ? item.mrp : null,
-            },
+            data: { price: item.mrp, compareAtPrice: null },
           });
         }
         await tx.faq.deleteMany({ where: { productId: product.id } });
@@ -140,7 +141,7 @@ export async function importProductSheets(
           },
         });
         return product;
-      });
+      }, TX);
       importedIds.push(product.id);
 
       if (options.stock !== undefined) {
@@ -167,6 +168,12 @@ export async function importProductSheets(
           });
       }
     }
+  }
+
+  // Every imported size gets a stock row, so it shows on Inventory.
+  if (options.apply) {
+    const made = await ensureStockRows();
+    if (made) log.push(`Added ${made} empty stock rows for Inventory`);
   }
 
   if (options.removeOthers) {
@@ -196,7 +203,7 @@ export async function importProductSheets(
             afterState: { source: "product sheet import" },
           },
         });
-      });
+      }, TX);
       // Old links land on the category instead of a dead page.
       await upsertRedirect(
         `/product/${other.slug}`,
@@ -226,23 +233,21 @@ export async function importProductSheets(
       });
   }
 
-  if (options.trustFrom) {
-    const source = plans
-      .find((p) => p.categorySlug === options.trustFrom)
-      ?.products.find((p) => p.trustPoints.length > 0);
-    if (source) {
-      log.push(
-        `Trust strip: "${source.trustHeading}", ${source.trustPoints.length} points`,
-      );
-      if (options.apply)
-        await prisma.siteSetting.update({
-          where: { id: "singleton" },
-          data: {
-            trustHeading: source.trustHeading || null,
-            trustPoints: source.trustPoints,
-          },
-        });
-    }
+  // Each sport's trust strip comes from its own sheet.
+  for (const plan of plans) {
+    const source = plan.products.find((p) => p.trustPoints.length > 0);
+    if (!source) continue;
+    log.push(
+      `Trust strip for ${plan.categorySlug}: "${source.trustHeading}", ${source.trustPoints.length} points`,
+    );
+    if (options.apply)
+      await prisma.category.updateMany({
+        where: { slug: plan.categorySlug },
+        data: {
+          trustHeading: source.trustHeading || null,
+          trustPoints: source.trustPoints,
+        },
+      });
   }
 
   return log;

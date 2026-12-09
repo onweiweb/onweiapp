@@ -347,8 +347,20 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
 - Product page rework (client feedback and content sheets, 2026-12-09/10): title line, price block with MRP and Insider
   price, feature chips, Add to cart plus Pre-order now / Buy now, warranty line to `/warranty` (Legal pages), per-product
   pre-order line, score bars (`Product.ratings`, replaces power/spin/control), per-product FAQs (falls back to general),
-  trust strip (site-wide, Homepage sections tab), "Find your wei" from `Product.compareRows`, review photos and videos.
-  Anyone can fill a bag; the Insider check for pre-orders is at checkout. Header search at `/search` (products only).
+  trust strip per category (Categories page; `SiteSetting.trust*` columns unused), "Find your wei" from
+  `Product.compareRows`, review photos and videos. Anyone can fill a bag; the Insider check for pre-orders is at checkout.
+  Header search at `/search` (products only).
+- One price per product (owner, 2026-12-10): a variant's price is the MRP. Every discount (launch price, coupons, Insider
+  %, pre-order laps) is set on Coupons and discounts and run by the one engine. Shop prices (product page, cards, search,
+  related, comparison) come from `loadShopPricing` / `withShopPrices` in core, which feed automatic offers for everyone
+  (and Insiders, for the Insider line) into `priceCart`. Never add a second price or discount field on products.
+- The real catalog is the 3 Pilates mats and 3 Pickleball paddles from the client's sheets, loaded with
+  `packages/core/scripts/import-product-sheets.ts` (reads `DIRECT_URL`, dry run unless `--apply`).
+- Every variant needs an Inventory row to show on the Inventory page: `ensureStockRows` (core) makes 0-stock rows; it runs
+  when a variant is added, on import and when the Inventory page opens.
+- While the site is in pre-order mode, joining Insiders always needs approval (`getEffectiveJoinMode`), even if the "Who
+  can join" switch says Open. Sign-in: email gets the code by email; a phone number or WEI code gets it by WhatsApp or
+  SMS (shopper picks), a WEI code to that Insider's phone, never email.
 
 Rules learned the hard way:
 

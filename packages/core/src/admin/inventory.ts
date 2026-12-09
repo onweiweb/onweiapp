@@ -135,3 +135,41 @@ export async function listInventory(options: InventoryListOptions = {}) {
   if (!options.lowStockOnly && options.stock !== "low") return rows;
   return rows.filter((row) => row.quantityOnHand <= row.reorderThreshold);
 }
+
+const MAIN_WAREHOUSE = "Onwei Main Warehouse";
+
+/** The warehouse new stock rows go in: the main one, else the first real one. */
+async function defaultWarehouseId(): Promise<string> {
+  const warehouses = await prisma.warehouse.findMany({
+    select: { id: true, name: true },
+  });
+  const main =
+    warehouses.find((w) => w.name === MAIN_WAREHOUSE) ??
+    warehouses.find((w) => !/^test/i.test(w.name));
+  if (main) return main.id;
+  return (await prisma.warehouse.create({ data: { name: MAIN_WAREHOUSE } })).id;
+}
+
+/**
+ * Gives every size or colour of a live or draft product a stock row (0 on
+ * hand) if it has none, so it shows on the Inventory page and staff can add
+ * stock. Before 2026-12-10 only the seed made these rows, so products added
+ * in admin or by the sheet import never showed up there. Safe to run any
+ * number of times. Returns how many rows it made.
+ */
+export async function ensureStockRows(productId?: string): Promise<number> {
+  const missing = await prisma.productVariant.findMany({
+    where: {
+      inventory: { none: {} },
+      product: { deletedAt: null, ...(productId ? { id: productId } : {}) },
+    },
+    select: { id: true },
+  });
+  if (missing.length === 0) return 0;
+  const warehouseId = await defaultWarehouseId();
+  const made = await prisma.inventory.createMany({
+    data: missing.map((v) => ({ productVariantId: v.id, warehouseId })),
+    skipDuplicates: true,
+  });
+  return made.count;
+}

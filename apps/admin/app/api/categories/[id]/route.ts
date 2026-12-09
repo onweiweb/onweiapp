@@ -21,6 +21,24 @@ const bodySchema = z.object({
   sortOrder: z.number().optional(),
   metaTitle: z.string().nullable().optional(),
   metaDescription: z.string().nullable().optional(),
+  // Product page trust strip for this category.
+  trustHeading: z
+    .string()
+    .trim()
+    .max(80, { error: "Keep the heading under 80 characters." })
+    .nullable()
+    .transform((value) => value || null)
+    .optional(),
+  trustPoints: z
+    .array(
+      z
+        .string()
+        .trim()
+        .max(120, { error: "Keep each point under 120 characters." }),
+    )
+    .max(8, { error: "Use up to 8 points." })
+    .transform((points) => points.filter(Boolean))
+    .optional(),
 });
 
 export const PATCH = defineAdminRoute<typeof bodySchema, { id: string }>(

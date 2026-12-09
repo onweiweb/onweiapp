@@ -20,6 +20,8 @@ export interface ProductListItem {
   slug: string;
   image: ProductImageDTO | null;
   priceRangeMinorUnits: { min: number; max: number };
+  /** Paise: the MRP when today's price is lower (struck through). */
+  mrpMinorUnits?: number | null;
   inStock: boolean;
   // null when the product has no approved reviews yet, the card shows no
   // rating row at all rather than a fake/invented count.
@@ -63,6 +65,8 @@ export interface ProductDetail {
   preorderNote: string | null;
   /** Shipping and returns text; null uses the default. */
   shippingText: string | null;
+  /** The trust strip of this product's category (empty points hide it). */
+  trust: { heading: string | null; points: string[] };
   /** This product's rows in the comparison table. */
   compareRows: { label: string; value: string }[];
   highlightTags: string[];
@@ -110,6 +114,8 @@ export interface ComparisonProduct {
   priceMinorUnits: number;
   imageUrl: string | null;
   specs: ProductSpec[];
+  /** Paise: the MRP when the price shown is lower. */
+  mrpMinorUnits?: number | null;
   /** The rows written for the comparison table; when set, used instead of specs. */
   compareRows?: { label: string; value: string }[];
 }

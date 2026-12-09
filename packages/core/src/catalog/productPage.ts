@@ -5,6 +5,9 @@ import {
 } from "../insiders/insiderTiers";
 import { getStorefront } from "../preorders/storefront";
 import { liveTier } from "../preorders/campaign";
+import { listShopOffers } from "../commerce/couponEligibility";
+import { prisma } from "@onwei/database";
+import type { ProductListItem } from "./types";
 
 export * from "./productPageText";
 
@@ -25,11 +28,79 @@ export interface DisplayPrice {
   insiderPercent: number;
 }
 
+export interface PricedItem {
+  /** Any unique key, e.g. the variant id. */
+  key: string;
+  productId: string;
+  categoryId: string;
+  priceMinorUnits: number;
+  compareAtPriceMinorUnits: number | null;
+}
+
 /**
- * The price block for each variant, worked out with the same engine as the
- * bag: MRP (compare-at price, else the normal price), today's selling price
- * (with the live pre-order lap on campaign products) and the Insider price.
+ * Loads what shop prices depend on once (storefront state, Insider percent,
+ * automatic offers) and returns a function that prices one item with the
+ * same engine as the bag. Owner, 2026-12-10: a product has one price (MRP);
+ * every discount is set on Coupons and discounts, so shop prices come from
+ * here and never from a second price field.
  */
+export async function loadShopPricing(): Promise<
+  (item: PricedItem) => DisplayPrice
+> {
+  const [storefront, insiderPercent, insiderMode, offers] = await Promise.all([
+    getStorefront(),
+    getInsiderDefaultPercent(),
+    getInsiderStackMode(),
+    listShopOffers(),
+  ]);
+  const campaign = storefront.campaign;
+  return (item) => {
+    const tier =
+      storefront.state === "PREORDER_OPEN" &&
+      campaign &&
+      campaign.productIds.includes(item.productId)
+        ? liveTier(campaign)
+        : null;
+    const goods = (insider: boolean) =>
+      priceCart({
+        lines: [
+          {
+            key: item.key,
+            productId: item.productId,
+            categoryId: item.categoryId,
+            unitPrice: item.priceMinorUnits,
+            compareAtPrice: item.compareAtPriceMinorUnits,
+            quantity: 1,
+          },
+        ],
+        insider:
+          insider && insiderPercent > 0 ? { percent: insiderPercent } : null,
+        insiderMode,
+        orderKind: tier ? "PREORDER" : "STANDARD",
+        preorder: tier ? { percent: tier.percent, label: tier.label } : null,
+        coupons: insider ? offers.insiders : offers.everyone,
+        paymentMethod: "RAZORPAY",
+        shipping: { freeThreshold: 0, fee: 0 },
+        codFee: 0,
+      }).merchandiseTotal;
+    const selling = goods(false);
+    const insider = Math.min(selling, goods(true));
+    const base = Math.max(
+      item.priceMinorUnits,
+      item.compareAtPriceMinorUnits ?? 0,
+    );
+    const mrp = base > selling ? base : null;
+    return {
+      mrp,
+      selling,
+      percentOff: mrp ? Math.round(((mrp - selling) / mrp) * 100) : 0,
+      insider,
+      insiderPercent,
+    };
+  };
+}
+
+/** The product page price block for each variant. */
 export async function getProductDisplayPrices(product: {
   id: string;
   categoryId: string;
@@ -39,59 +110,85 @@ export async function getProductDisplayPrices(product: {
     compareAtPriceMinorUnits: number | null;
   }[];
 }): Promise<Record<string, DisplayPrice>> {
-  const [storefront, insiderPercent, insiderMode] = await Promise.all([
-    getStorefront(),
-    getInsiderDefaultPercent(),
-    getInsiderStackMode(),
-  ]);
-  const campaign = storefront.campaign;
-  const tier =
-    storefront.state === "PREORDER_OPEN" &&
-    campaign &&
-    campaign.productIds.includes(product.id)
-      ? liveTier(campaign)
-      : null;
+  const priceOf = await loadShopPricing();
+  return Object.fromEntries(
+    product.variants.map((variant) => [
+      variant.id,
+      priceOf({
+        key: variant.id,
+        productId: product.id,
+        categoryId: product.categoryId,
+        priceMinorUnits: variant.priceMinorUnits,
+        compareAtPriceMinorUnits: variant.compareAtPriceMinorUnits,
+      }),
+    ]),
+  );
+}
 
-  const out: Record<string, DisplayPrice> = {};
-  for (const variant of product.variants) {
-    const goods = (insider: boolean) => {
-      const result = priceCart({
-        lines: [
-          {
-            key: variant.id,
-            productId: product.id,
-            categoryId: product.categoryId,
-            unitPrice: variant.priceMinorUnits,
-            compareAtPrice: variant.compareAtPriceMinorUnits,
-            quantity: 1,
-          },
-        ],
-        insider:
-          insider && insiderPercent > 0 ? { percent: insiderPercent } : null,
-        insiderMode,
-        orderKind: tier ? "PREORDER" : "STANDARD",
-        preorder: tier ? { percent: tier.percent, label: tier.label } : null,
-        coupons: [],
-        paymentMethod: "RAZORPAY",
-        shipping: { freeThreshold: 0, fee: 0 },
-        codFee: 0,
+/**
+ * Product cards, search and related products: the lowest price becomes what
+ * a shopper pays today, with the MRP kept for a struck-through line.
+ */
+export async function withShopPrices<T extends ProductListItem>(
+  items: T[],
+): Promise<T[]> {
+  if (items.length === 0) return items;
+  const [priceOf, rows] = await Promise.all([
+    loadShopPricing(),
+    prisma.product.findMany({
+      where: { id: { in: items.map((i) => i.id) } },
+      select: { id: true, categoryId: true },
+    }),
+  ]);
+  const categoryOf = new Map(rows.map((r) => [r.id, r.categoryId]));
+  return items.map((item) => {
+    const categoryId = categoryOf.get(item.id);
+    if (!categoryId) return item;
+    const price = (minor: number) =>
+      priceOf({
+        key: item.id,
+        productId: item.id,
+        categoryId,
+        priceMinorUnits: minor,
+        compareAtPriceMinorUnits: null,
       });
-      return result.merchandiseTotal;
+    const low = price(item.priceRangeMinorUnits.min);
+    const high = price(item.priceRangeMinorUnits.max);
+    return {
+      ...item,
+      priceRangeMinorUnits: { min: low.selling, max: high.selling },
+      mrpMinorUnits: low.mrp ?? item.mrpMinorUnits ?? null,
     };
-    const selling = goods(false);
-    const insider = goods(true);
-    const base = Math.max(
-      variant.priceMinorUnits,
-      variant.compareAtPriceMinorUnits ?? 0,
-    );
-    const mrp = base > selling ? base : null;
-    out[variant.id] = {
-      mrp,
-      selling,
-      percentOff: mrp ? Math.round(((mrp - selling) / mrp) * 100) : 0,
-      insider,
-      insiderPercent,
+  });
+}
+
+/** The comparison table's price row: what a shopper pays today. */
+export async function withShopPricesForComparison<
+  T extends { slug: string; priceMinorUnits: number },
+>(items: T[]): Promise<T[]> {
+  if (items.length === 0) return items;
+  const [priceOf, rows] = await Promise.all([
+    loadShopPricing(),
+    prisma.product.findMany({
+      where: { slug: { in: items.map((i) => i.slug) } },
+      select: { id: true, slug: true, categoryId: true },
+    }),
+  ]);
+  const bySlug = new Map(rows.map((r) => [r.slug, r]));
+  return items.map((item) => {
+    const row = bySlug.get(item.slug);
+    if (!row) return item;
+    const price = priceOf({
+      key: row.id,
+      productId: row.id,
+      categoryId: row.categoryId,
+      priceMinorUnits: item.priceMinorUnits,
+      compareAtPriceMinorUnits: null,
+    });
+    return {
+      ...item,
+      priceMinorUnits: price.selling,
+      mrpMinorUnits: price.mrp,
     };
-  }
-  return out;
+  });
 }

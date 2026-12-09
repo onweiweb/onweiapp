@@ -51,6 +51,19 @@ export async function getInsiderJoinMode(): Promise<InsiderJoinMode> {
   return row?.joinMode ?? "OPEN";
 }
 
+/**
+ * The join mode the shop actually uses. While the site is in pre-order mode
+ * every new Insider waits for approval, even if the switch says Open (owner,
+ * 2026-12-10: someone joined from checkout and got in straight away).
+ */
+export async function getEffectiveJoinMode(): Promise<InsiderJoinMode> {
+  const [mode, { siteMode }] = await Promise.all([
+    getInsiderJoinMode(),
+    getSiteSetting(),
+  ]);
+  return siteMode === "PREORDERS" ? "INVITE_OR_APPLY" : mode;
+}
+
 export async function setInsiderJoinMode(
   mode: InsiderJoinMode,
   actor: AuditActor,

@@ -65,8 +65,12 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 - **Real catalog (owner, 2026-12-10):** the three Pilates mats and three Pickleball paddles from the client's sheets are the
   only products. Load them with `packages/core/scripts/import-product-sheets.ts` (dry run unless `--apply`): first as
   drafts, then after photos, stock and the campaign, again with `--live --remove-others --apply` (soft deletes every other
-  non-gift product). Open: is the sheet's "20% discounted" price the selling or the Insider price (script uses selling);
-  trust strip is site-wide (per sport needs a migration); the Warranty page text has [placeholders].
+  non-gift product). Price = the sheet's MRP; the 20% launch price is an automatic offer on Coupons and discounts
+  (owner, 2026-12-10). Each sport's trust strip comes from its sheet. The Warranty page text has [placeholders].
+- **Stacking with the launch offer (decide on the offer):** today the 20% offer, the pre-order lap and the Insider % all
+  add up (e.g. 20 + 8 = 28% off in Lap 3, plus 5% for Insiders). Change "Combines with" on the offer if that's too much.
+- **Prod migration `20261211120000_category_trust_strip`** must run before the push that moves the trust strip.
+- **Clean-up migration after launch:** drop `SiteSetting.trustHeading` / `trustPoints` (unused since 2026-12-10).
 
 ## Built 2026-11-28, waiting to go live
 

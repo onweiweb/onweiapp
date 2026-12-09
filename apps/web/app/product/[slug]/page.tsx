@@ -6,7 +6,6 @@ import {
   findRedirect,
   formatCurrency,
   getProductDisplayPrices,
-  getSiteSetting,
   summarizeReviews,
 } from "@onwei/core";
 import {
@@ -119,7 +118,6 @@ export default async function ProductPage({
     valueProps,
     instagramPhotos,
     displayPrices,
-    siteSetting,
   ] = await Promise.all([
     listSurfaceReviews({ surface: "PRODUCT_WALL", productId: product.id }),
     listRelatedProducts(product.id, 4),
@@ -133,7 +131,6 @@ export default async function ProductPage({
       categoryId: product.category.id,
       variants: product.variants,
     }),
-    getSiteSetting(),
   ]);
 
   // The stars show only for this product's own reviews, not brand reviews
@@ -326,8 +323,8 @@ export default async function ProductPage({
       </section>
 
       <TrustStrip
-        heading={siteSetting.trustHeading}
-        points={siteSetting.trustPoints}
+        heading={product.trust.heading}
+        points={product.trust.points}
       />
 
       <FaqSection faqs={faqs} />

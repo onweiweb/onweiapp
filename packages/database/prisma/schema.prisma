@@ -182,6 +182,11 @@ model Category {
   boxHeightCm    Decimal? @db.Decimal(6, 1)
   boxWeightGrams Int?
 
+  // Product page trust strip for this sport (owner, 2026-12-10): a heading
+  // and short points. No points hides it.
+  trustHeading String?
+  trustPoints  String[] @default([])
+
   // Nullable overrides for apps/web's generateMetadata, falls back to a
   // computed default (from name) when unset. Same pair as Product below.
   metaTitle       String?
@@ -996,7 +1001,8 @@ model SiteSetting {
   contactAddress          String?
   contactPhone            String?
   contactEmail            String?
-  // Product page trust strip: a heading and short points. Empty hides it.
+  // Unused since 2026-12-10 (the trust strip moved to Category). Drop in the
+  // post-launch clean-up migration.
   trustHeading            String?
   trustPoints             String[] @default([])
   // Reviews heading "Chosen by N+ everyday movers". Null shows no number.

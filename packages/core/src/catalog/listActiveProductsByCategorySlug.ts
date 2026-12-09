@@ -1,3 +1,4 @@
+import { withShopPrices } from "./productPage";
 import { prisma } from "@onwei/database";
 import { mapToListItem } from "./mapProduct";
 import { storefrontProductWhere } from "../preorders/storefront";
@@ -39,6 +40,9 @@ export async function listActiveProductsByCategorySlug(
       metaTitle: category.metaTitle,
       metaDescription: category.metaDescription,
     },
-    products: sortProductList(products.map(mapToListItem), sort),
+    products: sortProductList(
+      await withShopPrices(products.map(mapToListItem)),
+      sort,
+    ),
   };
 }

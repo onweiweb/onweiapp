@@ -3,7 +3,7 @@ import {
   checkWaitlistRateLimit,
   getClientIp,
   getCurrentConsentVersion,
-  getInsiderJoinMode,
+  getEffectiveJoinMode,
   getSiteSetting,
   joinByInvite,
   parseJsonBody,
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
       { ok: false, reason: "CONSENT_REQUIRED" },
       { status: 400 },
     );
-  if ((await getInsiderJoinMode()) !== "INVITE_OR_APPLY")
+  if ((await getEffectiveJoinMode()) !== "INVITE_OR_APPLY")
     return NextResponse.json(
       { ok: false, reason: "OPEN_SIGNUP" },
       { status: 409 },

@@ -12,7 +12,12 @@ import {
   FilterSelect,
   PageHeader,
 } from "../_components/ui";
-import { filterOneOf, filterText, listInventory } from "@onwei/core";
+import {
+  ensureStockRows,
+  filterOneOf,
+  filterText,
+  listInventory,
+} from "@onwei/core";
 import { prisma } from "@onwei/database";
 import { InventoryAdjustRow } from "../_components/InventoryAdjustRow";
 
@@ -41,6 +46,9 @@ export default async function InventoryPage({
     categories.map((c) => c.id),
   );
   const active = Boolean(stock || query || category);
+  // Products added in admin or by the sheet import get their stock rows here
+  // if they have none yet (a no-op once they do).
+  await ensureStockRows();
   const rows = await listInventory({
     stock,
     search: query,

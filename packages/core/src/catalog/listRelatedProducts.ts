@@ -1,3 +1,4 @@
+import { withShopPrices } from "./productPage";
 import { prisma } from "@onwei/database";
 import { mapToListItem } from "./mapProduct";
 import { storefrontProductWhere } from "../preorders/storefront";
@@ -35,5 +36,5 @@ export async function listRelatedProducts(
     },
   });
 
-  return related.map(mapToListItem);
+  return withShopPrices(related.map(mapToListItem));
 }

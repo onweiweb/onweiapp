@@ -4,6 +4,7 @@ import {
   applyToJoin,
   approveApplications,
   findInviter,
+  getEffectiveJoinMode,
   getInsiderJoinMode,
   joinByInvite,
   rejectApplications,
@@ -12,6 +13,8 @@ import {
 import { findInsiderPhone } from "./insiderSignIn";
 import { getInviteProgress, grantInviteRewards } from "./inviteRewards";
 import { subscribeToWaitlist } from "../waitlist/subscribeToWaitlist";
+import { clearSiteSettingCache } from "../settings/siteSetting";
+import type { SiteMode } from "@onwei/database";
 
 // Invite-only Insiders against the dev database: Path A (an Insider's number
 // lets you in), Path B (apply, approve, reject), invite rewards and sign-in
@@ -29,6 +32,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
   () => {
     let staffUserId: string;
     let previousMode: "OPEN" | "INVITE_OR_APPLY" = "OPEN";
+    let previousSiteMode: SiteMode = "LIVE";
     let inviterId: string;
     const inviterCode = `WEI${Math.floor(1000 + Math.random() * 9000)}`;
     const inviterPhone = phone();
@@ -52,6 +56,16 @@ describe.skipIf(!process.env.DATABASE_URL)(
     beforeAll(async () => {
       staffUserId = (await prisma.staffUser.findFirstOrThrow()).id;
       previousMode = await getInsiderJoinMode();
+      previousSiteMode = (
+        await prisma.siteSetting.findUniqueOrThrow({
+          where: { id: "singleton" },
+        })
+      ).siteMode;
+      await prisma.siteSetting.update({
+        where: { id: "singleton" },
+        data: { siteMode: "LIVE" },
+      });
+      clearSiteSettingCache();
       // The random inviter code must not clash with a real member.
       await prisma.waitlistEntry.deleteMany({
         where: {
@@ -109,6 +123,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
         where: { entityId: { in: [...ids, ruleId] } },
       });
       await setInsiderJoinMode(previousMode, { staffUserId });
+      await prisma.siteSetting.update({
+        where: { id: "singleton" },
+        data: { siteMode: previousSiteMode },
+      });
+      clearSiteSettingCache();
       await prisma.auditLog.deleteMany({
         where: {
           entityId: "singleton",
@@ -117,6 +136,28 @@ describe.skipIf(!process.env.DATABASE_URL)(
         },
       });
     }, 240000);
+
+    it("asks for approval while pre-orders are on, even when Open", async () => {
+      await setInsiderJoinMode("OPEN", { staffUserId });
+      expect(await getEffectiveJoinMode()).toBe("OPEN");
+      await prisma.siteSetting.update({
+        where: { id: "singleton" },
+        data: { siteMode: "PREORDERS" },
+      });
+      clearSiteSettingCache();
+      try {
+        expect(await getEffectiveJoinMode()).toBe("INVITE_OR_APPLY");
+        expect(
+          await subscribeToWaitlist({ ...input(), consentVersion: "test" }),
+        ).toEqual({ ok: false, reason: "INVITE_ONLY" });
+      } finally {
+        await prisma.siteSetting.update({
+          where: { id: "singleton" },
+          data: { siteMode: "LIVE" },
+        });
+        clearSiteSettingCache();
+      }
+    });
 
     it("closes the open form when Insiders is invite-only", async () => {
       await setInsiderJoinMode("INVITE_OR_APPLY", { staffUserId });

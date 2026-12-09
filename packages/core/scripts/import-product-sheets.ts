@@ -2,7 +2,7 @@
 //
 //   DIRECT_URL="<db>" npx tsx scripts/import-product-sheets.ts \
 //     --pilates "<Pilates sheet>.csv" --pickleball "<Pickleball sheet>.csv" \
-//     --remove-others --campaign --trust-from pickleball
+//     --remove-others --campaign
 //
 // Without --apply it only prints what it would do. Add --apply to write.
 // --live makes the products visible straight away (default: drafts, except
@@ -52,7 +52,6 @@ const lines = await importProductSheets(plans, {
   live: flag("live"),
   removeOthers: flag("remove-others"),
   addToCampaign: flag("campaign"),
-  trustFrom: value("trust-from"),
   stock: stock === undefined ? undefined : Number(stock),
 });
 console.log(flag("apply") ? "Done:" : "Dry run, nothing changed. Would:");

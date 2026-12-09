@@ -1,5 +1,5 @@
 import Image from "@/_components/ScaledImage";
-import { getInsiderJoinMode, getSiteSetting } from "@onwei/core";
+import { getEffectiveJoinMode, getSiteSetting } from "@onwei/core";
 import { WaitlistHeader } from "@/_components/WaitlistHeader";
 import { WaitlistCountdown } from "@/_components/WaitlistCountdown";
 import {
@@ -63,7 +63,7 @@ export default async function WaitlistPage() {
     showBlogOnWaitlist,
   } = await getSiteSetting();
   const articles = showBlogOnWaitlist ? await listPublishedArticles(3) : [];
-  const joinMode = await getInsiderJoinMode();
+  const joinMode = await getEffectiveJoinMode();
 
   return (
     <main className="flex flex-col items-center bg-onwei-beige">

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@onwei/database";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { adjustInventory, listInventory } from "./inventory";
+import { adjustInventory, ensureStockRows, listInventory } from "./inventory";
 
 describe.skipIf(!process.env.DATABASE_URL)(
   "admin inventory writes (integration)",
@@ -250,5 +250,39 @@ describe.skipIf(!process.env.DATABASE_URL)(
       expect(lowStockIds).toContain(low.inventory.id);
       expect(lowStockIds).not.toContain(healthy.inventory.id);
     });
+
+    it("gives a new size a stock row so it shows on Inventory", async () => {
+      const category = await prisma.category.create({
+        data: { name: "Test Category", slug: `test-category-${randomUUID()}` },
+      });
+      createdCategoryIds.push(category.id);
+      const product = await prisma.product.create({
+        data: {
+          name: "Test Product",
+          slug: `test-product-${randomUUID()}`,
+          categoryId: category.id,
+        },
+      });
+      createdProductIds.push(product.id);
+      const variant = await prisma.productVariant.create({
+        data: {
+          productId: product.id,
+          sku: `TEST-${randomUUID()}`,
+          attributes: {},
+          price: 100,
+        },
+      });
+      createdVariantIds.push(variant.id);
+
+      expect(await ensureStockRows(product.id)).toBe(1);
+      const rows = await prisma.inventory.findMany({
+        where: { productVariantId: variant.id },
+      });
+      createdInventoryIds.push(...rows.map((r) => r.id));
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.quantityOnHand).toBe(0);
+      // Running it again changes nothing.
+      expect(await ensureStockRows(product.id)).toBe(0);
+    }, 120000);
   },
 );

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import {
-  getInsiderJoinMode,
+  getEffectiveJoinMode,
   getSiteSetting,
   listActiveInsiderUpdates,
 } from "@onwei/core";
@@ -25,7 +25,7 @@ export default async function InsidersPage() {
   const [{ instagramUrl }, updates, joinMode] = await Promise.all([
     getSiteSetting(),
     listActiveInsiderUpdates(),
-    getInsiderJoinMode(),
+    getEffectiveJoinMode(),
   ]);
   return (
     <main className="flex flex-col items-center bg-onwei-beige text-onwei-blue">

@@ -11,6 +11,9 @@ export interface CreateCategoryInput {
   sortOrder?: number;
   metaTitle?: string | null;
   metaDescription?: string | null;
+  /** Product page trust strip for this category. */
+  trustHeading?: string | null;
+  trustPoints?: string[];
 }
 
 export type UpdateCategoryInput = Partial<CreateCategoryInput>;

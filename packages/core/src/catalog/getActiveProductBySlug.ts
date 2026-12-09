@@ -44,6 +44,10 @@ export async function getActiveProductBySlug(
     preorderNote: product.preorderNote,
     shippingText: product.shippingText,
     compareRows: mapCompareRows(product.compareRows),
+    trust: {
+      heading: product.category.trustHeading,
+      points: product.category.trustPoints,
+    },
     highlightTags: product.highlightTags,
     subtitle: product.subtitle,
     featureChips: mapFeatureChips(product.featureChips),

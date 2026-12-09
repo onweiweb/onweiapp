@@ -67,7 +67,11 @@ export {
   removeProductImage,
   reorderProductImages,
 } from "./admin/productImage";
-export { adjustInventory, listInventory } from "./admin/inventory";
+export {
+  adjustInventory,
+  ensureStockRows,
+  listInventory,
+} from "./admin/inventory";
 export type {
   AdjustInventoryInput,
   AuditActor,
@@ -625,6 +629,8 @@ export {
   defaultPreorderNote,
   descriptionBullets,
   getProductDisplayPrices,
+  loadShopPricing,
+  withShopPrices,
   mapCompareRows,
   mapFeatureChips,
   mapRatings,

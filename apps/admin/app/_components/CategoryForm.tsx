@@ -33,6 +33,9 @@ export function CategoryForm({
     isActive: boolean;
     sortOrder: number;
     metaTitle?: string;
+    trustHeading?: string;
+    /** One point per line. */
+    trustPoints?: string;
     metaDescription?: string;
   };
 }) {
@@ -47,6 +50,8 @@ export function CategoryForm({
   const [metaDescription, setMetaDescription] = useState(
     initial?.metaDescription ?? "",
   );
+  const [trustHeading, setTrustHeading] = useState(initial?.trustHeading ?? "");
+  const [trustPoints, setTrustPoints] = useState(initial?.trustPoints ?? "");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -57,6 +62,8 @@ export function CategoryForm({
     sortOrder,
     metaTitle.trim(),
     metaDescription.trim(),
+    trustHeading,
+    trustPoints,
   ]);
   const [baseline, setBaseline] = useState(current);
   const dirty = mode === "create" || current !== baseline;
@@ -86,6 +93,15 @@ export function CategoryForm({
           sortOrder,
           metaTitle: metaTitle.trim() || null,
           metaDescription: metaDescription.trim() || null,
+          ...(mode === "edit"
+            ? {
+                trustHeading: trustHeading.trim() || null,
+                trustPoints: trustPoints
+                  .split(/\r?\n/)
+                  .map((line) => line.trim())
+                  .filter(Boolean),
+              }
+            : {}),
         }),
       });
       const data = (await response.json()) as { ok: boolean; error?: string };
@@ -172,6 +188,35 @@ export function CategoryForm({
           />
         </Field>
       </AdminCard>
+
+      {mode === "edit" ? (
+        <AdminCard className="flex flex-col gap-4 !rounded-[20px]">
+          <p className="font-display text-sm font-semibold uppercase">
+            Product page trust strip
+          </p>
+          <p className="-mt-2 text-xs text-onwei-blue/70">
+            The band on every product page in this category. Leave the points
+            empty to hide it.
+          </p>
+          <Field label="Heading" hint="E.g. We did it the long wei.">
+            <AdminInput
+              value={trustHeading}
+              onChange={(event) => setTrustHeading(event.target.value)}
+              maxLength={80}
+            />
+          </Field>
+          <Field
+            label="Points"
+            hint="One point per line, up to 8. E.g. 30+ builds tested."
+          >
+            <AdminTextarea
+              value={trustPoints}
+              onChange={(event) => setTrustPoints(event.target.value)}
+              rows={6}
+            />
+          </Field>
+        </AdminCard>
+      ) : null}
 
       <AdminCard className="flex flex-col gap-4 self-start !rounded-[20px]">
         <p className="font-display text-sm font-semibold uppercase">Display</p>
