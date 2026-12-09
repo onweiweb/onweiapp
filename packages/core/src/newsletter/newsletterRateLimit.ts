@@ -1,9 +1,10 @@
 import { createLazyLimiter } from "../rateLimit/lazyLimiter";
 
-// Public footer form with no other gate: 5 per 10 minutes per IP is plenty
-// for a person, and blunts scripted list-stuffing.
+// Public footer form with no other gate: 30 per 10 minutes per IP, since
+// many real people can share one mobile-network or office IP. Still blunts
+// scripted list-stuffing.
 const limiter = createLazyLimiter({
-  limit: 5,
+  limit: 30,
   window: "10 m",
   prefix: "newsletter",
 });

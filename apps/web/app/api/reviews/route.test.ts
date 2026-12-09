@@ -53,7 +53,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
     it("quietly drops bot submissions", async () => {
       const before = await prisma.review.count({ where: { email } });
-      const response = await post({ ...review, consent: true, website: "x" });
+      const response = await post({ ...review, consent: true, owhp: "x" });
       expect(response.status).toBe(200);
       expect(await prisma.review.count({ where: { email } })).toBe(before);
     });

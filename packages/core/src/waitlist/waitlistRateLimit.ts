@@ -1,10 +1,11 @@
 import { createLazyLimiter } from "../rateLimit/lazyLimiter";
 
-// 5 submissions per 10 minutes per identifier (IP). Nobody legitimately
-// submits this form repeatedly; this only exists to blunt scripted spam
-// once /waitlist is publicly linked.
+// 30 submissions per 10 minutes per IP. Indian mobile networks, offices and
+// colleges put many people behind one IP, and 5 blocked real signups during
+// ad pushes. Still blunts scripted spam (each signup sends an email and a
+// WhatsApp, so do not raise this without a stronger bot check).
 const limiter = createLazyLimiter({
-  limit: 5,
+  limit: 30,
   window: "10 m",
   prefix: "waitlist",
 });

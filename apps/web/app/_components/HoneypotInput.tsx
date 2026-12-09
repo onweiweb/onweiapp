@@ -1,9 +1,13 @@
+import type { InputHTMLAttributes } from "react";
 import { HONEYPOT_FIELD } from "../../lib/honeypot";
 
 /** Hidden field real visitors never see or fill. Bots that fill it are dropped. */
-export function HoneypotInput() {
+export function HoneypotInput(
+  props: Pick<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> = {},
+) {
   return (
     <input
+      {...props}
       name={HONEYPOT_FIELD}
       type="text"
       tabIndex={-1}

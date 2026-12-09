@@ -4,6 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ConsentCheckbox } from "./ConsentCheckbox";
 import { CTA_PILL } from "./CtaLink";
 import { MESSAGE_INPUT, PILL_INPUT } from "./formStyles";
+import { HoneypotInput } from "./HoneypotInput";
+import { HONEYPOT_FIELD } from "../../lib/honeypot";
 
 /**
  * "Write a review" button and its popup (client feedback 2026-11-16). Anyone
@@ -52,7 +54,7 @@ export function WriteReviewButton({
   const [email, setEmail] = useState("");
   const [picked, setPicked] = useState(productId ?? "");
   const [consent, setConsent] = useState(false);
-  const [website, setWebsite] = useState("");
+  const [honeypot, setHoneypot] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
   const headingId = useId();
@@ -96,7 +98,7 @@ export function WriteReviewButton({
           email,
           productId: picked || undefined,
           consent,
-          website,
+          [HONEYPOT_FIELD]: honeypot,
         }),
       });
       const data = (await response.json()) as { ok: boolean; reason?: string };
@@ -245,15 +247,9 @@ export function WriteReviewButton({
                 className={PILL_INPUT}
               />
               {/* Hidden from people, bots fill it in. */}
-              <input
-                type="text"
-                tabIndex={-1}
-                autoComplete="off"
-                aria-hidden
-                value={website}
-                onChange={(event) => setWebsite(event.target.value)}
-                className="absolute left-[-9999px] h-0 w-0 opacity-0"
-                name="website"
+              <HoneypotInput
+                value={honeypot}
+                onChange={(event) => setHoneypot(event.target.value)}
               />
               <ConsentCheckbox
                 checked={consent}

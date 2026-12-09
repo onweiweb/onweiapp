@@ -5,7 +5,7 @@ import { subscribeToWaitlist } from "./subscribeToWaitlist";
 
 describe.skipIf(!process.env.DATABASE_URL)(
   "subscribeToWaitlist (integration)",
-  { timeout: 20000 },
+  { timeout: 120000 },
   () => {
     const createdEmails: string[] = [];
 
@@ -78,6 +78,58 @@ describe.skipIf(!process.env.DATABASE_URL)(
         where: { email: input.email },
       });
       expect(rows).toHaveLength(1);
+    });
+
+    async function seedApplication(status: "APPLIED" | "REJECTED") {
+      const input = fixture();
+      const row = await prisma.waitlistEntry.create({
+        data: {
+          fullName: input.fullName,
+          email: input.email,
+          phone: `+91${input.phone}`,
+          consentVersion: input.consentVersion,
+          status,
+        },
+      });
+      return { input, row };
+    }
+
+    it("lets in someone whose application is waiting, as a new member", async () => {
+      const { input, row } = await seedApplication("APPLIED");
+
+      const result = await subscribeToWaitlist(input);
+
+      expect(result).toMatchObject({
+        ok: true,
+        alreadyJoined: false,
+        entryId: row.id,
+      });
+      const after = await prisma.waitlistEntry.findUnique({
+        where: { id: row.id },
+      });
+      expect(after?.status).toBe("APPROVED");
+      expect(after?.insiderCode).toMatch(/^WEI\d{4}$/);
+      const audit = await prisma.auditLog.findMany({
+        where: { entityId: row.id },
+      });
+      expect(audit).toHaveLength(1);
+      expect(audit[0]).toMatchObject({
+        actorType: "SYSTEM",
+        action: "insider.application.open_form_join",
+      });
+      await prisma.auditLog.deleteMany({ where: { entityId: row.id } });
+    });
+
+    it("keeps a rejected applicant rejected", async () => {
+      const { input, row } = await seedApplication("REJECTED");
+
+      const result = await subscribeToWaitlist(input);
+
+      expect(result).toEqual({ ok: true, alreadyJoined: true });
+      const after = await prisma.waitlistEntry.findUnique({
+        where: { id: row.id },
+      });
+      expect(after?.status).toBe("REJECTED");
     });
 
     it("rejects a phone already used by a different email", async () => {

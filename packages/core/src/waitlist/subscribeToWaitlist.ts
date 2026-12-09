@@ -45,6 +45,11 @@ export async function subscribeToWaitlist(
   // not an error, only a genuine collision (one field matches a different
   // person's row) is rejected.
   if (existingEmail && existingEmail.id === existingPhone?.id) {
+    // Applied while Insiders was invite-only, now joining through the open
+    // form: let them in, instead of "already on the list" while they wait
+    // unseen in Applications. A rejected person stays rejected.
+    if (existingEmail.status === "APPLIED")
+      return approveOpenFormApplicant(existingEmail);
     return { ok: true, alreadyJoined: true };
   }
   if (existingEmail) return { ok: false, reason: "DUPLICATE_EMAIL" };
@@ -86,6 +91,53 @@ export async function subscribeToWaitlist(
     fullName,
     email,
     phone,
+    insiderCode,
+  };
+}
+
+async function approveOpenFormApplicant(entry: {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+}): Promise<SubscribeToWaitlistResult> {
+  const approved = await prisma.$transaction(
+    async (tx) => {
+      const claimed = await tx.waitlistEntry.updateMany({
+        where: { id: entry.id, status: "APPLIED" },
+        data: { status: "APPROVED", reviewedAt: new Date() },
+      });
+      if (claimed.count === 0) return false;
+      await tx.auditLog.create({
+        data: {
+          actorType: "SYSTEM",
+          action: "insider.application.open_form_join",
+          entityType: "WaitlistEntry",
+          entityId: entry.id,
+          beforeState: { status: "APPLIED" },
+          afterState: { status: "APPROVED" },
+        },
+      });
+      return true;
+    },
+    { timeout: 20_000, maxWait: 10_000 },
+  );
+  // Staff approved or rejected it a moment ago: nothing new to welcome.
+  if (!approved) return { ok: true, alreadyJoined: true };
+
+  let insiderCode: string | null = null;
+  try {
+    insiderCode = await assignInsiderCode(entry.id);
+  } catch (error) {
+    console.error("[waitlist] insider code assignment failed", error);
+  }
+  return {
+    ok: true,
+    alreadyJoined: false,
+    entryId: entry.id,
+    fullName: entry.fullName,
+    email: entry.email,
+    phone: entry.phone,
     insiderCode,
   };
 }

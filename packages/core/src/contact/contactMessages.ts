@@ -63,13 +63,14 @@ export function validateContactInput(input: ContactInput): ContactValidation {
   return { ok: true, value: { fullName, email, phone, message } };
 }
 
+// Many real people can share one mobile-network or office IP.
 const limiter = createLazyLimiter({
-  limit: 5,
+  limit: 15,
   window: "10 m",
   prefix: "contact",
 });
 
-/** 5 messages per 10 minutes per IP. */
+/** 15 messages per 10 minutes per IP. */
 export async function checkContactRateLimit(
   identifier: string,
 ): Promise<{ allowed: boolean }> {

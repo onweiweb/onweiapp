@@ -9,6 +9,7 @@ import {
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { invalidInput } from "../_lib/invalidInput";
+import { HONEYPOT_FIELD, isHoneypotHit } from "../../../lib/honeypot";
 
 /**
  * "Write a review": anyone with a valid email. Saved unapproved, staff
@@ -26,7 +27,7 @@ const bodySchema = z.object({
   productId: z.string().max(64).optional(),
   consent: z.boolean().optional(),
   // Hidden field people never see. Bots fill it in.
-  website: z.string().optional(),
+  [HONEYPOT_FIELD]: z.string().optional(),
 });
 
 export async function POST(request: Request) {
@@ -41,10 +42,10 @@ export async function POST(request: Request) {
 
   const parsed = await parseJsonBody(request, bodySchema);
   if (!parsed.ok) return invalidInput();
-  const { consent, website, ...input } = parsed.data;
+  const { consent, [HONEYPOT_FIELD]: honeypot, ...input } = parsed.data;
 
   // A filled-in hidden field: answer as if it worked, save nothing.
-  if (website) return NextResponse.json({ ok: true });
+  if (isHoneypotHit(honeypot, "review")) return NextResponse.json({ ok: true });
 
   if (consent !== true) {
     return NextResponse.json(
