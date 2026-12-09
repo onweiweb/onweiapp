@@ -345,7 +345,9 @@ function ShopPanel({
     // fits everything on one line at 1440px so the scroll track is hidden.
     <ScrollCarousel
       gap="gap-8"
-      className="max-w-[90rem] items-start desk:flex-wrap desk:justify-between"
+      // Owner, 2026-12-10: a full row (tile + 3 cards) spreads edge to
+      // edge; fewer sit side by side from the left instead of leaving gaps.
+      className={`max-w-[90rem] items-start desk:flex-wrap ${products.length + (testimonial ? 1 : 0) >= 4 ? "desk:justify-between" : "desk:justify-start desk:gap-x-8"}`}
       trackClassName="hidden"
     >
       <TestimonialTile review={testimonial} image={tileImage} crop={cropTile} />

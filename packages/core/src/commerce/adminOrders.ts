@@ -1,4 +1,4 @@
-import { Prisma, prisma } from "@onwei/database";
+import { Prisma, prisma, type OrderStatus } from "@onwei/database";
 import { writeAuditLog } from "../admin/auditLog";
 import type { AuditActor } from "../admin/types";
 import { toMinorUnits } from "../catalog/helpers";
@@ -7,6 +7,8 @@ import type { RazorpayConfig } from "../payments/razorpay";
 import type { IthinkDeps } from "../logistics/cardShipments";
 import { cancelOrderShipment } from "../logistics/orderShipments";
 import { refundPayment } from "./orders";
+import { sendRefundEmail } from "./refundEmail";
+import { sendOrderWhatsApp } from "../messaging/whatsapp/orderMessages";
 
 /** Staff actions on an order. Every one writes history and an audit row. */
 
@@ -131,19 +133,108 @@ export async function cancelOrderByStaff(
   const clean = reason.trim();
   if (clean.length < 3)
     throw new OrderActionError("Add a short reason for the customer.");
+  const result = await cancelOrder(
+    orderId,
+    clean,
+    { staffUserId: actor.staffUserId },
+    razorpay,
+    ithink,
+  );
+  return { refunded: result.refunded, refundProblem: result.refundProblem };
+}
+
+/** Orders a customer can still cancel themselves: anything not shipped. */
+export const CUSTOMER_CANCELLABLE: readonly OrderStatus[] = [
+  "CONFIRMED",
+  "PACKED",
+];
+
+/**
+ * A customer cancels their own order (owner, 2026-12-10: any time before it
+ * ships). Same steps as a staff cancel: the courier booking first, stock
+ * back, coupon uses released, a full refund of what was paid online. Throws
+ * OrderActionError with a plain message when it can't be cancelled.
+ */
+export async function cancelOrderByCustomer(
+  customerId: string,
+  orderNumber: string,
+  reason: string,
+  razorpay: RazorpayConfig | null,
+  ithink: IthinkDeps = {},
+): Promise<{
+  orderId: string;
+  refunded: boolean;
+  refundId: string | null;
+  refundAmount: number;
+  refundProblem?: string;
+}> {
+  const order = await prisma.order.findFirst({
+    where: { customerId, orderNumber, deletedAt: null },
+    select: { id: true },
+  });
+  if (!order) throw new OrderActionError("We couldn't find that order.");
+  const clean = reason.replace(/\s+/g, " ").trim().slice(0, 300);
+  const result = await cancelOrder(
+    order.id,
+    clean ? `Cancelled by the customer: ${clean}` : "Cancelled by the customer",
+    { staffUserId: null, customerId },
+    razorpay,
+    ithink,
+  );
+  // Tell them: the refund email (and its WhatsApp), and the Cancelled
+  // WhatsApp. Staff cancels do this from admin.
+  if (result.refundId) await sendRefundEmail(result.refundId);
+  await sendOrderWhatsApp(order.id, "ORDER_CANCELLED");
+  return {
+    orderId: order.id,
+    refunded: result.refunded,
+    refundId: result.refundId,
+    refundAmount: result.refundAmount,
+    refundProblem: result.refundProblem,
+  };
+}
+
+/** The one cancel, for staff and customers. */
+async function cancelOrder(
+  orderId: string,
+  note: string,
+  by: { staffUserId: string | null; customerId?: string },
+  razorpay: RazorpayConfig | null,
+  ithink: IthinkDeps,
+): Promise<{
+  refunded: boolean;
+  refundProblem?: string;
+  refundId: string | null;
+  refundAmount: number;
+}> {
+  const clean = note;
+  const changedBy = by.staffUserId ?? `customer:${by.customerId ?? ""}`;
   const order = await prisma.order.findUniqueOrThrow({
     where: { id: orderId },
     select: { status: true, paymentMethod: true, total: true, paidAt: true },
   });
-  if (!["CONFIRMED", "PACKED"].includes(order.status)) {
+  if (!CUSTOMER_CANCELLABLE.includes(order.status)) {
     throw new OrderActionError(
-      "Only orders that haven't shipped can be cancelled here.",
+      by.staffUserId
+        ? "Only orders that haven't shipped can be cancelled here."
+        : order.status === "CANCELLED"
+          ? "This order is already cancelled."
+          : "This order has already shipped, so it can't be cancelled. You can return it once it arrives.",
     );
   }
   // The courier booking goes first: if iThink can't cancel it (the parcel
   // may be picked up), the order stays as it is.
-  const courier = await cancelOrderShipment(orderId, actor, ithink);
-  if (!courier.ok) throw new OrderActionError(courier.message);
+  const courier = await cancelOrderShipment(
+    orderId,
+    { staffUserId: by.staffUserId },
+    ithink,
+  );
+  if (!courier.ok)
+    throw new OrderActionError(
+      by.staffUserId
+        ? courier.message
+        : "It looks like your order is already with the courier, so it can't be cancelled. Contact us and we'll help.",
+    );
   await prisma.$transaction(async (tx) => {
     const claimed = await tx.order.updateMany({
       where: { id: orderId, status: order.status },
@@ -181,8 +272,8 @@ export async function cancelOrderByStaff(
           variantSku: item.productVariant.sku,
           changeQty: item.quantity,
           reason: "ADJUSTMENT",
-          actorType: "STAFF",
-          actorId: actor.staffUserId,
+          actorType: by.staffUserId ? "STAFF" : "SYSTEM",
+          actorId: by.staffUserId ?? by.customerId ?? null,
         },
       });
     }
@@ -195,32 +286,38 @@ export async function cancelOrderByStaff(
         orderId,
         status: "CANCELLED",
         note: clean,
-        changedBy: actor.staffUserId,
+        changedBy,
       },
     });
     await writeAuditLog(
       {
-        staffUserId: actor.staffUserId,
-        action: "order.cancel",
+        staffUserId: by.staffUserId,
+        action: by.staffUserId ? "order.cancel" : "order.cancel.customer",
         entityType: "Order",
         entityId: orderId,
         beforeState: { status: order.status },
-        afterState: { status: "CANCELLED", reason: clean },
+        afterState: {
+          status: "CANCELLED",
+          reason: clean,
+          ...(by.customerId && !by.staffUserId
+            ? { cancelledBy: "customer", customerId: by.customerId }
+            : {}),
+        },
       },
       tx,
     );
   });
 
-  if (order.paymentMethod !== "RAZORPAY" || !order.paidAt)
-    return { refunded: false };
+  const none = { refunded: false, refundId: null, refundAmount: 0 };
+  if (order.paymentMethod !== "RAZORPAY" || !order.paidAt) return none;
   const left = await refundableAmount(orderId);
-  if (left <= 0) return { refunded: false };
+  if (left <= 0) return none;
   const refund = await refundPayment({
     orderId,
     amountPaise: left,
     note: `Cancelled: ${clean}`,
     razorpay,
-    staffUserId: actor.staffUserId,
+    staffUserId: by.staffUserId,
   });
   if (!refund.ok) {
     await prisma.order.update({
@@ -230,9 +327,12 @@ export async function cancelOrderByStaff(
           "Cancelled, but the refund didn't go through. Refund it from Razorpay or try again here.",
       },
     });
-    return { refunded: false, refundProblem: refund.message ?? refund.reason };
+    return {
+      ...none,
+      refundProblem: refund.message ?? refund.reason,
+    };
   }
-  return { refunded: true };
+  return { refunded: true, refundId: refund.refundId, refundAmount: left };
 }
 
 /** What's still refundable on an order's online payments, paise. */

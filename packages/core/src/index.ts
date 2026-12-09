@@ -568,6 +568,8 @@ export {
   shipOrder,
   markCodCollected,
   cancelOrderByStaff,
+  cancelOrderByCustomer,
+  CUSTOMER_CANCELLABLE,
   refundOrderAmount,
   refundableAmount,
   clearNeedsAttention,

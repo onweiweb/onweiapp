@@ -18,6 +18,7 @@ export type { EmailSender } from "./sender/emailSender";
 export {
   renderOrderConfirmationEmail,
   renderNewOrderAlertEmail,
+  renderCustomerCancelledAlertEmail,
   renderOrderDeliveredEmail,
   renderOrderShippedEmail,
   renderRefundEmail,

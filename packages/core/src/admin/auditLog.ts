@@ -17,7 +17,8 @@ import { prisma } from "@onwei/database";
  */
 export async function writeAuditLog(
   input: {
-    staffUserId: string;
+    /** Null for something the system or a customer did (no staff member). */
+    staffUserId: string | null;
     action: string;
     entityType: string;
     entityId: string;
@@ -28,7 +29,7 @@ export async function writeAuditLog(
 ): Promise<void> {
   await client.auditLog.create({
     data: {
-      actorType: "STAFF",
+      actorType: input.staffUserId ? "STAFF" : "SYSTEM",
       staffUserId: input.staffUserId,
       action: input.action,
       entityType: input.entityType,

@@ -22,6 +22,7 @@ import {
 import { RetryPayment } from "../../../checkout/_components/RetryPayment";
 import { PreorderPanel } from "./PreorderPanel";
 import { ReturnForm } from "./ReturnForm";
+import { CancelOrder } from "./CancelOrder";
 
 export const metadata: Metadata = {
   title: "Your order",
@@ -229,6 +230,13 @@ export default async function OrderPage({
             }
           />
 
+          {order.canCancel ? (
+            <CancelOrder
+              orderNumber={order.orderNumber}
+              total={order.total}
+              paidOnline={order.paymentMethod === "RAZORPAY"}
+            />
+          ) : null}
           <HelpCard
             title="Questions about your order?"
             body="Get in touch and we'll get back to you within a day."

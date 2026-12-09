@@ -460,6 +460,8 @@ export interface OrderDetail {
   }[];
   returnWindowEndsAt: Date | null;
   awaitingPayment: boolean;
+  /** The customer can cancel it themselves (not shipped yet). */
+  canCancel: boolean;
   /** When an unpaid online order's stock hold runs out. */
   holdExpiresAt: Date | null;
   preorder: OrderPreorderInfo | null;
@@ -631,6 +633,7 @@ export async function getCustomerOrder(
       order.status === "PENDING" &&
       order.paymentMethod === "RAZORPAY" &&
       (order.reservationExpiresAt?.getTime() ?? 0) > Date.now(),
+    canCancel: order.status === "CONFIRMED" || order.status === "PACKED",
     holdExpiresAt: order.reservationExpiresAt ?? null,
     preorder,
   };

@@ -387,6 +387,10 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   `https://www.onwei.in/account/orders/{{1}}` filled with the order number. Checkout always takes an email now (filled in
   with Edit for Insiders), so every confirmed order gets its email.
 - Review sections (homepage wall, collection, product page) are hidden when there are no reviews (owner, 2026-12-10).
+- Customers cancel their own order from My Account any time before it ships (owner, 2026-12-10): `cancelOrderByCustomer`
+  (core `adminOrders.ts`) shares the staff cancel (courier booking first, stock back, coupons released, full online
+  refund), sends the refund email and Cancelled/Refund WhatsApps, and staff get an alert email. Audit rows are SYSTEM
+  with the customer named.
 - One-off data scripts (all read `DIRECT_URL`, dry run unless `--apply`): `packages/core/scripts/import-product-sheets.ts`
   (client product sheets), `reset-legal-page.ts` (standard legal text), `set-shipping.ts` (shipper boxes and product
   weights); `packages/database/scripts/apply-migrations.mjs` (backup for `prisma migrate deploy`).

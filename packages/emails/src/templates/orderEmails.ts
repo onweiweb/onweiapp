@@ -196,6 +196,47 @@ ${addressHtml ? `<p style="margin:20px 0 4px;${label}">Ship to</p><p style="marg
   return { subject, html, text };
 }
 
+/** Staff alert when a customer cancels their own order (owner, 2026-12-10). */
+export function renderCustomerCancelledAlertEmail(input: {
+  orderNumber: string;
+  total: number;
+  reason: string | null;
+  refunded: boolean;
+  refundProblem?: string | null;
+  adminUrl: string;
+  siteUrl?: string;
+}): RenderedEmail {
+  const siteUrl = input.siteUrl ?? DEFAULT_SITE_URL;
+  const subject = `Order #${input.orderNumber} cancelled by the customer`;
+  const refundLine = input.refunded
+    ? `Refunded ${rupees(input.total)} automatically.`
+    : input.refundProblem
+      ? `The refund didn't go through (${input.refundProblem}). Refund it from the order page.`
+      : "Nothing to refund (not paid online).";
+  const p = `margin:0 0 12px;font-family:${BODY_FONT};font-size:14px;line-height:1.5;color:${NAVY};`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;padding:0;background:${BEIGE};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BEIGE};"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:${GREEN};border-radius:28px;">
+<tr><td style="padding:32px 28px 8px;"><img src="${siteUrl}/images/email/onwei-logo.png" width="110" alt="Onwei" style="display:block;border:0;height:auto;"></td></tr>
+<tr><td style="padding:16px 28px 0;">
+<h1 style="margin:0 0 16px;font-family:${HEADING_FONT};font-size:28px;line-height:1.05;font-weight:800;text-transform:uppercase;color:${NAVY};">Order #${escapeHtml(input.orderNumber)} cancelled</h1>
+<p style="${p}">The customer cancelled it themselves before it shipped. Stock is back on the shelf.</p>
+<p style="${p}">${escapeHtml(refundLine)}</p>
+${input.reason ? `<p style="${p}"><strong>Their reason:</strong> ${escapeHtml(input.reason)}</p>` : ""}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 28px;"><tr><td style="background:${NAVY};border-radius:30px;"><a href="${escapeHtml(input.adminUrl)}" style="display:inline-block;padding:14px 28px;font-family:${HEADING_FONT};font-size:15px;font-weight:700;text-transform:uppercase;color:${BEIGE};text-decoration:none;">View order #${escapeHtml(input.orderNumber)}</a></td></tr></table>
+</td></tr></table>
+</td></tr></table></body></html>`;
+  const text = [
+    subject,
+    "The customer cancelled it themselves before it shipped. Stock is back on the shelf.",
+    refundLine,
+    ...(input.reason ? [`Their reason: ${input.reason}`] : []),
+    `View order: ${input.adminUrl}`,
+  ].join("\n");
+  return { subject, html, text };
+}
+
 export interface OrderDeliveryEmailInput {
   name: string | null;
   orderNumber: string;

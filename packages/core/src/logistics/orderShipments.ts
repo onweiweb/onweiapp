@@ -872,7 +872,8 @@ export type CancelOrderShipmentResult =
  */
 export async function cancelOrderShipment(
   orderId: string,
-  actor: AuditActor,
+  /** Null staff id when the customer cancelled their own order. */
+  actor: { staffUserId: string | null },
   deps: IthinkDeps = {},
 ): Promise<CancelOrderShipmentResult> {
   const current = await prisma.shipment.findFirst({
