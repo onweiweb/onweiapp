@@ -66,18 +66,30 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
       <header
         className={`sticky top-0 z-40 flex w-full flex-col items-center ${inverted ? "bg-onwei-blue" : "bg-onwei-green"}`}
       >
-        {/* Mobile (node 761:4767): decorative squiggle, logo-as-menu-button
-          (see MobileNav.tsx), account/cart icons, no visible link list. */}
-        <div className="flex w-full items-center justify-between px-[1.125rem] py-[1.125rem] desk:hidden">
-          <Image
-            src={`${dir}/icon-mobile-squiggle.svg`}
-            alt=""
-            width={22}
-            height={17}
-            aria-hidden
-          />
-          <MobileNav inverted={inverted} hiddenSlugs={hiddenSlugs} />
-          <div className="flex items-center gap-2.5">
+        {/* Mobile (node 761:4767): squiggle and the menu button on the left
+          (see MobileNav.tsx), logo in the middle, search, account and bag on
+          the right. */}
+        <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center px-[1.125rem] py-[0.625rem] desk:hidden">
+          <div className="flex items-center gap-2">
+            <Image
+              src={`${dir}/icon-mobile-squiggle.svg`}
+              alt=""
+              width={22}
+              height={17}
+              aria-hidden
+            />
+            <MobileNav inverted={inverted} hiddenSlugs={hiddenSlugs} />
+          </div>
+          <Link href="/" aria-label="Onwei home" className="block">
+            <Image
+              src={`${dir}/logo.svg`}
+              alt="Onwei"
+              width={72}
+              height={34}
+              priority
+            />
+          </Link>
+          <div className="flex items-center justify-end gap-2.5">
             <SearchLink className={`h-[0.9375rem] w-[0.9375rem] ${accent}`} />
             <Link
               href="/account"

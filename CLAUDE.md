@@ -373,7 +373,7 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   Inventory (Gift label, Type filter), reserved with each order that gets them.
 - Launch audit fixes (2026-12-10): header free-shipping amount reads shop settings; bag shows a Total line and, in
   Insider week, "Sign in to check out"; the launch pop-up closes once someone adds to the bag; the phone pre-order banner
-  is one compact line; the phone menu shows "Menu" under the logo.
+  is one compact line; the phone menu is a hamburger next to the squiggle (logo links home).
 - One-off data scripts (all read `DIRECT_URL`, dry run unless `--apply`): `packages/core/scripts/import-product-sheets.ts`
   (client product sheets), `reset-legal-page.ts` (standard legal text), `set-shipping.ts` (shipper boxes and product
   weights); `packages/database/scripts/apply-migrations.mjs` (backup for `prisma migrate deploy`).

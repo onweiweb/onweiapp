@@ -2,7 +2,6 @@
 
 import { showsCategoryLink } from "../../lib/hiddenCategories";
 import { useEffect, useRef, useState } from "react";
-import Image from "@/_components/ScaledImage";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_LINKS } from "./navLinks";
@@ -15,12 +14,10 @@ const SHORTCUTS = [
   { label: "Contact", href: "/contact" },
 ] as const;
 
-// Figma's mobile header (node 761:4767) has no menu affordance at all, no
-// hamburger, no drawer state anywhere in the file, just logo + a decorative
-// squiggle + account/cart icons. A real mobile visitor still needs a way to
-// reach Shop/Pickleball/Pilates/etc., so per explicit approval this makes
-// the logo itself the menu trigger, opening a panel that drops down from
-// it, an intentional addition, not something copied from a Figma state.
+// Figma's mobile header (node 761:4767) has no menu affordance at all. The
+// owner asked (2026-12-10) for a hamburger next to the squiggle on the left;
+// it opens a full-width panel under the header. The logo is just the logo
+// (links home).
 
 export function MobileNav({
   inverted = false,
@@ -77,7 +74,7 @@ export function MobileNav({
   }, [open]);
 
   return (
-    <div className="relative flex flex-col items-center">
+    <div className="relative flex items-center">
       <button
         ref={triggerRef}
         type="button"
@@ -89,31 +86,24 @@ export function MobileNav({
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={open ? "Close menu" : "Open menu"}
-        className="flex flex-col items-center gap-1"
+        className={`-ml-2 flex size-11 items-center justify-center ${inverted ? "text-onwei-green" : "text-onwei-blue"}`}
       >
-        <Image
-          src={`/images/header${inverted ? "/inverted" : ""}/logo.svg`}
-          alt="Onwei"
-          width={72}
-          height={34}
-          priority
-        />
-        {/* Audit 2026-12-10: nothing said the logo opens the menu. */}
-        <span
+        {/* Hamburger, an X while open (owner, 2026-12-10). */}
+        <svg
+          viewBox="0 0 24 24"
           aria-hidden
-          className={`flex items-center gap-1 font-grotesk text-[length:max(0.625rem,10px)] uppercase tracking-[0.08em] ${inverted ? "text-onwei-green" : "text-onwei-blue"}`}
+          className="size-6"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
         >
-          {open ? "Close" : "Menu"}
-          <svg
-            viewBox="0 0 10 6"
-            className={`h-[0.375rem] w-[0.625rem] transition-transform ${open ? "rotate-180" : ""}`}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            <path d="M1 1l4 4 4-4" />
-          </svg>
-        </span>
+          {open ? (
+            <path d="M6 6l12 12M18 6L6 18" />
+          ) : (
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          )}
+        </svg>
       </button>
 
       {open ? (
