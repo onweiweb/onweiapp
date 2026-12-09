@@ -44,7 +44,10 @@ export function ProductGallery({
           ))}
         </div>
       ) : null}
-      <div className="relative aspect-square w-full overflow-hidden rounded-[1.875rem] border border-onwei-blue bg-[#f0e9da] desk:h-[44.1875rem] desk:w-[39.75rem]">
+      {/* One photo: no thumbnail strip, so the photo takes its width too. */}
+      <div
+        className={`relative aspect-square w-full overflow-hidden rounded-[1.875rem] border border-onwei-blue bg-[#f0e9da] desk:h-[44.1875rem] ${thumbnails.length > 0 ? "desk:w-[39.75rem]" : "desk:w-full"}`}
+      >
         <ProductImage
           src={selected?.url}
           alt={selected?.altText ?? productName}

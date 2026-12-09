@@ -4,6 +4,9 @@ import type { CartPreorder } from "@onwei/core";
 // the lap discount locked in. Paid in full today. No Figma frame; styled like
 // the totals above it (design approved 2026-11-26).
 export function PreorderSummary({ preorder }: { preorder: CartPreorder }) {
+  // 0% means the lap isn't theirs (Insider week, not signed in as an
+  // Insider): nothing is locked in, so say nothing.
+  if (preorder.percent <= 0) return null;
   return (
     <div className="flex flex-col gap-1.5">
       {preorder.gifts.length ? (
