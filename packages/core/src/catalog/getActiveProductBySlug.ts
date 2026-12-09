@@ -15,7 +15,7 @@ export async function getActiveProductBySlug(
     where: { slug, status: "ACTIVE", deletedAt: null, giftOnly: false },
     include: {
       category: true,
-      images: { orderBy: { sortOrder: "asc" } },
+      images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
       variants: { where: { status: "ACTIVE" }, include: { inventory: true } },
     },
   });

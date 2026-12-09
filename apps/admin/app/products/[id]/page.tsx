@@ -193,7 +193,7 @@ async function TabBody({
   if (tab === "photos") {
     const images = await prisma.productImage.findMany({
       where: { productId: id },
-      orderBy: { sortOrder: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     });
     return <ImageManager productId={id} images={images} />;
   }

@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -36,6 +37,8 @@ interface CartState {
   session: SessionInfo | null;
   open: boolean;
   busy: boolean;
+  /** A quantity change is on its way: prices on screen are about to update. */
+  updating: boolean;
   notice: { tone: "error" | "info"; text: string } | null;
   setOpen: (open: boolean) => void;
   refresh: () => Promise<void>;
@@ -79,6 +82,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [updating, setUpdating] = useState(0);
+  // Quantity taps: the number changes at once, and quick taps on one line
+  // are sent as one request (the last value) after a short pause.
+  const quantityTimers = useRef(
+    new Map<string, ReturnType<typeof setTimeout>>(),
+  );
+  const latestQuantityCall = useRef(0);
   const [notice, setNotice] = useState<CartState["notice"]>(null);
   // Pre-orders are for Insiders: shown instead of the bag when they're not.
   const quiet = QUIET_PREFIXES.some((prefix) => pathname.startsWith(prefix));
@@ -191,8 +201,46 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const setQuantity = useCallback(
     async (variantId: string, quantity: number) => {
-      setBusy(true);
       setNotice(null);
+      setCart((current) => {
+        if (!current) return current;
+        const lines = current.lines
+          .map((line) =>
+            line.variantId === variantId
+              ? {
+                  ...line,
+                  quantity,
+                  subtotal: line.unitPrice * quantity,
+                  total: line.unitPrice * quantity,
+                  discount: 0,
+                }
+              : line,
+          )
+          .filter((line) => line.quantity > 0);
+        return {
+          ...current,
+          lines,
+          itemCount: lines.reduce(
+            (sum, line) => sum + (line.issue ? 0 : line.quantity),
+            0,
+          ),
+        };
+      });
+      const timers = quantityTimers.current;
+      const waiting = timers.get(variantId);
+      if (waiting) clearTimeout(waiting);
+      else setUpdating((n) => n + 1);
+      await new Promise<void>((resolve) => {
+        timers.set(
+          variantId,
+          setTimeout(() => {
+            timers.delete(variantId);
+            resolve();
+          }, 300),
+        );
+      });
+      if (timers.has(variantId)) return;
+      const callId = ++latestQuantityCall.current;
       const data = await call<{ cart: CartView; limited?: boolean }>(
         "/api/cart",
         {
@@ -200,8 +248,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
           body: JSON.stringify({ variantId, quantity }),
         },
       );
-      setBusy(false);
+      setUpdating((n) => Math.max(0, n - 1));
+      // A newer change is on its way; its answer has the up-to-date bag.
+      if (callId !== latestQuantityCall.current) return;
       if (!data?.ok) {
+        void refresh();
         setNotice({
           tone: "error",
           text: CART_ERRORS[data?.reason ?? "NETWORK"] ?? CART_ERRORS.NETWORK!,
@@ -215,7 +266,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           text: "That's all we have in stock right now.",
         });
     },
-    [take],
+    [take, refresh],
   );
 
   const applyCode = useCallback(
@@ -279,6 +330,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       session,
       open,
       busy,
+      updating: updating > 0,
       notice,
       setOpen,
       refresh,
@@ -297,6 +349,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       session,
       open,
       busy,
+      updating,
       notice,
       refresh,
       refreshSession,
@@ -320,6 +373,7 @@ const INERT: CartState = {
   session: null,
   open: false,
   busy: false,
+  updating: false,
   notice: null,
   setOpen: () => {},
   refresh: async () => {},

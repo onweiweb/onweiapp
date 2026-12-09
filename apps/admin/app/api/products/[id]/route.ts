@@ -13,7 +13,7 @@ export const GET = defineAdminRoute<never, { id: string }>(
       where: { id: params.id },
       include: {
         category: true,
-        images: { orderBy: { sortOrder: "asc" } },
+        images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
         variants: { include: { inventory: { include: { warehouse: true } } } },
       },
     });

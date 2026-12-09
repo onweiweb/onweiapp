@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { IMAGE_PRESETS, UPLOAD_HELP, uploadImage } from "../_lib/imageUpload";
 import { SafeImage } from "./SafeImage";
-import { useConfirm } from "./ui";
+import { useConfirm, useToast } from "./ui";
 
 interface ProductImage {
   id: string;
@@ -21,6 +21,8 @@ export function ImageManager({
 }) {
   const router = useRouter();
   const confirm = useConfirm();
+  const toast = useToast();
+  const [makingMain, setMakingMain] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -52,6 +54,21 @@ export function ImageManager({
     }
   }
 
+  async function makeMain(imageId: string) {
+    setMakingMain(imageId);
+    const response = await fetch(
+      `/api/products/${productId}/images/${imageId}`,
+      { method: "PATCH" },
+    ).catch(() => null);
+    setMakingMain(null);
+    if (!response?.ok) {
+      toast("Couldn't change the main photo. Try again.", "error");
+      return;
+    }
+    toast("Main photo changed. Shoppers see it within a minute.");
+    router.refresh();
+  }
+
   async function handleRemove(imageId: string) {
     const ok = await confirm({
       title: "Remove image?",
@@ -71,8 +88,8 @@ export function ImageManager({
     <div className="flex flex-col gap-4">
       {images.length === 0 ? (
         <p className="text-sm text-onwei-blue/70">
-          No photos yet. The first photo is the one shoppers see on the
-          collection page.
+          No photos yet. The main photo is the one shoppers see on product
+          cards, in the bag and in search.
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
@@ -95,6 +112,16 @@ export function ImageManager({
               >
                 Remove
               </button>
+              {index > 0 ? (
+                <button
+                  type="button"
+                  disabled={makingMain !== null}
+                  onClick={() => void makeMain(image.id)}
+                  className="absolute bottom-2 left-2 rounded-[30px] bg-onwei-blue px-2.5 py-0.5 text-[0.6875rem] uppercase text-onwei-white opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100 disabled:opacity-60"
+                >
+                  {makingMain === image.id ? "Saving..." : "Make main photo"}
+                </button>
+              ) : null}
               {image.isPlaceholder ? (
                 <span className="absolute inset-x-0 bottom-0 bg-onwei-blue/70 px-1 py-1 text-center text-[0.6875rem] text-onwei-white">
                   Placeholder

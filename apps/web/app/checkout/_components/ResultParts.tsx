@@ -199,7 +199,7 @@ export function OrderSummaryCard({
       <ul className="flex flex-col gap-3">
         {order.items.map((item) => (
           <li key={item.id} className="flex items-center gap-3">
-            <span className="relative size-14 shrink-0 overflow-hidden rounded-[0.75rem] bg-onwei-green">
+            <span className="relative size-14 shrink-0 overflow-hidden rounded-[0.75rem] bg-[#f0e9da]">
               <ProductImage
                 src={item.imageUrl ?? undefined}
                 alt={item.productName}

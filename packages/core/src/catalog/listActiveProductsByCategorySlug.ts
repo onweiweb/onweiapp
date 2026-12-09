@@ -25,7 +25,7 @@ export async function listActiveProductsByCategorySlug(
     where: { ...(await storefrontProductWhere()), categoryId: category.id },
     orderBy: { createdAt: "desc" },
     include: {
-      images: { orderBy: { sortOrder: "asc" } },
+      images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
       variants: { where: { status: "ACTIVE" }, include: { inventory: true } },
       reviews: { where: { isApproved: true }, select: { rating: true } },
     },

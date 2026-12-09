@@ -2,11 +2,7 @@ import { prisma, type OrderStatus, type ReturnStatus } from "@onwei/database";
 import { toMinorUnits } from "../catalog/helpers";
 import { INDIAN_STATES } from "../insiders/cardAddress";
 import { validatePhone } from "../validation/phone";
-import {
-  getCustomerIdentity,
-  getInsiderStatus,
-  type InsiderStatus,
-} from "./customerIdentity";
+import { getInsiderStatus, type InsiderStatus } from "./customerIdentity";
 import type { AddressSnapshot } from "./orders";
 import { getStoreSettings } from "./storeSettings";
 import { getPreorderCampaign } from "../preorders/campaign";
@@ -40,11 +36,26 @@ export async function getAccountSummary(
       emailVerifiedAt: true,
       phone: true,
       phoneVerifiedAt: true,
+      status: true,
     },
   });
   if (!customer) return null;
-  const identity = await getCustomerIdentity(customerId);
-  const signup = identity ? await findSignupEntry(identity) : null;
+  // Same rules as getCustomerIdentity, from the row already loaded (one
+  // fewer trip to the database on every page).
+  const identity =
+    customer.status === "ACTIVE"
+      ? {
+          email:
+            customer.emailVerifiedAt && customer.email
+              ? customer.email.toLowerCase()
+              : null,
+          phone:
+            customer.phoneVerifiedAt && customer.phone ? customer.phone : null,
+        }
+      : null;
+  const [signup, insider] = identity
+    ? await Promise.all([findSignupEntry(identity), getInsiderStatus(identity)])
+    : [null, null];
   // Signing in only saves the email or phone, so an Insider's name lives on
   // their signup. Copy it across the first time (they can still edit it).
   let name = customer.name;
@@ -63,7 +74,7 @@ export async function getAccountSummary(
     emailVerified: Boolean(customer.emailVerifiedAt),
     phone: customer.phone,
     phoneVerified: Boolean(customer.phoneVerifiedAt),
-    insider: identity ? await getInsiderStatus(identity) : null,
+    insider,
     signup: signup ? { email: signup.email, phone: signup.phone } : null,
   };
 }
@@ -318,8 +329,17 @@ export async function listCustomerOrders(
     where: {
       customerId,
       deletedAt: null,
-      // Never-paid online orders that lapsed are noise, not orders.
-      NOT: { status: "CANCELLED", paymentMethod: "RAZORPAY", paidAt: null },
+      // Never-paid online orders that lapsed are noise, not orders. That
+      // includes ones whose hold ran out but the clean-up hasn't cancelled
+      // yet (it runs every 15 minutes).
+      NOT: [
+        { status: "CANCELLED", paymentMethod: "RAZORPAY", paidAt: null },
+        {
+          status: "PENDING",
+          paymentMethod: "RAZORPAY",
+          reservationExpiresAt: { lt: new Date() },
+        },
+      ],
     },
     orderBy: { placedAt: "desc" },
     take: 100,

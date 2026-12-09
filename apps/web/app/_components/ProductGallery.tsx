@@ -31,7 +31,7 @@ export function ProductGallery({
               type="button"
               onClick={() => setSelectedIndex(index)}
               aria-label={`Show image ${index + 1} of ${images.length}`}
-              className="relative min-h-0 w-full flex-1 overflow-hidden rounded-[1.25rem]"
+              className="relative min-h-0 w-full flex-1 overflow-hidden rounded-[1.25rem] bg-[#f0e9da]"
             >
               <ProductImage
                 src={image.url}
@@ -44,7 +44,7 @@ export function ProductGallery({
           ))}
         </div>
       ) : null}
-      <div className="relative aspect-square w-full overflow-hidden rounded-[1.875rem] border border-onwei-blue bg-onwei-green desk:h-[44.1875rem] desk:w-[39.75rem]">
+      <div className="relative aspect-square w-full overflow-hidden rounded-[1.875rem] border border-onwei-blue bg-[#f0e9da] desk:h-[44.1875rem] desk:w-[39.75rem]">
         <ProductImage
           src={selected?.url}
           alt={selected?.altText ?? productName}

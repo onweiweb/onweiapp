@@ -68,7 +68,7 @@ function Line({ line }: { line: CartLineView }) {
     <li className="flex gap-4 rounded-[1.25rem] bg-onwei-beige p-3">
       <Link
         href={`/product/${line.productSlug}`}
-        className="relative size-[6.125rem] shrink-0 overflow-hidden rounded-[1rem] bg-onwei-green"
+        className="relative size-[6.125rem] shrink-0 overflow-hidden rounded-[1rem] bg-[#f0e9da]"
       >
         <ProductImage
           src={line.imageUrl ?? undefined}
@@ -333,13 +333,16 @@ export function CodeBox() {
 }
 
 function Totals() {
-  const { cart } = useCart();
+  const { cart, updating } = useCart();
   if (!cart) return null;
   const p = cart.pricing;
   const row =
     "flex justify-between font-grotesk text-[length:max(0.8125rem,11px)] text-onwei-blue";
   return (
-    <div className="flex flex-col gap-1">
+    <div
+      aria-busy={updating}
+      className={`flex flex-col gap-1 transition-opacity ${updating ? "opacity-50" : ""}`}
+    >
       <dl className="flex flex-col gap-1">
         <div className={row}>
           <dt>Subtotal</dt>
@@ -430,8 +433,15 @@ function EmptyCart({
 }
 
 export function CartDrawer() {
-  const { cart, open, setOpen, notice, clearNotice, freeShippingThreshold } =
-    useCart();
+  const {
+    cart,
+    open,
+    setOpen,
+    notice,
+    clearNotice,
+    freeShippingThreshold,
+    updating,
+  } = useCart();
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
@@ -563,7 +573,15 @@ export function CartDrawer() {
                 // at checkout; anyone else gets the Insiders pop-up there.
                 <Link
                   href="/checkout"
-                  onClick={close}
+                  aria-disabled={updating}
+                  onClick={(event) => {
+                    // Wait for the new total before leaving the bag.
+                    if (updating) {
+                      event.preventDefault();
+                      return;
+                    }
+                    close();
+                  }}
                   className="flex h-12 items-center justify-center rounded-full bg-onwei-blue px-6 font-grotesk text-[length:max(0.875rem,12px)] uppercase tracking-[0.04em] text-onwei-beige"
                 >
                   {cart.canCheckout

@@ -45,7 +45,7 @@ export function ProductCard({
         href={`/product/${product.slug}`}
         className="flex w-full flex-col items-start gap-3"
       >
-        <div className="relative h-[16.0625rem] w-full overflow-hidden rounded-[1.25rem] bg-onwei-green desk:h-[19.6875rem] desk:rounded-[1.875rem] desk:bg-[#f0e9da]">
+        <div className="relative h-[16.0625rem] w-full overflow-hidden rounded-[1.25rem] bg-[#f0e9da] desk:h-[19.6875rem] desk:rounded-[1.875rem]">
           <ProductImage
             src={product.image?.url}
             alt={product.image?.altText ?? product.name}

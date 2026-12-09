@@ -107,7 +107,7 @@ export default async function ProductsPage({
         name: true,
         status: true,
         images: {
-          orderBy: { sortOrder: "asc" },
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
           take: 1,
           select: { url: true },
         },

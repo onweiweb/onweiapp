@@ -49,7 +49,7 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
       <ul className="flex flex-col gap-3">
         {view.lines.map((line) => (
           <li key={line.variantId} className="flex items-center gap-3">
-            <span className="relative size-14 shrink-0 overflow-hidden rounded-[0.75rem] bg-onwei-green">
+            <span className="relative size-14 shrink-0 overflow-hidden rounded-[0.75rem] bg-[#f0e9da]">
               <ProductImage
                 src={line.imageUrl ?? undefined}
                 alt={line.productName}

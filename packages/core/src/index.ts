@@ -70,6 +70,7 @@ export {
   addProductImage,
   removeProductImage,
   reorderProductImages,
+  setMainProductImage,
 } from "./admin/productImage";
 export {
   adjustInventory,

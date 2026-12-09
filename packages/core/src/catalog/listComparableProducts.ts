@@ -31,7 +31,7 @@ export async function listCompareSet(
       AND: [await storefrontProductWhere(), { categoryId: product.categoryId }],
     },
     include: {
-      images: { orderBy: { sortOrder: "asc" }, take: 1 },
+      images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], take: 1 },
       variants: {
         where: { status: "ACTIVE" },
         orderBy: { price: "asc" },
@@ -90,7 +90,7 @@ export async function listComparableProducts(
     orderBy: { createdAt: "asc" },
     take: limit * 5,
     include: {
-      images: { orderBy: { sortOrder: "asc" }, take: 1 },
+      images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], take: 1 },
       variants: {
         where: { status: "ACTIVE" },
         orderBy: { price: "asc" },
@@ -139,7 +139,7 @@ export async function listCategoryComparison(
     orderBy: { createdAt: "asc" },
     take: 5,
     include: {
-      images: { orderBy: { sortOrder: "asc" }, take: 1 },
+      images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], take: 1 },
       variants: {
         where: { status: "ACTIVE" },
         orderBy: { price: "asc" },

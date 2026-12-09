@@ -30,7 +30,7 @@ export async function listRelatedProducts(
     orderBy: { createdAt: "asc" },
     take: limit,
     include: {
-      images: { orderBy: { sortOrder: "asc" } },
+      images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
       variants: { where: { status: "ACTIVE" }, include: { inventory: true } },
       reviews: { where: { isApproved: true }, select: { rating: true } },
     },

@@ -17,12 +17,19 @@ export async function addProductImage(
   },
   actor: AuditActor,
 ) {
+  // New photos go to the end, so the main (first) photo never changes by
+  // itself. Every upload used to be 0, so the order of equal photos was up
+  // to the database and cards could show a different one from the page.
+  const last = await prisma.productImage.aggregate({
+    where: { productId: input.productId },
+    _max: { sortOrder: true },
+  });
   const image = await prisma.productImage.create({
     data: {
       productId: input.productId,
       url: input.url,
       altText: input.altText ?? null,
-      sortOrder: input.sortOrder ?? 0,
+      sortOrder: input.sortOrder ?? (last._max.sortOrder ?? -1) + 1,
       isPlaceholder: false,
     },
   });
@@ -75,4 +82,44 @@ export async function reorderProductImages(
     entityId: productId,
     afterState: { orderedImageIds },
   });
+}
+
+/**
+ * Makes one photo the product's main photo (the one on cards, the bag and
+ * search): it moves to the front, the others keep their order behind it.
+ * False when the photo isn't this product's.
+ */
+export async function setMainProductImage(
+  productId: string,
+  imageId: string,
+  actor: AuditActor,
+): Promise<boolean> {
+  const images = await prisma.productImage.findMany({
+    where: { productId },
+    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    select: { id: true },
+  });
+  if (!images.some((image) => image.id === imageId)) return false;
+  const ordered = [
+    imageId,
+    ...images.map((image) => image.id).filter((id) => id !== imageId),
+  ];
+  await prisma.$transaction(async (tx) => {
+    for (const [index, id] of ordered.entries())
+      await tx.productImage.update({
+        where: { id },
+        data: { sortOrder: index },
+      });
+    await writeAuditLog(
+      {
+        staffUserId: actor.staffUserId,
+        action: "productImage.setMain",
+        entityType: "Product",
+        entityId: productId,
+        afterState: { mainImageId: imageId, orderedImageIds: ordered },
+      },
+      tx,
+    );
+  });
+  return true;
 }

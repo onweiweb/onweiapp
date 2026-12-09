@@ -18,7 +18,7 @@ export async function listFeaturedProducts(
     orderBy: { createdAt: "desc" },
     take: limit,
     include: {
-      images: { orderBy: { sortOrder: "asc" } },
+      images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
       variants: { where: { status: "ACTIVE" }, include: { inventory: true } },
       reviews: { where: { isApproved: true }, select: { rating: true } },
     },

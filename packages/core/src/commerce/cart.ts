@@ -40,11 +40,11 @@ const cartInclude = {
       productVariant: {
         include: {
           inventory: true,
-          images: { orderBy: { sortOrder: "asc" }, take: 1 },
+          images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], take: 1 },
           product: {
             include: {
               category: { select: { id: true, isReturnable: true } },
-              images: { orderBy: { sortOrder: "asc" } },
+              images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
             },
           },
         },
@@ -165,7 +165,33 @@ export type CartActionResult =
     };
 
 /** Adds to a line (or creates it), capped by stock and the per-line limit. */
+/**
+ * Runs a bag change; if stock looked short, frees holds from unpaid orders
+ * whose time ran out (often the shopper's own abandoned checkout) and tries
+ * once more. The clean-up job also does this every 15 minutes.
+ */
+async function retryAfterRelease(
+  run: () => Promise<CartActionResult>,
+): Promise<CartActionResult> {
+  const first = await run();
+  const short =
+    (!first.ok && first.reason === "OUT_OF_STOCK") ||
+    (first.ok && first.limited);
+  if (!short) return first;
+  const { releaseExpiredOrders } = await import("./orders");
+  if ((await releaseExpiredOrders()) === 0) return first;
+  return run();
+}
+
 export async function addToCart(
+  owner: CartOwner,
+  variantId: string,
+  quantity: number,
+): Promise<CartActionResult> {
+  return retryAfterRelease(() => addToCartOnce(owner, variantId, quantity));
+}
+
+async function addToCartOnce(
   owner: CartOwner,
   variantId: string,
   quantity: number,
@@ -215,6 +241,16 @@ export async function addToCart(
 
 /** Sets a line's quantity; 0 removes it. */
 export async function setCartQuantity(
+  owner: CartOwner,
+  variantId: string,
+  quantity: number,
+): Promise<CartActionResult> {
+  return retryAfterRelease(() =>
+    setCartQuantityOnce(owner, variantId, quantity),
+  );
+}
+
+async function setCartQuantityOnce(
   owner: CartOwner,
   variantId: string,
   quantity: number,

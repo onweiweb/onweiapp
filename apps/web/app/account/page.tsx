@@ -221,7 +221,7 @@ async function Orders({ customerId }: { customerId: string }) {
             href={`/account/orders/${order.orderNumber}`}
             className="flex items-center gap-4 rounded-[1.25rem] border border-onwei-blue bg-onwei-white p-4 hover:bg-onwei-beige"
           >
-            <span className="relative size-16 shrink-0 overflow-hidden rounded-[0.75rem] bg-onwei-green">
+            <span className="relative size-16 shrink-0 overflow-hidden rounded-[0.75rem] bg-[#f0e9da]">
               <ProductImage
                 src={order.firstItem?.imageUrl ?? undefined}
                 alt=""
@@ -238,7 +238,7 @@ async function Orders({ customerId }: { customerId: string }) {
                 {DATE.format(order.placedAt)} · {order.itemCount} item
                 {order.itemCount === 1 ? "" : "s"} · {rupees(order.total)}
               </span>
-              {order.isPreorder ? (
+              {order.isPreorder && order.status !== "PENDING" ? (
                 <span className="block font-grotesk text-[length:max(0.75rem,11px)]">
                   Pre-order · paid in full
                 </span>

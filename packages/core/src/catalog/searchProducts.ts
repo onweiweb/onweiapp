@@ -50,7 +50,7 @@ export async function searchProducts(
     orderBy: { createdAt: "desc" },
     take: 60,
     include: {
-      images: { orderBy: { sortOrder: "asc" } },
+      images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
       variants: { where: { status: "ACTIVE" }, include: { inventory: true } },
       reviews: { where: { isApproved: true }, select: { rating: true } },
     },

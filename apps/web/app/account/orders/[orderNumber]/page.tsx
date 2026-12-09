@@ -51,13 +51,18 @@ export default async function OrderPage({
   ]);
   if (!order) notFound();
 
+  // Unpaid online order: within the hold it can still be paid; after it,
+  // it's about to be cancelled and was never paid.
+  const unpaid = order.status === "PENDING" && order.paymentMethod !== "COD";
   const heading = order.awaitingPayment
     ? "Waiting for payment"
-    : order.status === "DELIVERED"
-      ? "Delivered"
-      : order.status === "CANCELLED"
-        ? "Cancelled"
-        : ORDER_STATUS_LABELS[order.status];
+    : unpaid
+      ? "Payment not finished"
+      : order.status === "DELIVERED"
+        ? "Delivered"
+        : order.status === "CANCELLED"
+          ? "Cancelled"
+          : ORDER_STATUS_LABELS[order.status];
 
   return (
     <CheckoutShell header="site">
@@ -235,14 +240,16 @@ export default async function OrderPage({
             badge={
               order.paymentMethod === "COD"
                 ? "Cash on delivery"
-                : order.awaitingPayment
+                : unpaid
                   ? "Not paid"
                   : "Paid"
             }
             totalLabel={
               order.paymentMethod === "COD"
                 ? "To pay on delivery"
-                : "Total paid"
+                : unpaid
+                  ? "Total"
+                  : "Total paid"
             }
           />
         </div>
