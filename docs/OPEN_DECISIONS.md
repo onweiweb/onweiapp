@@ -110,7 +110,11 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 - **Meta pixel follow-ups:** shop events (ViewContent, AddToCart, InitiateCheckout, Purchase) once prod is LIVE. The
   pixel is on unless the visitor declines (2026-12-04); prod's privacy text needs the matching update. Also verify a
   test Lead in Events Manager (Browser and Server, deduplicated) after a signup.
-- **GST invoicing:** not started on purpose. No schema until there is an approved plan.
+- **GST invoicing:** parked (owner, 2026-12-10). Rates given: yoga mats 18%, pickleball 5%. Wanted: an invoice emailed
+  when an order is delivered and downloadable from the order page. A plan was drafted (Invoice table with a frozen copy
+  and yearly number series, CGST+SGST or IGST by state, PDF on request, credit notes on refunds) but not approved. Open:
+  GSTIN and its state, HSN codes, GST on the delivery fee, free gift lines, number format, business GSTIN at checkout,
+  invoicing orders placed before launch. No schema until approved.
 - **CRM:** not started on purpose. HubSpot and DevRev startup perks are on the table.
 - **iThink extras:** showing the expected delivery date (`edd_date`), a scheduled COD money import.
 - **Amazon reviews vendor:** route decided (paid aggregation service, Amazon's API has no review text), vendor and

@@ -9,6 +9,7 @@ import {
   listCustomerOrders,
 } from "@onwei/core";
 import { ProductImage } from "@/_components/ProductImage";
+import { InsiderCard } from "./InsiderCard";
 import { getSession } from "../../lib/session";
 import { ORDER_STATUS_LABELS, rupees } from "../../lib/messages/commerce";
 import { CheckoutShell } from "../checkout/_components/CheckoutShell";
@@ -76,27 +77,16 @@ export default async function AccountPage({
         </div>
 
         {account.insider ? (
-          <div className="flex flex-col gap-4 rounded-[1.5rem] bg-onwei-purple p-6 text-onwei-beige desk:flex-row desk:items-center desk:justify-between">
-            <div>
-              <p className="w-fit rounded-full bg-onwei-blue px-3 py-1 font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.08em]">
-                Onwei Insider
-              </p>
-              <p className="mt-3 font-display text-[length:max(1.5rem,20px)] font-bold uppercase leading-none text-onwei-blue">
-                {account.insider.percent}% off every order
-              </p>
-              <p className="mt-1 font-grotesk text-[length:max(0.8125rem,11px)] text-onwei-blue">
-                Applies by itself at checkout.{" "}
-                {account.insider.cardPostedAt
-                  ? "Your Insider card is in the post."
-                  : account.insider.hasCardAddress
-                    ? "Your Insider card is on its way soon."
-                    : ""}
-              </p>
-            </div>
-            <p className="w-fit rounded-[0.875rem] border-2 border-dashed border-onwei-blue bg-onwei-beige px-6 py-3 font-grotesk text-[length:max(1.5rem,20px)] font-bold tracking-[0.3em] text-onwei-blue">
-              {account.insider.code}
-            </p>
-          </div>
+          <InsiderCard
+            code={account.insider.code}
+            note={
+              account.insider.cardPostedAt
+                ? "Your printed Insider card is in the post."
+                : account.insider.hasCardAddress
+                  ? "Your printed Insider card is on its way soon."
+                  : undefined
+            }
+          />
         ) : null}
 
         {invites ? <InviteCard progress={invites} /> : null}

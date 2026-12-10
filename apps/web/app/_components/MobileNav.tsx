@@ -2,6 +2,7 @@
 
 import { showsCategoryLink } from "../../lib/hiddenCategories";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_LINKS } from "./navLinks";
@@ -53,23 +54,11 @@ export function MobileNav({
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") close();
     }
-    function handlePointerDown(event: PointerEvent) {
-      const target = event.target as Node;
-      if (
-        !panelRef.current?.contains(target) &&
-        !triggerRef.current?.contains(target)
-      ) {
-        setOpen(false);
-      }
-    }
-
     document.addEventListener("keydown", handleKeyDown);
-    document.addEventListener("pointerdown", handlePointerDown);
     panelRef.current?.querySelector<HTMLElement>("a")?.focus();
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      document.removeEventListener("pointerdown", handlePointerDown);
     };
   }, [open]);
 
@@ -86,7 +75,7 @@ export function MobileNav({
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={open ? "Close menu" : "Open menu"}
-        className={`-ml-2 flex size-11 items-center justify-center ${inverted ? "text-onwei-green" : "text-onwei-blue"}`}
+        className={`relative z-30 -ml-2 flex size-11 items-center justify-center ${inverted ? "text-onwei-green" : "text-onwei-blue"}`}
       >
         {/* Hamburger, an X while open (owner, 2026-12-10). */}
         <svg
@@ -106,84 +95,94 @@ export function MobileNav({
         </svg>
       </button>
 
-      {open ? (
-        <>
-          {/* Dims the page behind the menu; a tap on it closes the menu. */}
-          <div
-            aria-hidden
-            className="fixed inset-0 top-0 z-10 bg-[rgba(22,24,69,0.45)]"
-          />
-          <div
-            ref={panelRef}
-            role="menu"
-            aria-label="Main menu"
-            style={{ top: panelTop }}
-            className={`fixed inset-x-4 z-20 mx-auto flex max-w-[26rem] flex-col gap-6 rounded-[1.5rem] px-6 pb-6 pt-4 shadow-[0_1.25rem_2.5rem_rgba(22,24,69,0.35)] ${inverted ? "bg-onwei-green" : "bg-onwei-blue"}`}
-          >
-            <ul className="flex flex-col">
-              {links.map((link) => {
-                const current =
-                  pathname === link.href ||
-                  pathname.startsWith(`${link.href}/`);
-                return (
-                  <li
-                    key={link.label}
-                    role="none"
-                    className={`border-b last:border-b-0 ${inverted ? "border-onwei-blue/15" : "border-onwei-beige/15"}`}
-                  >
+      {/* In a portal on <body>: inside the header the sticky pre-order banner
+          (same z-index, later in the page) covered the top of the menu. */}
+      {open
+        ? createPortal(
+            <>
+              {/* Dims the page behind the menu; a tap on it closes the menu.
+              Closing on click, not pointerdown: closing on pointerdown removed
+              the overlay mid-tap, so the tap's click landed on whatever was
+              under it (the menu button reopened the menu, a blink). The
+              button sits above the overlay (z-30) so it toggles directly. */}
+              <div
+                aria-hidden
+                onClick={() => setOpen(false)}
+                className="fixed inset-0 top-0 z-[60] bg-[rgba(22,24,69,0.45)]"
+              />
+              <div
+                ref={panelRef}
+                role="menu"
+                aria-label="Main menu"
+                style={{ top: panelTop }}
+                className={`fixed inset-x-4 z-[61] mx-auto flex max-w-[26rem] flex-col gap-6 rounded-[1.5rem] px-6 pb-6 pt-4 shadow-[0_1.25rem_2.5rem_rgba(22,24,69,0.35)] ${inverted ? "bg-onwei-green" : "bg-onwei-blue"}`}
+              >
+                <ul className="flex flex-col">
+                  {links.map((link) => {
+                    const current =
+                      pathname === link.href ||
+                      pathname.startsWith(`${link.href}/`);
+                    return (
+                      <li
+                        key={link.label}
+                        role="none"
+                        className={`border-b last:border-b-0 ${inverted ? "border-onwei-blue/15" : "border-onwei-beige/15"}`}
+                      >
+                        <Link
+                          role="menuitem"
+                          href={link.href}
+                          onClick={close}
+                          aria-current={current ? "page" : undefined}
+                          className={`flex min-h-[3.5rem] items-center justify-between gap-4 py-3 font-display text-[length:max(1.375rem,20px)] font-bold uppercase leading-none ${
+                            current
+                              ? inverted
+                                ? "text-onwei-blue underline decoration-2 underline-offset-[0.375rem]"
+                                : "text-onwei-green"
+                              : inverted
+                                ? "text-onwei-blue"
+                                : "text-onwei-beige"
+                          }`}
+                        >
+                          {link.label}
+                          <svg
+                            viewBox="0 0 16 16"
+                            aria-hidden
+                            className="size-4 shrink-0 opacity-70"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M3 8h10M9 4l4 4-4 4" />
+                          </svg>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="grid grid-cols-3 gap-2">
+                  {SHORTCUTS.map((item) => (
                     <Link
+                      key={item.href}
                       role="menuitem"
-                      href={link.href}
+                      href={item.href}
                       onClick={close}
-                      aria-current={current ? "page" : undefined}
-                      className={`flex min-h-[3.5rem] items-center justify-between gap-4 py-3 font-display text-[length:max(1.375rem,20px)] font-bold uppercase leading-none ${
-                        current
-                          ? inverted
-                            ? "text-onwei-blue underline decoration-2 underline-offset-[0.375rem]"
-                            : "text-onwei-green"
-                          : inverted
-                            ? "text-onwei-blue"
-                            : "text-onwei-beige"
+                      className={`flex min-h-[2.75rem] items-center justify-center rounded-full border px-3 font-grotesk text-[length:max(0.75rem,11px)] uppercase tracking-[0.04em] ${
+                        inverted
+                          ? "border-onwei-blue text-onwei-blue"
+                          : "border-onwei-beige/40 text-onwei-beige"
                       }`}
                     >
-                      {link.label}
-                      <svg
-                        viewBox="0 0 16 16"
-                        aria-hidden
-                        className="size-4 shrink-0 opacity-70"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M3 8h10M9 4l4 4-4 4" />
-                      </svg>
+                      {item.label}
                     </Link>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="grid grid-cols-3 gap-2">
-              {SHORTCUTS.map((item) => (
-                <Link
-                  key={item.href}
-                  role="menuitem"
-                  href={item.href}
-                  onClick={close}
-                  className={`flex min-h-[2.75rem] items-center justify-center rounded-full border px-3 font-grotesk text-[length:max(0.75rem,11px)] uppercase tracking-[0.04em] ${
-                    inverted
-                      ? "border-onwei-blue text-onwei-blue"
-                      : "border-onwei-beige/40 text-onwei-beige"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </>
-      ) : null}
+                  ))}
+                </div>
+              </div>
+            </>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

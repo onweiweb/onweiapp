@@ -27,43 +27,45 @@ export default async function SearchPage({
       <SiteHeader />
       <section className="flex flex-col items-center px-6 pb-24 pt-10 desk:px-14 desk:pt-14">
         <div className="flex w-full max-w-[90rem] flex-col gap-8">
-          <h1 className="font-display text-[2.5rem] font-bold uppercase leading-[0.9] text-onwei-blue desk:text-display-md">
-            Search
+          {/* The search box lives in the header (owner, 2026-12-10); this
+              page shows the results, plus a box when opened without a word. */}
+          <h1 className="font-display text-[2rem] font-bold uppercase leading-[0.9] text-onwei-blue desk:text-display-md">
+            {query ? `“${query}”` : "Search"}
           </h1>
-          <form
-            action="/search"
-            method="get"
-            role="search"
-            className="flex w-full max-w-[40rem] gap-2"
-          >
-            <label htmlFor="search-q" className="sr-only">
-              Search products
-            </label>
-            <input
-              id="search-q"
-              name="q"
-              type="search"
-              defaultValue={query}
-              placeholder="Search products, e.g. yoga mat"
-              maxLength={80}
-              autoFocus={!query}
-              className="min-w-0 flex-1 rounded-full border border-onwei-blue bg-transparent px-5 py-3 font-grotesk text-[length:max(1rem,16px)] text-onwei-blue placeholder:text-onwei-blue/50"
-            />
-            <button
-              type="submit"
-              className="rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-label uppercase text-onwei-beige"
-            >
-              Search
-            </button>
-          </form>
-
           {query ? (
-            <p className="font-grotesk text-onwei-blue">
+            <p className="-mt-4 font-grotesk text-onwei-blue">
               {results.length === 0
-                ? `Nothing matches “${query}”. Try another word, like mat or paddle.`
-                : `${results.length} ${results.length === 1 ? "product" : "products"} for “${query}”`}
+                ? "Nothing matches. Try another word, like mat or paddle."
+                : `${results.length} ${results.length === 1 ? "product" : "products"}`}
             </p>
-          ) : null}
+          ) : (
+            <form
+              action="/search"
+              method="get"
+              role="search"
+              className="flex w-full max-w-[40rem] gap-2"
+            >
+              <label htmlFor="search-q" className="sr-only">
+                Search products
+              </label>
+              <input
+                id="search-q"
+                name="q"
+                type="search"
+                placeholder="Search products, e.g. yoga mat"
+                maxLength={80}
+                required
+                autoFocus
+                className="min-w-0 flex-1 rounded-full border border-onwei-blue bg-transparent px-5 py-3 font-grotesk text-[length:max(1rem,16px)] text-onwei-blue placeholder:text-onwei-blue/50"
+              />
+              <button
+                type="submit"
+                className="rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-label uppercase text-onwei-beige"
+              >
+                Search
+              </button>
+            </form>
+          )}
 
           {results.length > 0 ? (
             <div className="grid grid-cols-2 gap-x-4 gap-y-10 desk:grid-cols-4 desk:gap-x-8">
