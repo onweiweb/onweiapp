@@ -432,6 +432,7 @@ export {
   RAZORPAY_MIN_AMOUNT_PAISE,
   getRazorpayConfig,
   createRazorpayOrder,
+  createRazorpayPaymentLink,
   fetchRazorpayPayment,
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
@@ -652,3 +653,9 @@ export {
   type FeatureChipIcon,
 } from "./catalog/productPage";
 export * from "./warranty/warrantyClaims";
+export {
+  amountOwed,
+  requestRepayment,
+  recordRepayment,
+  RepaymentError,
+} from "./commerce/repayment";

@@ -391,6 +391,10 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   payment.captured, order.paid) report the same payment at once; `markOrderPaid` locks the order row and re-checks the
   payment inside the lock. A late or second payment is flagged on the order (`needsAttention`) for staff to refund.
   Before the fix the second report refunded the only payment while the order stayed Confirmed.
+- "Ask to pay again" (admin order page, `order:refund`): a Razorpay payment link for what's owed on an open online order
+  (`requestRepayment`, core `commerce/repayment.ts`), sent by Razorpay by SMS and email; the webhook event
+  `payment_link.paid` records it on the order (`recordRepayment`). That event must be ticked in Razorpay's webhook
+  settings.
 - Customers cancel their own order from My Account any time before it ships (owner, 2026-12-10): `cancelOrderByCustomer`
   (core `adminOrders.ts`) shares the staff cancel (courier booking first, stock back, coupons released, full online
   refund), sends the refund email and Cancelled/Refund WhatsApps, and staff get an alert email. Audit rows are SYSTEM

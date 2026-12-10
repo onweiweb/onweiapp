@@ -1,6 +1,7 @@
 import { prisma } from "@onwei/database";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { cancelOrderByCustomer, OrderActionError } from "./adminOrders";
+import { amountOwed, recordRepayment } from "./repayment";
 
 // A customer cancels their own order before it ships (owner, 2026-12-10).
 // Cash on delivery orders, so nothing reaches Razorpay; no courier booking,
@@ -55,6 +56,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
     });
 
     afterAll(async () => {
+      await prisma.payment.deleteMany({
+        where: { orderId: { in: ids.orders } },
+      });
       await prisma.orderStatusHistory.deleteMany({
         where: { orderId: { in: ids.orders } },
       });
@@ -151,6 +155,28 @@ describe.skipIf(!process.env.DATABASE_URL)(
       await expect(
         cancelOrderByCustomer(customerId, order.orderNumber, "", null),
       ).rejects.toBeInstanceOf(OrderActionError);
+    });
+
+    it("records a pay-again payment once and nothing is owed after", async () => {
+      const { order } = await makeOrder("CONFIRMED");
+      await prisma.order.update({
+        where: { id: order.id },
+        data: { paymentMethod: "RAZORPAY" },
+      });
+      expect(await amountOwed(order.id)).toBe(200000);
+      const report = () =>
+        recordRepayment({
+          orderId: order.id,
+          paymentId: `pay_${tag}_repay`,
+          razorpayOrderId: null,
+          amountPaise: 200000,
+          method: "upi",
+        });
+      await Promise.all([report(), report()]);
+      expect(await prisma.payment.count({ where: { orderId: order.id } })).toBe(
+        1,
+      );
+      expect(await amountOwed(order.id)).toBe(0);
     });
 
     it("refuses a shipped order and someone else's order", async () => {

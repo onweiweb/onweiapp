@@ -1,4 +1,5 @@
 import {
+  recordRepayment,
   confirmRazorpayPayment,
   markPaymentFailed,
   markRefundStatus,
@@ -46,6 +47,9 @@ export async function POST(request: Request) {
     payload?: {
       payment?: { entity?: PaymentEntity };
       refund?: { entity?: { id: string; status: string } };
+      payment_link?: {
+        entity?: { id: string; notes?: Record<string, string> | null };
+      };
     };
   };
   try {
@@ -71,6 +75,23 @@ export async function POST(request: Request) {
           afterOrderConfirmed(paid.orderId);
       }
       break;
+    case "payment_link.paid": {
+      // "Pay again" links (owner, 2026-12-10): record the payment on the
+      // order the link was made for. Needs payment_link.paid switched on in
+      // Razorpay's webhook settings.
+      const link = event.payload?.payment_link?.entity;
+      const orderId = link?.notes?.onweiOrderId;
+      if (orderId && payment?.id) {
+        await recordRepayment({
+          orderId,
+          paymentId: payment.id,
+          razorpayOrderId: payment.order_id ?? null,
+          amountPaise: payment.amount,
+          method: payment.method ?? null,
+        });
+      }
+      break;
+    }
     case "payment.failed":
       if (payment?.order_id) {
         await markPaymentFailed({

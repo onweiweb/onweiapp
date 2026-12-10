@@ -9,6 +9,7 @@ import {
   nextStatuses,
   readIthinkConfig,
   refundableAmount,
+  amountOwed,
   type AddressSnapshot,
   cleanVariantLabel,
 } from "@onwei/core";
@@ -24,6 +25,7 @@ import { OrderDelivery } from "../../_components/OrderDelivery";
 import {
   CancelOrderForm,
   RefundForm,
+  RepayButton,
   ReturnSteps,
   ShipForm,
   SimpleOrderAction,
@@ -83,8 +85,9 @@ export default async function OrderDetailPage({
 
   const address =
     order.shippingAddressSnapshot as unknown as AddressSnapshot | null;
-  const [left, shipment, parcelGaps, pickups] = await Promise.all([
+  const [left, owed, shipment, parcelGaps, pickups] = await Promise.all([
     refundableAmount(order.id),
+    amountOwed(order.id),
     getOrderShipment(order.id),
     getOrderParcelGaps(order.id),
     getReturnPickups(order.returnRequests.map((r) => r.id)),
@@ -526,6 +529,18 @@ export default async function OrderDetailPage({
             </tbody>
           </AdminTable>
         )}
+        {canRefund &&
+        !isCod &&
+        owed >= 100 &&
+        !["CANCELLED", "REFUNDED", "PENDING"].includes(order.status) ? (
+          <div className="mt-4 border-t border-onwei-blue/10 pt-4">
+            <p className="mb-2 text-sm text-onwei-blue/70">
+              This order is open but {money(owed / 100)} of it isn&apos;t paid
+              (the payment was refunded). Send the customer a link to pay it.
+            </p>
+            <RepayButton orderId={order.id} owedRupees={owed / 100} />
+          </div>
+        ) : null}
         {canRefund && !isCod && left > 0 ? (
           <div className="mt-4 border-t border-onwei-blue/10 pt-4">
             <p className="mb-2 text-sm text-onwei-blue/70">

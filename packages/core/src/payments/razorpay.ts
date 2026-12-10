@@ -137,6 +137,60 @@ export async function createRazorpayOrder(
   );
 }
 
+export interface RazorpayPaymentLink {
+  id: string;
+  short_url: string;
+  status: string;
+  amount: number;
+  reference_id?: string;
+}
+
+/**
+ * A Razorpay payment link (owner, 2026-12-10: "pay again" for orders whose
+ * payment was refunded by mistake). Razorpay sends it by SMS and email when
+ * asked; it expires after `expireBy` (unix seconds).
+ */
+export async function createRazorpayPaymentLink(
+  config: RazorpayConfig,
+  input: {
+    amountPaise: number;
+    /** Unique per link, at most 40 characters. */
+    referenceId: string;
+    description: string;
+    customer: { name?: string; email?: string; contact?: string };
+    notify: { sms: boolean; email: boolean };
+    notes?: Record<string, string>;
+    expireBy?: number;
+  },
+  fetchImpl: Fetch = fetch,
+): Promise<RazorpayPaymentLink> {
+  if (
+    !Number.isInteger(input.amountPaise) ||
+    input.amountPaise < RAZORPAY_MIN_AMOUNT_PAISE
+  ) {
+    throw new RazorpayError("INVALID_REQUEST", 400, "Amount is too small");
+  }
+  return call<RazorpayPaymentLink>(
+    config,
+    "/payment_links",
+    {
+      method: "POST",
+      body: {
+        amount: input.amountPaise,
+        currency: "INR",
+        reference_id: input.referenceId.slice(0, 40),
+        description: input.description.slice(0, 2048),
+        customer: input.customer,
+        notify: input.notify,
+        reminder_enable: true,
+        notes: input.notes,
+        ...(input.expireBy ? { expire_by: input.expireBy } : {}),
+      },
+    },
+    fetchImpl,
+  );
+}
+
 export interface RazorpayPayment {
   id: string;
   order_id: string;

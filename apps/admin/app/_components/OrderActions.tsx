@@ -506,3 +506,61 @@ export function ReturnSteps({
     </div>
   );
 }
+
+/**
+ * "Ask to pay again" (owner, 2026-12-10): for an open online order whose
+ * payment was refunded by mistake. Razorpay texts and emails the customer a
+ * payment link for what's owed; the link is shown here to copy too.
+ */
+export function RepayButton({
+  orderId,
+  owedRupees,
+}: {
+  orderId: string;
+  owedRupees: number;
+}) {
+  const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [busy, setBusy] = useState(false);
+  const [url, setUrl] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col items-start gap-2">
+      <AdminButton
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          const ok = await confirm({
+            title: `Ask the customer to pay ₹${owedRupees.toLocaleString("en-IN")} again?`,
+            message:
+              "Razorpay sends them a payment link by SMS and email. It stays open for 7 days. The order is marked paid when they pay.",
+            confirmLabel: "Send payment link",
+          });
+          if (!ok) return;
+          setBusy(true);
+          const result = (await post(`/api/orders/${orderId}/repay`, {})) as {
+            ok: boolean;
+            error?: string;
+            url?: string;
+          };
+          setBusy(false);
+          if (!result.ok)
+            return toast(result.error ?? "That didn't work.", "error");
+          setUrl(result.url ?? null);
+          toast("Payment link sent to the customer.", "success");
+          router.refresh();
+        }}
+      >
+        {busy ? "Sending..." : "Ask to pay again"}
+      </AdminButton>
+      {url ? (
+        <p className="text-sm">
+          Link to share on WhatsApp too:{" "}
+          <a href={url} className="underline" target="_blank" rel="noreferrer">
+            {url}
+          </a>
+        </p>
+      ) : null}
+    </div>
+  );
+}
