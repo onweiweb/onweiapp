@@ -16,6 +16,7 @@ export function YouTubeVideo({
   title,
   className,
   sizes,
+  posterClassName = "object-center",
 }: {
   embedUrl: string | null;
   poster: string;
@@ -23,6 +24,8 @@ export function YouTubeVideo({
   title: string;
   className: string;
   sizes: string;
+  /** Where the cover photo is anchored when cropped (admin Site photos). */
+  posterClassName?: string;
 }) {
   const [playing, setPlaying] = useState(false);
 
@@ -43,7 +46,7 @@ export function YouTubeVideo({
             alt={posterAlt}
             fill
             sizes={sizes}
-            className="object-cover"
+            className={`object-cover ${posterClassName}`}
           />
           {embedUrl ? (
             <button

@@ -8,13 +8,17 @@ import {
   cachedListSurfaceReviews as listSurfaceReviews,
   cachedListValueProps as listValueProps,
   cachedListHiddenCategorySlugs,
+  cachedSitePhotos,
 } from "../lib/cachedCatalog";
 import type {
   ArticleListItem,
   ProductListItem,
+  ResolvedSitePhoto,
   ReviewListItem,
+  SitePhotoMap,
   ValuePropItem,
 } from "@onwei/core";
+import { SitePhoto, focusClass } from "@/_components/SitePhoto";
 import { SiteHeader } from "@/_components/SiteHeader";
 import { SiteFooter } from "@/_components/SiteFooter";
 import { ProductCard } from "@/_components/ProductCard";
@@ -35,7 +39,13 @@ import { getSiteSetting, youtubeEmbedFromLink } from "@onwei/core";
 import { WriteReviewButton } from "@/_components/WriteReviewButton";
 import { MoversHeading } from "@/_components/MoversHeading";
 
-function HeroSection({ marqueeItems }: { marqueeItems: string[] }) {
+function HeroSection({
+  marqueeItems,
+  photos,
+}: {
+  marqueeItems: string[];
+  photos: SitePhotoMap;
+}) {
   return (
     // bg-onwei-green: best-effort match, not confirmed against Figma,
     // the section previously had no background at all (rendered white).
@@ -49,13 +59,10 @@ function HeroSection({ marqueeItems }: { marqueeItems: string[] }) {
             fluid root unit); from desk up they flow inline as in the desktop
             frame. */}
         <div className="relative flex h-[29.6875rem] w-full flex-col justify-end gap-[1.125rem] overflow-hidden rounded-[1.25rem] px-6 py-24 desk:h-[39.6875rem] desk:gap-8 desk:rounded-[1.875rem] desk:px-14">
-          <Image
-            src="/images/hero/pickleball-paddle-court.jpg"
-            alt="An Onwei paddle and two balls on a pickleball court"
-            fill
+          <SitePhoto
+            photo={photos["home.hero.pickleball"]}
             priority
             sizes="((min-width: 768px)) 45vw, 100vw"
-            className="object-cover object-center"
           />
           <div className="absolute inset-0 bg-black/30" />
           {/* Client feedback 2026-11-16: the stamp on this banner too. */}
@@ -128,12 +135,9 @@ function HeroSection({ marqueeItems }: { marqueeItems: string[] }) {
             right, underline under "own way", arrow and script bottom right.
             Client feedback 2026-11-16: Pilates comes first (order-first). */}
         <div className="relative order-first flex h-[29.6875rem] w-full flex-col justify-end gap-6 overflow-hidden rounded-[1.25rem] px-6 py-24 desk:h-[39.6875rem] desk:gap-8 desk:rounded-[1.875rem] desk:px-14">
-          <Image
-            src="/images/hero/pilates-mat-hold.jpg"
-            alt="Someone carrying a rolled Onwei mat"
-            fill
+          <SitePhoto
+            photo={photos["home.hero.pilates"]}
             sizes="((min-width: 768px)) 45vw, 100vw"
-            className="object-cover"
           />
           <div className="absolute inset-0 bg-black/30" />
           <Image
@@ -213,7 +217,9 @@ function ShowcaseSection({
   valueProps,
   desktopVideoUrl,
   mobileVideoUrl,
+  cover,
 }: {
+  cover: ResolvedSitePhoto;
   valueProps: ValuePropItem[];
   desktopVideoUrl: string | null;
   mobileVideoUrl: string | null;
@@ -246,16 +252,18 @@ function ShowcaseSection({
 
         <YouTubeVideo
           embedUrl={desktopVideoUrl ?? mobileVideoUrl}
-          poster="/images/showcase/video-poster.png"
-          posterAlt="Rolled yoga mat, video preview"
+          poster={cover.src}
+          posterAlt={cover.alt}
+          posterClassName={focusClass(cover)}
           title="Designed to Move and Play"
           sizes="(min-width: 1440px) 1328px, 92vw"
           className="aspect-video rounded-[1.875rem] max-desk:hidden"
         />
         <YouTubeVideo
           embedUrl={mobileVideoUrl ?? desktopVideoUrl}
-          poster="/images/showcase/video-poster.png"
-          posterAlt="Rolled yoga mat, video preview"
+          poster={cover.mobileSrc}
+          posterAlt={cover.alt}
+          posterClassName={focusClass(cover)}
           title="Designed to Move and Play"
           sizes="90vw"
           className="mx-auto aspect-[9/16] max-w-[22rem] rounded-[1.25rem] desk:hidden"
@@ -280,12 +288,12 @@ function ShowcaseSection({
 
 function TestimonialTile({
   review,
-  image,
+  photo,
   textAtTop = false,
   fallback,
 }: {
   review: ReviewListItem | undefined;
-  image: string;
+  photo: ResolvedSitePhoto;
   /**
    * Owner, 2026-12-10 (new photos): the pickleball line and button sit at
    * the top so they don't cover the paddle; pilates keeps them centred.
@@ -302,14 +310,7 @@ function TestimonialTile({
     <div
       className={`relative flex h-[26.25rem] w-full max-w-[23.4375rem] shrink-0 flex-col items-center ${!review && textAtTop ? "justify-start pt-12 desk:pt-14" : "justify-center"} gap-8 overflow-hidden rounded-[1.875rem] p-8 max-desk:hidden desk:h-[31.125rem] desk:gap-14`}
     >
-      <Image
-        src={image}
-        alt=""
-        fill
-        sizes="375px"
-        className="object-cover"
-        aria-hidden
-      />
+      <SitePhoto photo={photo} alt="" sizes="375px" />
       {/* Lighter than before (was 50%) to match the owner's reference
           screenshots of the new photos (2026-12-10); the text stays readable. */}
       <div className="absolute inset-0 bg-black/35" />
@@ -355,13 +356,13 @@ function TestimonialTile({
 function ShopPanel({
   products,
   testimonial,
-  tileImage,
+  tilePhoto,
   textAtTop = false,
   fallback,
 }: {
   products: ProductListItem[];
   testimonial: ReviewListItem | undefined;
-  tileImage: string;
+  tilePhoto: ResolvedSitePhoto;
   textAtTop?: boolean;
   fallback: { line: string; href: string; cta: string };
 }) {
@@ -378,7 +379,7 @@ function ShopPanel({
     >
       <TestimonialTile
         review={testimonial}
-        image={tileImage}
+        photo={tilePhoto}
         textAtTop={textAtTop}
         fallback={fallback}
       />
@@ -389,7 +390,7 @@ function ShopPanel({
   );
 }
 
-function AboutSection() {
+function AboutSection({ photo }: { photo: ResolvedSitePhoto }) {
   return (
     <section className="relative flex flex-col items-center bg-onwei-purple px-3 py-14 desk:px-14 desk:py-[4.5rem]">
       <div className="flex w-full max-w-[90rem] flex-col items-center gap-8 desk:flex-row desk:items-end desk:justify-between">
@@ -504,12 +505,10 @@ function AboutSection() {
           </div>
         </div>
         <div className="relative h-[25rem] w-full max-w-[37.5rem] desk:h-[32.375rem]">
-          <Image
-            src="/images/about/photo.png"
-            alt="Blurred motion shot of an athlete moving on court"
-            fill
+          <SitePhoto
+            photo={photo}
             sizes="((min-width: 768px)) 42vw, 100vw"
-            className="rounded-[1.25rem] object-cover desk:rounded-[1.875rem]"
+            className="rounded-[1.25rem] desk:rounded-[1.875rem]"
           />
           {/* Mobile frame (node 761:4864): runner overlapping the photo's
               top right corner. */}
@@ -653,6 +652,7 @@ export default async function HomePage() {
     articles,
     settings,
     hiddenSlugs,
+    photos,
   ] = await Promise.all([
     listActiveProductsByCategorySlug("pickleball"),
     listActiveProductsByCategorySlug("pilates"),
@@ -664,6 +664,7 @@ export default async function HomePage() {
     listPublishedArticles(3),
     getSiteSetting(),
     cachedListHiddenCategorySlugs(),
+    cachedSitePhotos(),
   ]);
   // Figma draws two states of this row, "pickle ball" picked (758:2325) and
   // the second tab picked (758:2632). Each tab shows its own category's
@@ -677,7 +678,7 @@ export default async function HomePage() {
         <ShopPanel
           products={(pickleballCollection?.products ?? []).slice(0, 3)}
           testimonial={heroTestimonial[0]}
-          tileImage="/images/product-grid/tile-pickleball.jpg"
+          tilePhoto={photos["home.tile.pickleball"]}
           textAtTop
           fallback={{
             line: "Made for everyday play",
@@ -694,7 +695,7 @@ export default async function HomePage() {
         <ShopPanel
           products={(pilatesCollection?.products ?? []).slice(0, 3)}
           testimonial={heroTestimonial[0]}
-          tileImage="/images/product-grid/tile-pilates.jpg"
+          tilePhoto={photos["home.tile.pilates"]}
           fallback={{
             line: "Movement, your own way",
             href: "/collection/pilates",
@@ -716,12 +717,13 @@ export default async function HomePage() {
   return (
     <main>
       <SiteHeader />
-      <HeroSection marqueeItems={heroMarqueeItems} />
+      <HeroSection marqueeItems={heroMarqueeItems} photos={photos} />
       {/* Client feedback 2026-11-16: About right after the banners, then the
           products, then reviews, then the video. */}
-      <AboutSection />
+      <AboutSection photo={photos["home.about"]} />
       {shopTabs.length ? <ShopTabs tabs={shopTabs} /> : null}
       <ReviewWall
+        photos={[photos["reviews.photo1"], photos["reviews.photo2"]]}
         reviews={wallReviews}
         heading={<MoversHeading count={settings.moversCount} />}
         writeReview={
@@ -732,6 +734,7 @@ export default async function HomePage() {
         }
       />
       <ShowcaseSection
+        cover={photos["home.video"]}
         valueProps={valueProps}
         desktopVideoUrl={youtubeEmbedFromLink(settings.homeVideoDesktopUrl)}
         mobileVideoUrl={youtubeEmbedFromLink(settings.homeVideoMobileUrl)}

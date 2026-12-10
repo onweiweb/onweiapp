@@ -6,7 +6,11 @@ import { GrievanceOfficer } from "@/_components/CompanyDetails";
 import { SiteFooter } from "@/_components/SiteFooter";
 import { InstagramGrid } from "@/_components/InstagramGrid";
 import { InstagramIcon, LinkedInIcon } from "@/_components/SocialIcons";
-import { cachedListInstagramPhotos as listInstagramPhotos } from "../../lib/cachedCatalog";
+import {
+  cachedListInstagramPhotos as listInstagramPhotos,
+  cachedSitePhotos,
+} from "../../lib/cachedCatalog";
+import { SitePhoto } from "@/_components/SitePhoto";
 import { ContactForm } from "./ContactForm";
 
 export const metadata: Metadata = {
@@ -34,9 +38,10 @@ function handleFrom(url: string, prefix: string): string {
 // the shared storefront sections; only the form card and the "For more
 // support" band are new. Contact details come from admin Settings.
 export default async function ContactPage() {
-  const [settings, instagramPhotos] = await Promise.all([
+  const [settings, instagramPhotos, photos] = await Promise.all([
     getSiteSetting(),
     listInstagramPhotos(),
+    cachedSitePhotos(),
   ]);
   const {
     contactAddress,
@@ -61,13 +66,9 @@ export default async function ContactPage() {
       <section className="flex justify-center bg-onwei-white px-3 py-6 desk:px-11 desk:py-14">
         <div className="flex w-full max-w-[85.25rem] flex-col gap-4 desk:flex-row desk:items-stretch desk:justify-between">
           <div className="relative h-[18.75rem] w-full overflow-hidden rounded-[1.875rem] bg-onwei-green desk:h-[39.6875rem] desk:w-[41.5625rem]">
-            <Image
-              src="/images/hero/pilates-bg.png"
-              alt="A rolled-up Onwei mat"
-              fill
+            <SitePhoto
+              photo={photos["contact.photo"]}
               sizes="(min-width: 768px) 665px, 100vw"
-              priority
-              className="object-cover"
             />
           </div>
           <div className="flex w-full flex-col justify-between gap-8 rounded-[1.875rem] bg-onwei-beige px-5 py-8 desk:w-[41.5625rem] desk:px-14 desk:py-12">

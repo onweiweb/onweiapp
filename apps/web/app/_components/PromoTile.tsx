@@ -1,4 +1,6 @@
 import Image from "@/_components/ScaledImage";
+import type { ResolvedSitePhoto } from "@onwei/core";
+import { SitePhoto } from "./SitePhoto";
 
 // Figma's Collection frame mixes a lifestyle photo tile into each category's
 // product grid, 375px wide (wider than a 282px ProductCard) with a hand-
@@ -8,7 +10,6 @@ import Image from "@/_components/ScaledImage";
 // spot, so callers pass their own overlay positioning.
 export function PromoTile({
   photo,
-  photoAlt,
   illustration,
   illustrationAlt = "",
   illustrationWidth,
@@ -16,8 +17,8 @@ export function PromoTile({
   illustrationClassName,
   className = "",
 }: {
-  photo: string;
-  photoAlt: string;
+  /** Replaceable in admin (Site photos). */
+  photo: ResolvedSitePhoto;
   illustration: string;
   illustrationAlt?: string;
   illustrationWidth: number;
@@ -37,14 +38,7 @@ export function PromoTile({
             never fires for an element positioned off-screen to the right,
             so the photo only loaded once the user scrolled it into view.
             loading="eager" opts it out of that. */}
-        <Image
-          src={photo}
-          alt={photoAlt}
-          fill
-          sizes="375px"
-          loading="eager"
-          className="object-cover"
-        />
+        <SitePhoto photo={photo} sizes="375px" loading="eager" />
       </div>
       <Image
         src={illustration}

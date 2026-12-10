@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import Image from "@/_components/ScaledImage";
-import type { ReviewListItem } from "@onwei/core";
+import type { ResolvedSitePhoto, ReviewListItem } from "@onwei/core";
+import { SitePhoto } from "./SitePhoto";
 import { ScrollCarousel } from "./ScrollCarousel";
 import { StarRow } from "./StarRow";
 import { CtaLink } from "./CtaLink";
@@ -14,33 +15,12 @@ import { CtaLink } from "./CtaLink";
 const TONES = ["purple", "purple", "dark"] as const;
 
 // Lifestyle photo tiles Figma slots between the review cards (498x429, same
-// height as a card). They are fixed brand shots, not CMS content.
-const PHOTOS = [
-  {
-    src: "/images/reviews/photo-1.png",
-    alt: "Hands smoothing out a rolled yoga mat",
-  },
-  {
-    src: "/images/reviews/photo-2.png",
-    alt: "Blurred motion shot of an athlete on court",
-  },
-  {
-    src: "/images/reviews/photo-1.png",
-    alt: "Hands smoothing out a rolled yoga mat",
-  },
-] as const;
-
-function PhotoTile({ photo }: { photo: (typeof PHOTOS)[number] }) {
+// height as a card): photo 1, photo 2, photo 1. Replaceable in admin (Site
+// photos, "Review wall photo 1/2"); the page passes them in.
+function PhotoTile({ photo }: { photo: ResolvedSitePhoto }) {
   return (
     <div className="relative h-[19.8125rem] w-[21.9375rem] shrink-0 overflow-hidden rounded-[1.875rem] desk:h-[26.8125rem] desk:w-[31.125rem]">
-      <Image
-        src={photo.src}
-        alt={photo.alt}
-        fill
-        sizes="498px"
-        loading="eager"
-        className="object-cover"
-      />
+      <SitePhoto photo={photo} sizes="498px" loading="eager" />
     </div>
   );
 }
@@ -92,7 +72,10 @@ export function ReviewWall({
   ctaLabel = "view all reviews",
   ctaHref = "#",
   writeReview,
+  photos,
 }: {
+  /** Review wall photos 1 and 2 (admin Site photos). */
+  photos: [ResolvedSitePhoto, ResolvedSitePhoto];
   reviews: ReviewListItem[];
   heading: React.ReactNode;
   ctaLabel?: string;
@@ -148,7 +131,9 @@ export function ReviewWall({
                 review={review}
                 tone={TONES[index % TONES.length] ?? "purple"}
               />
-              <PhotoTile photo={PHOTOS[index % PHOTOS.length]!} />
+              <PhotoTile
+                photo={[photos[0], photos[1], photos[0]][index % 3]!}
+              />
             </Fragment>
           ))}
         </ScrollCarousel>

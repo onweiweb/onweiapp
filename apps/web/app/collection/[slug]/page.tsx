@@ -12,6 +12,7 @@ import {
   cachedListCategoryComparison as listCategoryComparison,
   cachedListValueProps as listValueProps,
   cachedListHiddenCategorySlugs,
+  cachedSitePhotos,
 } from "../../../lib/cachedCatalog";
 import {
   buildCategoryMetadata,
@@ -19,7 +20,12 @@ import {
 } from "../../../lib/seo/metadata";
 import { JsonLd } from "../../../lib/seo/jsonLd";
 import { buildBreadcrumbJsonLd } from "../../../lib/seo/structuredData";
-import type { CategorySummary, ProductListItem } from "@onwei/core";
+import type {
+  CategorySummary,
+  ProductListItem,
+  SitePhotoMap,
+} from "@onwei/core";
+import { focusClass } from "@/_components/SitePhoto";
 import { SiteHeader } from "@/_components/SiteHeader";
 import { SiteFooter } from "@/_components/SiteFooter";
 import { ProductCard } from "@/_components/ProductCard";
@@ -67,51 +73,59 @@ const CATEGORY_TABS = [
 // 760:3939/3940 for Pickleball, 760:3956/3963 for Pilates), position
 // (which side of the grid) and the overlay illustration's placement differ
 // per category, not just the photo.
-const PROMO_BY_CATEGORY: Record<
-  string,
-  { side: "start" | "end"; tile: React.ReactNode }
-> = {
-  pickleball: {
-    side: "end",
-    tile: (
-      <PromoTile
-        photo="/images/collection/promo-pickleball.png"
-        photoAlt="Athlete mid-swing with a Recess pickleball paddle"
-        illustration="/images/collection/illustration-runner.svg"
-        illustrationWidth={145}
-        illustrationHeight={212}
-        illustrationClassName="-bottom-12 -right-6 z-10"
-      />
-    ),
-  },
-  pilates: {
-    side: "start",
-    tile: (
-      <PromoTile
-        photo="/images/collection/promo-pilates.png"
-        photoAlt="Athlete in a Pilates pose"
-        illustration="/images/collection/illustration-pilates.svg"
-        illustrationWidth={183}
-        illustrationHeight={99}
-        illustrationClassName="-top-6 left-14 z-10"
-        // Phones: after the products, as the last slide (owner,
-        // 2026-12-10). Set on the tile itself: a wrapper div had no width,
-        // so the photo shrank to nothing on phones.
-        className="max-desk:order-last"
-      />
-    ),
-  },
-};
+// Photos are replaceable in admin (Site photos), so the tiles are built per
+// request from the page's photo map.
+function promoFor(
+  slug: string,
+  photos: SitePhotoMap,
+): { side: "start" | "end"; tile: React.ReactNode } | undefined {
+  const promos: Record<
+    string,
+    { side: "start" | "end"; tile: React.ReactNode }
+  > = {
+    pickleball: {
+      side: "end",
+      tile: (
+        <PromoTile
+          photo={photos["shop.promo.pickleball"]}
+          illustration="/images/collection/illustration-runner.svg"
+          illustrationWidth={145}
+          illustrationHeight={212}
+          illustrationClassName="-bottom-12 -right-6 z-10"
+        />
+      ),
+    },
+    pilates: {
+      side: "start",
+      tile: (
+        <PromoTile
+          photo={photos["shop.promo.pilates"]}
+          illustration="/images/collection/illustration-pilates.svg"
+          illustrationWidth={183}
+          illustrationHeight={99}
+          illustrationClassName="-top-6 left-14 z-10"
+          // Phones: after the products, as the last slide (owner,
+          // 2026-12-10). Set on the tile itself: a wrapper div had no width,
+          // so the photo shrank to nothing on phones.
+          className="max-desk:order-last"
+        />
+      ),
+    },
+  };
+  return promos[slug];
+}
 
 function CategorySection({
   category,
   products,
+  photos,
 }: {
   category: CategorySummary;
   products: ProductListItem[];
+  photos: SitePhotoMap;
 }) {
   if (products.length === 0) return null;
-  const promo = PROMO_BY_CATEGORY[category.slug];
+  const promo = promoFor(category.slug, photos);
   // 3 products + the promo tile is exactly what fits one row at desktop
   // width (Figma's own layout), no scroll affordance needed there. More
   // than that needs it, so only then does the row scroll.
@@ -286,6 +300,7 @@ export default async function CollectionPage({
     comparison,
     categoryReviews,
     settings,
+    photos,
   ] = await Promise.all([
     isAll ? listSurfaceReviews({ surface: "HOME_WALL" }) : Promise.resolve([]),
     listInstagramPhotos(),
@@ -299,6 +314,7 @@ export default async function CollectionPage({
           limit: 6,
         }),
     getSiteSetting(),
+    cachedSitePhotos(),
   ]);
   const collectionDesktopVideo = youtubeEmbedFromLink(
     settings.collectionVideoDesktopUrl,
@@ -451,6 +467,7 @@ export default async function CollectionPage({
                   key={section.category.slug}
                   category={section.category}
                   products={section.products}
+                  photos={photos}
                 />
               ))
             )}
@@ -466,16 +483,18 @@ export default async function CollectionPage({
                   homepage. Was a still image with a play icon. */}
               <YouTubeVideo
                 embedUrl={collectionDesktopVideo ?? collectionMobileVideo}
-                poster="/images/collection/video-poster.png"
-                posterAlt="Athlete in motion on court, video preview"
+                poster={photos["shop.video"].src}
+                posterAlt={photos["shop.video"].alt}
+                posterClassName={focusClass(photos["shop.video"])}
                 title="Onwei in motion"
                 sizes="(min-width: 1328px) 1328px, 92vw"
                 className="aspect-video max-w-[83rem] rounded-[1.875rem] max-desk:hidden"
               />
               <YouTubeVideo
                 embedUrl={collectionMobileVideo ?? collectionDesktopVideo}
-                poster="/images/collection/video-poster.png"
-                posterAlt="Athlete in motion on court, video preview"
+                poster={photos["shop.video"].mobileSrc}
+                posterAlt={photos["shop.video"].alt}
+                posterClassName={focusClass(photos["shop.video"])}
                 title="Onwei in motion"
                 sizes="90vw"
                 className="mx-auto aspect-[9/16] max-w-[22rem] rounded-[1.25rem] desk:hidden"
@@ -487,6 +506,7 @@ export default async function CollectionPage({
             {settings.showFindYourWei ? <FindYourWeiSection /> : null}
 
             <ReviewWall
+              photos={[photos["reviews.photo1"], photos["reviews.photo2"]]}
               reviews={wallReviews}
               heading={<MoversHeading count={settings.moversCount} />}
               writeReview={

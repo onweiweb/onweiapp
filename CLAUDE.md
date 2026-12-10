@@ -427,6 +427,12 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   - Printed Insider cards: "Make more cards" (Insiders > Printed cards, `fillInsiderCodePool({ addCount })`, route
     `printed-cards/batch`) adds a numbered batch on top of the pool, members without a card first; each batch downloads
     on its own (`export?from=&to=`, batches read from the audit log by `listCardBatches`).
+- Site photos (owner, 2026-12-10): about 16 storefront photos (homepage banners, About photo, shop tiles, video covers,
+  review wall photos, Shop all promos and video cover, Our story team photos, plank photo, contact photo) are replaced in
+  admin Website content > Site photos. The list of spots is `SITE_PHOTO_SLOTS` (core `content/sitePhotos.ts`); each keeps
+  its original file in `apps/web/public` as the fallback. Rows in `SitePhoto` (one per replaced spot: photo, optional
+  phone photo, description, focus). Pages read `cachedSitePhotos()` and draw with `SitePhoto` (web). Hand-drawn artwork
+  stays fixed. Add a new replaceable photo by adding a slot there, never a second mechanism.
 - One-off data scripts (all read `DIRECT_URL`, dry run unless `--apply`): `packages/core/scripts/import-product-sheets.ts`
   (client product sheets), `reset-legal-page.ts` (standard legal text), `set-shipping.ts` (shipper boxes and product
   weights); `packages/database/scripts/apply-migrations.mjs` (backup for `prisma migrate deploy`).

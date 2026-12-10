@@ -1,5 +1,7 @@
 import Image from "@/_components/ScaledImage";
 import { ScrollReveal } from "@/_components/ScrollReveal";
+import { SitePhoto } from "@/_components/SitePhoto";
+import { cachedSitePhotos } from "../../lib/cachedCatalog";
 import { WaitlistForm } from "@/_components/WaitlistForm";
 import { InsiderAccessForm } from "@/_components/InsiderAccessForm";
 
@@ -51,10 +53,12 @@ export function InsidersJoinForm({
 // photo plus the signup form. Used on the waitlist page before launch and on
 // /insiders after it (owner-approved reuse, 2026-11-16), so both stay one design.
 // `side` replaces the form (the waitlist page puts the animated cards here).
-export function InsidersJoinSection({
+export async function InsidersJoinSection({
   side,
   ...form
 }: JoinFormProps & { side?: React.ReactNode }) {
+  // The photo is replaceable in admin (Site photos, "Plank photo").
+  const photos = await cachedSitePhotos();
   return (
     <section
       id={side ? undefined : "join-onwei-insiders"}
@@ -65,12 +69,10 @@ export function InsidersJoinSection({
         className="relative order-2 aspect-square w-full overflow-hidden rounded-[1.875rem] desk:order-1 desk:aspect-auto desk:h-[39.6875rem] desk:w-[41.5625rem]"
       >
         <div className="absolute left-[0.01%] top-[-8.37%] h-[150%] w-full desk:left-[-0.13%] desk:top-[-9.76%] desk:h-[157.09%]">
-          <Image
-            src="/images/waitlist/photo/photo.jpg"
+          <SitePhoto
+            photo={photos["shared.plank"]}
             alt=""
-            fill
             sizes="(min-width: 768px) 665px, 100vw"
-            className="object-cover"
           />
         </div>
         <div className="absolute inset-0 bg-black/20" />

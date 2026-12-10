@@ -1527,6 +1527,29 @@ model InstagramPhoto {
   isActive  Boolean @default(true)
 }
 
+// Storefront photos staff can replace (admin Website content > Site photos,
+// owner 2026-12-10). One row per replaced spot; `slot` is a key from the list
+// in packages/core/src/content/sitePhotos.ts. A spot with no row shows its
+// original file from the code, so a page is never blank.
+enum PhotoFocus {
+  CENTER
+  TOP
+  BOTTOM
+  LEFT
+  RIGHT
+}
+
+model SitePhoto {
+  slot             String     @id
+  imageUrl         String
+  /** Phone version, for spots whose phone layout crops differently. */
+  mobileImageUrl   String?
+  altText          String?
+  focus            PhotoFocus @default(CENTER)
+  updatedAt        DateTime   @updatedAt
+  updatedByStaffId String?
+}
+
 // Which marquee ticker a line of text belongs to, Homepage has two
 // (hero + showcase), the PDP has its own.
 enum MarqueePlacement {

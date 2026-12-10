@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "@/_components/ScaledImage";
 import { getSiteSetting } from "@onwei/core";
+import { cachedSitePhotos } from "../../lib/cachedCatalog";
+import { SitePhoto } from "@/_components/SitePhoto";
 import { SiteHeader } from "@/_components/SiteHeader";
 import { SiteFooter } from "@/_components/SiteFooter";
 import { WaitlistHeader } from "@/_components/WaitlistHeader";
@@ -53,8 +55,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AboutPage() {
-  const { siteMode, instagramUrl, youtubeUrl, spotifyUrl } =
-    await getSiteSetting();
+  const [{ siteMode, instagramUrl, youtubeUrl, spotifyUrl }, photos] =
+    await Promise.all([getSiteSetting(), cachedSitePhotos()]);
   const isWaitlistMode = siteMode === "WAITLIST";
 
   return (
@@ -145,13 +147,7 @@ export default async function AboutPage() {
               (ontheway/page.tsx). Desktop keeps its existing layout. */}
           <div className="relative aspect-square w-full overflow-hidden rounded-[1.875rem] desk:hidden">
             <div className="absolute left-[0.01%] top-[-8.37%] h-[150%] w-full">
-              <Image
-                src="/images/waitlist/photo/photo.jpg"
-                alt="Two people holding a plank on Onwei yoga mats"
-                fill
-                sizes="100vw"
-                className="object-cover"
-              />
+              <SitePhoto photo={photos["shared.plank"]} sizes="100vw" />
             </div>
             <div className="absolute inset-0 bg-black/20" />
           </div>
@@ -229,12 +225,9 @@ export default async function AboutPage() {
           className="relative order-1 desk:order-2"
         >
           <div className="relative min-h-[25rem] overflow-hidden rounded-[1.875rem] desk:min-h-full">
-            <Image
-              src="/images/about-us/sabhya.png"
-              alt="Sabhya, Onwei co-founder, playing table tennis in a tournament"
-              fill
+            <SitePhoto
+              photo={photos["story.sabhya"]}
               sizes="((min-width: 768px)) 50vw, 100vw"
-              className="object-cover"
             />
             <div className="absolute inset-0 bg-black/30" />
             <div className="pointer-events-none absolute right-[6.92%] top-[6.94%] aspect-square w-[11.73%] max-desk:hidden">
@@ -282,12 +275,9 @@ export default async function AboutPage() {
             seam, the plank needs its own anchor here instead. */}
         <ScrollReveal as="div" className="relative">
           <div className="relative min-h-[25rem] overflow-hidden rounded-[1.875rem] desk:min-h-full">
-            <Image
-              src="/images/about-us/sakshi.jpg"
-              alt="Sakshi, Onwei co-founder, holding an Onwei yoga mat"
-              fill
+            <SitePhoto
+              photo={photos["story.sakshi"]}
               sizes="((min-width: 768px)) 50vw, 100vw"
-              className="object-cover object-top"
             />
             <div className="absolute inset-0 bg-black/30" />
             <div className="pointer-events-none absolute right-[6.92%] top-[6.94%] aspect-square w-[11.73%] max-desk:hidden">
@@ -423,13 +413,7 @@ export default async function AboutPage() {
         className="mx-auto w-full max-w-[90rem] px-6 pb-14 desk:px-11"
       >
         <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[1.875rem] desk:aspect-[16/9]">
-          <Image
-            src="/images/about-us/married.jpg"
-            alt="Sabhya and Sakshi at a theatre together"
-            fill
-            sizes="100vw"
-            className="object-cover object-top"
-          />
+          <SitePhoto photo={photos["story.couple"]} sizes="100vw" />
         </div>
       </ScrollReveal>
 

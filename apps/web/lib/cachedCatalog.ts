@@ -20,6 +20,7 @@ import {
   listSurfaceReviews,
   listValueProps,
   getPreorderPublicStatus,
+  getSitePhotos,
   type PreorderPublicStatus,
 } from "@onwei/core";
 
@@ -162,4 +163,12 @@ export const cachedPreorderStatus = unstable_cache(
     ) as PreorderPublicStatus,
   ["catalog:preorderPublicStatus"],
   { revalidate: 30, tags: TAGS },
+);
+
+// Photos staff replaced in admin (Site photos); originals when none. Saving
+// in admin revalidates the "catalog" tag, so changes show within seconds.
+export const cachedSitePhotos = unstable_cache(
+  getSitePhotos,
+  ["catalog:sitePhotos"],
+  { revalidate: REVALIDATE_SECONDS, tags: TAGS },
 );

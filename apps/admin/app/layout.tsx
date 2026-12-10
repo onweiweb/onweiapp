@@ -88,6 +88,7 @@ const NAV_GROUPS = [
         href: "/content/homepage",
         icon: "FileText",
       },
+      { label: "Site photos", href: "/content/photos", icon: "Images" },
       { label: "Legal pages", href: "/content/legal", icon: "Scale" },
       { label: "Reviews", href: "/reviews", icon: "Star" },
       {
