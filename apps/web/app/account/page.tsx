@@ -10,6 +10,8 @@ import {
 } from "@onwei/core";
 import { ProductImage } from "@/_components/ProductImage";
 import { InsiderCard } from "./InsiderCard";
+import { LoadingCard } from "@/_components/LoadingBlocks";
+import { Suspense } from "react";
 import { getSession } from "../../lib/session";
 import { ORDER_STATUS_LABELS, rupees } from "../../lib/messages/commerce";
 import { CheckoutShell } from "../checkout/_components/CheckoutShell";
@@ -59,7 +61,6 @@ export default async function AccountPage({
       : null,
     phone: account.phoneVerified ? account.phone : null,
   };
-  const invites = account.insider ? await getInviteProgress(identity) : null;
 
   return (
     <CheckoutShell header="site">
@@ -89,7 +90,12 @@ export default async function AccountPage({
           />
         ) : null}
 
-        {invites ? <InviteCard progress={invites} /> : null}
+        {/* Slower parts load behind placeholders so the page shows at once. */}
+        {account.insider ? (
+          <Suspense fallback={<LoadingCard lines={2} />}>
+            <Invites identity={identity} />
+          </Suspense>
+        ) : null}
 
         <nav aria-label="Account sections" className="flex gap-2">
           {TABS.map((t) => (
@@ -104,7 +110,11 @@ export default async function AccountPage({
           ))}
         </nav>
 
-        {tab === "orders" ? <Orders customerId={session.customerId} /> : null}
+        {tab === "orders" ? (
+          <Suspense fallback={<LoadingCard squiggle lines={3} />}>
+            <Orders customerId={session.customerId} />
+          </Suspense>
+        ) : null}
         {tab === "profile" ? (
           <Card className="flex max-w-[40rem] flex-col gap-6">
             <div className="flex flex-col gap-2">
@@ -169,15 +179,36 @@ export default async function AccountPage({
           </Card>
         ) : null}
         {tab === "addresses" ? (
-          <Card className="max-w-[48rem]">
-            <AddressBook
-              initial={await listAddresses(session.customerId)}
-              states={INDIAN_STATES}
-            />
-          </Card>
+          <Suspense
+            fallback={
+              <LoadingCard squiggle lines={3} className="max-w-[48rem]" />
+            }
+          >
+            <Addresses customerId={session.customerId} />
+          </Suspense>
         ) : null}
       </div>
     </CheckoutShell>
+  );
+}
+
+async function Invites({
+  identity,
+}: {
+  identity: Parameters<typeof getInviteProgress>[0];
+}) {
+  const invites = await getInviteProgress(identity);
+  return invites ? <InviteCard progress={invites} /> : null;
+}
+
+async function Addresses({ customerId }: { customerId: string }) {
+  return (
+    <Card className="max-w-[48rem]">
+      <AddressBook
+        initial={await listAddresses(customerId)}
+        states={INDIAN_STATES}
+      />
+    </Card>
   );
 }
 

@@ -573,6 +573,7 @@ export function CartDrawer() {
                 <Link
                   href="/checkout"
                   aria-disabled={updating}
+                  data-no-loader={updating ? "" : undefined}
                   onClick={(event) => {
                     // Wait for the new total before leaving the bag.
                     if (updating) {

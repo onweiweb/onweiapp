@@ -16,6 +16,8 @@ import { CartDrawer } from "./_components/commerce/CartDrawer";
 import { EntryPopup } from "./_components/commerce/EntryPopup";
 import { PreorderPopup } from "./_components/preorder/PreorderPopup";
 import { CompanyDetails } from "./_components/CompanyDetails";
+import { NavigationLoader } from "./_components/NavigationLoader";
+import { Suspense } from "react";
 import "./globals.css";
 
 // Figma specs "Author Variable" (display headlines, weights Medium/Semibold/
@@ -106,6 +108,10 @@ export default function RootLayout({
         <AnalyticsProvider />
         <MetaPixel />
         <CookieBanner />
+        {/* useSearchParams inside needs its own Suspense boundary. */}
+        <Suspense fallback={null}>
+          <NavigationLoader />
+        </Suspense>
         <SpeedInsights />
       </body>
     </html>

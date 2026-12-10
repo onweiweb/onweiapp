@@ -56,8 +56,15 @@ export function ComparisonTable({
   // stays with its product; on phones the feature names stay pinned on the
   // left while products slide under them. The page's own product is a tinted
   // column with a "You're viewing" badge (it was a thin ring that got cut).
-  const LABEL =
-    "sticky left-0 z-10 w-[6.5rem] shrink-0 desk:static desk:w-[22.4375rem]";
+  // Phones: the pinned name sits in a solid white strip that also covers
+  // the screen's left margin, and its own background runs through the gap
+  // to the first column (-mr-3 pulls that column back over the gap), so
+  // nothing sliding underneath shows at its edges (owner, 2026-12-10).
+  const PIN =
+    "sticky left-0 z-10 -mr-3 shrink-0 bg-onwei-white pl-3 desk:static desk:mr-0 desk:bg-transparent desk:pl-0";
+  // Desktop: 20.9375rem so three columns and their gaps fit the 83rem row
+  // (22.4375rem overflowed by 1.5rem and the tinted column stuck out).
+  const LABEL = "h-full w-[7.25rem] pr-3 desk:w-[20.9375rem] desk:pr-0";
   const COLUMN = "w-[10.5rem] shrink-0 desk:w-[19.1875rem]";
   const tint = (product: ComparisonProduct) =>
     isCurrent(product) ? "bg-onwei-purple/15" : "";
@@ -69,19 +76,23 @@ export function ComparisonTable({
           {heading}
         </p>
 
-        <div className="no-scrollbar w-full overflow-x-auto pl-3 desk:overflow-visible desk:pl-0">
+        {/* Columns snap to the pinned names (8rem = label + gap), so a
+            column never rests half hidden under them. */}
+        <div className="no-scrollbar w-full snap-x snap-mandatory scroll-pl-[8rem] overflow-x-auto desk:snap-none desk:overflow-visible">
           <div className="flex w-max flex-col pr-3 desk:w-full desk:pr-0">
             {/* Products */}
             <div className="flex gap-3 desk:gap-6">
-              <div className={`${LABEL} bg-onwei-white`}>
-                <p className="hidden font-display text-display-md font-bold uppercase leading-[0.9] text-onwei-blue desk:block desk:w-[18.6875rem]">
-                  {heading}
-                </p>
+              <div className={PIN}>
+                <div className={`${LABEL} bg-onwei-white`}>
+                  <p className="hidden font-display text-display-md font-bold uppercase leading-[0.9] text-onwei-blue desk:block desk:w-[18.6875rem]">
+                    {heading}
+                  </p>
+                </div>
               </div>
               {products.map((product) => (
                 <div
                   key={product.slug}
-                  className={`flex ${COLUMN} flex-col gap-2 rounded-t-[1.25rem] p-2 desk:gap-3 desk:p-3 ${tint(product)}`}
+                  className={`flex ${COLUMN} snap-start flex-col gap-2 rounded-t-[1.25rem] p-2 desk:gap-3 desk:p-3 ${tint(product)}`}
                 >
                   <div className="relative h-[11rem] w-full overflow-hidden rounded-[1rem] bg-[#f0e9da] desk:h-[20.2837rem] desk:rounded-[1.25rem]">
                     {product.imageUrl ? (
@@ -128,14 +139,16 @@ export function ComparisonTable({
               return (
                 <div
                   key={label}
-                  className={`flex items-stretch gap-3 desk:gap-6 ${shaded ? "rounded-[1.25rem] bg-onwei-green desk:rounded-[1.875rem]" : ""}`}
+                  className={`ml-3 flex items-stretch gap-3 desk:ml-0 desk:gap-6 ${shaded ? "rounded-[1.25rem] bg-onwei-green desk:rounded-[1.875rem]" : ""}`}
                 >
-                  <div
-                    className={`${LABEL} flex items-center py-3 pl-2 desk:justify-center desk:py-[1.125rem] desk:pl-0 ${shaded ? "rounded-l-[1.25rem] bg-onwei-green" : "bg-onwei-white"}`}
-                  >
-                    <p className="font-cta text-[length:max(0.6875rem,10px)] font-extrabold uppercase text-onwei-blue desk:w-[7.625rem] desk:text-[length:max(0.75rem,11px)]">
-                      {label}
-                    </p>
+                  <div className={`${PIN} -ml-3 desk:ml-0`}>
+                    <div
+                      className={`${LABEL} flex items-center py-3 pl-2 desk:justify-center desk:py-[1.125rem] desk:pl-0 ${shaded ? "rounded-l-[1.25rem] bg-onwei-green" : "bg-onwei-white"}`}
+                    >
+                      <p className="font-cta text-[length:max(0.6875rem,10px)] font-extrabold uppercase text-onwei-blue desk:w-[7.625rem] desk:text-[length:max(0.75rem,11px)]">
+                        {label}
+                      </p>
+                    </div>
                   </div>
                   {products.map((product) => {
                     const value = valueOf(product, label);

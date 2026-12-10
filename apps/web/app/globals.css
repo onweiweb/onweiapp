@@ -127,3 +127,67 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Squiggle loader (SquiggleLoader.tsx): the outline draws itself, the fill
+   fades in, then both clear and it starts again. */
+@keyframes onwei-squiggle-draw {
+  0% {
+    stroke-dashoffset: 1;
+    fill-opacity: 0;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    fill-opacity: 0;
+  }
+  75%,
+  88% {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    fill-opacity: 0;
+  }
+}
+@keyframes onwei-squiggle-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.squiggle-loader path {
+  stroke-dasharray: 1;
+  animation: onwei-squiggle-draw 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .squiggle-loader path {
+    stroke-dasharray: none;
+    fill-opacity: 1;
+    animation: none;
+  }
+  .squiggle-loader {
+    animation: onwei-squiggle-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+/* Pages fade in instead of popping in (app/template.tsx). Opacity only:
+   a transform here would break position: fixed and sticky inside pages. */
+@keyframes onwei-page-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.page-in {
+  animation: onwei-page-in 220ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-in {
+    animation: none;
+  }
+}

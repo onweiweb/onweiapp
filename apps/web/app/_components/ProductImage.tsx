@@ -10,6 +10,21 @@ export const NO_PHOTO_SRC = "/images/products/no-photo.svg";
 // there is no photo or it fails to load, so a missing image never shows as a
 // blank box or a broken-image icon.
 //
+// A photo still loading when the page shows fades in once it arrives instead
+// of popping in (owner, 2026-12-10). Set straight on the element (not a class)
+// so the server's HTML never hides photos while scripts are still loading.
+function fadeInWhenLoaded(img: HTMLImageElement | null) {
+  if (!img || img.complete) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  img.style.opacity = "0";
+  img.style.transition = "opacity 300ms ease-out";
+  const show = () => {
+    img.style.opacity = "";
+  };
+  img.addEventListener("load", show, { once: true });
+  img.addEventListener("error", show, { once: true });
+}
+
 // Photos are drawn with multiply blending so a plain white background (most
 // product shots) takes on the cream tile behind it (owner, 2026-12-10).
 // Photos with a see-through background look the same either way.
@@ -31,6 +46,7 @@ export function ProductImage({
       className={`mix-blend-multiply ${className ?? ""}`}
       unoptimized={url === NO_PHOTO_SRC ? true : props.unoptimized}
       onError={() => setFailed(true)}
+      ref={fadeInWhenLoaded}
     />
   );
 }
