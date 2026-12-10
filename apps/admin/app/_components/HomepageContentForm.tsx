@@ -10,10 +10,11 @@ interface Values {
   homeVideoMobileUrl: string;
   collectionVideoDesktopUrl: string;
   collectionVideoMobileUrl: string;
+  showFindYourWei: boolean;
 }
 
 const VIDEO_FIELDS: Array<{
-  key: keyof Values;
+  key: Exclude<keyof Values, "showFindYourWei">;
   label: string;
   hint: string;
   placeholder: string;
@@ -59,7 +60,7 @@ export function HomepageContentForm({
   const [saving, setSaving] = useState(false);
   const dirty = JSON.stringify(values) !== baseline;
 
-  function set(key: keyof Values, value: string) {
+  function set(key: Exclude<keyof Values, "showFindYourWei">, value: string) {
     setValues((v) => ({ ...v, [key]: value }));
   }
 
@@ -78,6 +79,7 @@ export function HomepageContentForm({
           values.collectionVideoDesktopUrl.trim() || null,
         collectionVideoMobileUrl:
           values.collectionVideoMobileUrl.trim() || null,
+        showFindYourWei: values.showFindYourWei,
       }),
     }).catch(() => null);
     const data = (await response?.json().catch(() => null)) as {
@@ -101,7 +103,7 @@ export function HomepageContentForm({
       <form onSubmit={save} className="flex flex-col gap-4">
         <FormBar
           title="Reviews number and videos"
-          description="The reviews heading on the homepage and Shop all page, and the video on each."
+          description="The reviews heading on the homepage and Shop all page, the video on each, and the quiz box on Shop all."
           dirty={dirty}
           saving={saving}
           canSave={canManage}
@@ -129,6 +131,23 @@ export function HomepageContentForm({
             />
           </Field>
         ))}
+        <div className="flex flex-col gap-1.5">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={values.showFindYourWei}
+              onChange={(e) =>
+                setValues((v) => ({ ...v, showFindYourWei: e.target.checked }))
+              }
+              disabled={disabled}
+            />
+            Show the “Find your wei” box on the Shop all page
+          </label>
+          <p className="text-xs text-onwei-blue/70">
+            The yellow box with the Start quiz button, under the Shop all video.
+            Keep it off until the quiz is ready.
+          </p>
+        </div>
       </form>
     </AdminCard>
   );

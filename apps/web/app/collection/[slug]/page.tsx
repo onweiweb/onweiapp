@@ -94,6 +94,10 @@ const PROMO_BY_CATEGORY: Record<
         illustrationWidth={183}
         illustrationHeight={99}
         illustrationClassName="-top-6 left-14 z-10"
+        // Phones: after the products, as the last slide (owner,
+        // 2026-12-10). Set on the tile itself: a wrapper div had no width,
+        // so the photo shrank to nothing on phones.
+        className="max-desk:order-last"
       />
     ),
   },
@@ -146,11 +150,9 @@ function CategorySection({
         // hangs outside the tile's own box, never risks getting clipped
         // by the scroll container's overflow).
         <div className="flex w-full flex-col items-start gap-8 desk:flex-row">
-          {promo?.side === "start" ? (
-            // Phones: products first, the promo picture after them (owner,
-            // 2026-12-10: the picture first looked like an empty category).
-            <div className="max-desk:order-last">{promo.tile}</div>
-          ) : null}
+          {/* Phones: products first, the promo picture after them (owner,
+              2026-12-10: the picture first looked like an empty category). */}
+          {promo?.side === "start" ? promo.tile : null}
           <ScrollCarousel
             gap="gap-8"
             className="items-start"
@@ -166,9 +168,7 @@ function CategorySection({
         // illustration room to hang outside its tile without being clipped by
         // the scroll box, and cancels itself out in layout.
         <div className="no-scrollbar -mb-12 -mt-6 flex w-full items-start gap-8 overflow-x-auto pb-12 pr-6 pt-6 desk:m-0 desk:overflow-visible desk:p-0">
-          {promo?.side === "start" ? (
-            <div className="shrink-0 max-desk:order-last">{promo.tile}</div>
-          ) : null}
+          {promo?.side === "start" ? promo.tile : null}
           {productCards}
           {promo?.side === "end" ? promo.tile : null}
         </div>
@@ -482,7 +482,9 @@ export default async function CollectionPage({
               />
             </section>
 
-            <FindYourWeiSection />
+            {/* Switch in admin: Website content, Homepage sections, "Reviews
+                number and videos" (owner, 2026-12-10, off until the quiz exists). */}
+            {settings.showFindYourWei ? <FindYourWeiSection /> : null}
 
             <ReviewWall
               reviews={wallReviews}

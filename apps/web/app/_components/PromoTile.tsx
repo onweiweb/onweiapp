@@ -14,6 +14,7 @@ export function PromoTile({
   illustrationWidth,
   illustrationHeight,
   illustrationClassName,
+  className = "",
 }: {
   photo: string;
   photoAlt: string;
@@ -22,9 +23,13 @@ export function PromoTile({
   illustrationWidth: number;
   illustrationHeight: number;
   illustrationClassName: string;
+  /** Extra classes for the tile itself (e.g. its order in the row). */
+  className?: string;
 }) {
   return (
-    <div className="relative w-full max-w-[23.4375rem] shrink-0 desk:w-[23.4375rem]">
+    <div
+      className={`relative w-full max-w-[23.4375rem] shrink-0 desk:w-[23.4375rem] ${className}`}
+    >
       <div className="relative aspect-[375/454] w-full overflow-hidden rounded-[1.875rem]">
         {/* Sits inside a horizontally-scrolling row, often past the
             initial viewport width. next/image's default lazy loading uses

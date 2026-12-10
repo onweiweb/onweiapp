@@ -39,6 +39,8 @@ export interface SiteSettingSummary {
   // Collection "Shop all" video, same rules as the homepage one.
   collectionVideoDesktopUrl: string | null;
   collectionVideoMobileUrl: string | null;
+  // Shop all "Find your wei" quiz box.
+  showFindYourWei: boolean;
   // Legal details (footer, Contact, Terms); each shows only when filled in.
   companyName: string | null;
   companyCin: string | null;
@@ -71,6 +73,7 @@ function toSummary(row: {
   homeVideoMobileUrl: string | null;
   collectionVideoDesktopUrl: string | null;
   collectionVideoMobileUrl: string | null;
+  showFindYourWei: boolean;
   companyName: string | null;
   companyCin: string | null;
   registeredAddress: string | null;
@@ -99,6 +102,7 @@ function toSummary(row: {
     homeVideoMobileUrl: row.homeVideoMobileUrl,
     collectionVideoDesktopUrl: row.collectionVideoDesktopUrl,
     collectionVideoMobileUrl: row.collectionVideoMobileUrl,
+    showFindYourWei: row.showFindYourWei,
     companyName: row.companyName,
     companyCin: row.companyCin,
     registeredAddress: row.registeredAddress,
@@ -153,6 +157,7 @@ export interface UpdateSiteSettingInput {
   homeVideoMobileUrl?: string | null;
   collectionVideoDesktopUrl?: string | null;
   collectionVideoMobileUrl?: string | null;
+  showFindYourWei?: boolean;
   companyName?: string | null;
   companyCin?: string | null;
   registeredAddress?: string | null;
@@ -199,6 +204,7 @@ export async function updateSiteSetting(
         homeVideoMobileUrl: input.homeVideoMobileUrl,
         collectionVideoDesktopUrl: input.collectionVideoDesktopUrl,
         collectionVideoMobileUrl: input.collectionVideoMobileUrl,
+        showFindYourWei: input.showFindYourWei,
         companyName: input.companyName,
         companyCin: input.companyCin,
         registeredAddress: input.registeredAddress,

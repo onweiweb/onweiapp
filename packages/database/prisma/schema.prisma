@@ -993,6 +993,9 @@ model SiteSetting {
   // true adds a "From the playbook" row to /ontheway and lets /journal pages
   // through the WAITLIST gate. Off by default.
   showBlogOnWaitlist      Boolean  @default(false)
+  // Shows the "Find your wei" quiz box on the Shop all page. Off by default
+  // (owner, 2026-12-10: the quiz isn't built yet).
+  showFindYourWei         Boolean  @default(false)
   // Social links shown in apps/web's SiteFooter and WaitlistFooter, null
   // means "don't show this icon" rather than a dead "#" link, which is
   // what every one of these defaulted to before this field existed.

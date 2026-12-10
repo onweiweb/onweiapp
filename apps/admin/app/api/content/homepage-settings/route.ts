@@ -33,6 +33,7 @@ const bodySchema = z.object({
   homeVideoMobileUrl: youtubeField,
   collectionVideoDesktopUrl: youtubeField,
   collectionVideoMobileUrl: youtubeField,
+  showFindYourWei: z.boolean().optional(),
 });
 
 export const PATCH = defineAdminRoute(

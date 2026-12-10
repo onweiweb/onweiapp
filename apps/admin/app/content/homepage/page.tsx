@@ -70,6 +70,7 @@ async function TabBody({ tab, canManage }: { tab: TabId; canManage: boolean }) {
           homeVideoMobileUrl: setting.homeVideoMobileUrl ?? "",
           collectionVideoDesktopUrl: setting.collectionVideoDesktopUrl ?? "",
           collectionVideoMobileUrl: setting.collectionVideoMobileUrl ?? "",
+          showFindYourWei: setting.showFindYourWei,
         }}
       />
     );
