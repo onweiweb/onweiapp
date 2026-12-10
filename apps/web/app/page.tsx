@@ -281,14 +281,16 @@ function ShowcaseSection({
 function TestimonialTile({
   review,
   image,
-  crop = false,
+  textAtTop = false,
   fallback,
 }: {
   review: ReviewListItem | undefined;
   image: string;
-  // The pickleball photo is a pre-cropped export placed with offsets
-  // (Figma 758:2329), the yoga one fills the tile (758:2637).
-  crop?: boolean;
+  /**
+   * Owner, 2026-12-10 (new photos): the pickleball line and button sit at
+   * the top so they don't cover the paddle; pilates keeps them centred.
+   */
+  textAtTop?: boolean;
   /**
    * Owner, 2026-12-10: with no review picked for the homepage yet, the tile
    * still shows its photo with a short line and a shop button. A review
@@ -297,20 +299,20 @@ function TestimonialTile({
   fallback: { line: string; href: string; cta: string };
 }) {
   return (
-    <div className="relative flex h-[26.25rem] w-full max-w-[23.4375rem] shrink-0 flex-col items-center justify-center gap-8 overflow-hidden rounded-[1.875rem] p-8 max-desk:hidden desk:h-[31.125rem] desk:gap-14">
+    <div
+      className={`relative flex h-[26.25rem] w-full max-w-[23.4375rem] shrink-0 flex-col items-center ${!review && textAtTop ? "justify-start pt-12 desk:pt-14" : "justify-center"} gap-8 overflow-hidden rounded-[1.875rem] p-8 max-desk:hidden desk:h-[31.125rem] desk:gap-14`}
+    >
       <Image
         src={image}
         alt=""
         fill
         sizes="375px"
-        className={
-          crop
-            ? "object-cover desk:max-w-none desk:!left-[-12.86%] desk:!top-[-35.53%] desk:!h-[142%] desk:!w-[125.72%]"
-            : "object-cover"
-        }
+        className="object-cover"
         aria-hidden
       />
-      <div className="absolute inset-0 bg-black/50" />
+      {/* Lighter than before (was 50%) to match the owner's reference
+          screenshots of the new photos (2026-12-10); the text stays readable. */}
+      <div className="absolute inset-0 bg-black/35" />
       {review ? (
         <>
           <div className="relative flex flex-col items-center gap-8 text-center text-onwei-beige">
@@ -354,13 +356,13 @@ function ShopPanel({
   products,
   testimonial,
   tileImage,
-  cropTile = false,
+  textAtTop = false,
   fallback,
 }: {
   products: ProductListItem[];
   testimonial: ReviewListItem | undefined;
   tileImage: string;
-  cropTile?: boolean;
+  textAtTop?: boolean;
   fallback: { line: string; href: string; cta: string };
 }) {
   return (
@@ -377,7 +379,7 @@ function ShopPanel({
       <TestimonialTile
         review={testimonial}
         image={tileImage}
-        crop={cropTile}
+        textAtTop={textAtTop}
         fallback={fallback}
       />
       {products.map((product) => (
@@ -675,8 +677,8 @@ export default async function HomePage() {
         <ShopPanel
           products={(pickleballCollection?.products ?? []).slice(0, 3)}
           testimonial={heroTestimonial[0]}
-          tileImage="/images/product-grid/testimonial-bg.png"
-          cropTile
+          tileImage="/images/product-grid/tile-pickleball.jpg"
+          textAtTop
           fallback={{
             line: "Made for everyday play",
             href: "/collection/pickleball",
@@ -692,7 +694,7 @@ export default async function HomePage() {
         <ShopPanel
           products={(pilatesCollection?.products ?? []).slice(0, 3)}
           testimonial={heroTestimonial[0]}
-          tileImage="/images/product-grid/testimonial-bg-yoga.png"
+          tileImage="/images/product-grid/tile-pilates.jpg"
           fallback={{
             line: "Movement, your own way",
             href: "/collection/pilates",
