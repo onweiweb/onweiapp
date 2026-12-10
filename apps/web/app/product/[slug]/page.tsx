@@ -221,7 +221,11 @@ export default async function ProductPage({
 
       <section className="flex flex-col items-center bg-onwei-green px-6 pt-14 desk:px-14 desk:pt-0">
         <div className="flex w-full max-w-[90rem] flex-col gap-8 desk:flex-row desk:items-start desk:gap-14">
-          <ProductGallery images={product.images} productName={product.name} />
+          <ProductGallery
+            images={product.images}
+            productName={product.name}
+            productSlug={product.slug}
+          />
 
           <ProductVariantProvider
             variants={product.variants}
@@ -366,6 +370,7 @@ export default async function ProductPage({
         <ReviewList
           reviews={reviews}
           heading="What athletes are saying"
+          analyticsSlug={product.slug}
           writeReview={
             <WriteReviewButton
               productId={product.id}

@@ -56,11 +56,23 @@ describe.skipIf(!process.env.DATABASE_URL)(
       );
     }
 
-    async function exportCsv(cookie: string) {
+    async function exportCsv(cookie: string, query = "") {
       const { GET } = await import("./export/route");
       return GET(
-        new Request("http://localhost/api/insiders/printed-cards/export", {
-          headers: { cookie },
+        new Request(
+          `http://localhost/api/insiders/printed-cards/export${query}`,
+          { headers: { cookie } },
+        ),
+      );
+    }
+
+    async function batch(cookie: string, body: unknown) {
+      const { POST } = await import("./batch/route");
+      return POST(
+        new Request("http://localhost/api/insiders/printed-cards/batch", {
+          method: "POST",
+          headers: { cookie, "Content-Type": "application/json" },
+          body: JSON.stringify(body),
         }),
       );
     }
@@ -68,6 +80,38 @@ describe.skipIf(!process.env.DATABASE_URL)(
     it("refuses staff who can't manage the waitlist", async () => {
       expect((await fill(plainCookie)).status).toBe(403);
       expect((await exportCsv(plainCookie)).status).toBe(403);
+      expect((await batch(plainCookie, { count: 1 })).status).toBe(403);
+    });
+
+    it("refuses a batch size that isn't a sensible whole number", async () => {
+      expect((await batch(adminCookie, { count: 0 })).status).toBe(400);
+      expect((await batch(adminCookie, { count: 2.5 })).status).toBe(400);
+      expect((await batch(adminCookie, { count: 5000 })).status).toBe(400);
+    });
+
+    it("makes a new batch and downloads just that batch", async () => {
+      const response = await batch(adminCookie, { count: 1 });
+      expect(response.status).toBe(200);
+      const data = (await response.json()) as {
+        ok: boolean;
+        firstCard: number;
+        lastCard: number;
+      };
+      expect(data.ok).toBe(true);
+      try {
+        const csv = await exportCsv(
+          adminCookie,
+          `?from=${data.firstCard}&to=${data.lastCard}`,
+        );
+        const lines = (await csv.text()).replace(/^\uFEFF/, "").split("\r\n");
+        expect(lines).toHaveLength(data.lastCard - data.firstCard + 2);
+        expect(lines[1]).toMatch(new RegExp(`^"${data.firstCard}",`));
+      } finally {
+        // Dev only: remove the test batch (cards with an owner included).
+        await prisma.insiderCode.deleteMany({
+          where: { cardNumber: { gte: data.firstCard, lte: data.lastCard } },
+        });
+      }
     });
 
     it("fills the pool once, then adds nothing", async () => {

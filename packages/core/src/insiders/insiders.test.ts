@@ -232,6 +232,24 @@ describe("printed card pool", () => {
     expect(plan.freeRows).toHaveLength(0);
   });
 
+  it("makes a new batch on a full pool, late members first, inside the batch", () => {
+    // "Make 200 more cards" on a pool of 500: target is 500 + 200.
+    const plan = planPoolFill({
+      target: 700,
+      poolSize: 500,
+      maxCardNumber: 500,
+      unpooledMembers: [
+        { id: "late1", code: "WEI7000" },
+        { id: "late2", code: "WEI7001" },
+      ],
+      takenCodes: new Set(["WEI7000", "WEI7001"]),
+      random: counter(),
+    });
+    expect(plan.memberRows.map((r) => r.cardNumber)).toEqual([501, 502]);
+    expect(plan.freeRows).toHaveLength(198);
+    expect(plan.freeRows.at(-1)?.cardNumber).toBe(700);
+  });
+
   it("tags the card QR link", () => {
     const url = new URL(insiderCardQrLink("https://www.onwei.in"));
     expect(url.origin).toBe("https://www.onwei.in");

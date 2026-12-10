@@ -1,12 +1,19 @@
 import Image from "@/_components/ScaledImage";
 import type { ReviewListItem } from "@onwei/core";
 import { CtaLink } from "./CtaLink";
+import { ReviewPhotos } from "./ReviewPhotos";
 
 // PDP review rows (Figma "B", node 759:3207 inside 2015:852): a green band
 // with white rows, each with the reviewer and stars on the left, a rule, then
 // the title and text, then the photo and video thumbnails Figma shows per
 // row (staff add them in admin Reviews, client feedback 2026-12-09).
-function ReviewRow({ review }: { review: ReviewListItem }) {
+function ReviewRow({
+  review,
+  analyticsSlug,
+}: {
+  review: ReviewListItem;
+  analyticsSlug: string;
+}) {
   return (
     <article className="flex flex-col gap-8 rounded-[1.875rem] bg-onwei-white p-6 desk:flex-row desk:gap-[7.5rem] desk:p-12">
       <div className="flex shrink-0 flex-col items-start gap-6 desk:w-[18.75rem] desk:gap-12 desk:self-stretch desk:border-r desk:border-onwei-blue">
@@ -43,36 +50,7 @@ function ReviewRow({ review }: { review: ReviewListItem }) {
           {review.body}
         </p>
         {review.mediaUrls && review.mediaUrls.length > 0 ? (
-          <div className="flex flex-wrap gap-3">
-            {review.mediaUrls.map((url) =>
-              /\.(mp4|webm|mov)(\?|$)/i.test(url) ? (
-                <video
-                  key={url}
-                  src={url}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="h-[6rem] w-[6rem] rounded-[0.75rem] bg-onwei-blue/10 object-cover"
-                />
-              ) : (
-                <a
-                  key={url}
-                  href={url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="relative block h-[6rem] w-[6rem] overflow-hidden rounded-[0.75rem]"
-                >
-                  <Image
-                    src={url}
-                    alt="Photo from this review"
-                    fill
-                    sizes="96px"
-                    className="object-cover"
-                  />
-                </a>
-              ),
-            )}
-          </div>
+          <ReviewPhotos urls={review.mediaUrls} analyticsSlug={analyticsSlug} />
         ) : null}
       </div>
     </article>
@@ -84,8 +62,11 @@ export function ReviewList({
   heading,
   max = 3,
   writeReview,
+  analyticsSlug,
 }: {
   reviews: ReviewListItem[];
+  /** Product or collection slug, for the photo zoom event. */
+  analyticsSlug: string;
   heading: string;
   max?: number;
   /** The "Write a review" button; with it the section shows even before
@@ -105,7 +86,11 @@ export function ReviewList({
         </div>
         <div className="flex w-full flex-col gap-6">
           {reviews.slice(0, max).map((review) => (
-            <ReviewRow key={review.id} review={review} />
+            <ReviewRow
+              key={review.id}
+              review={review}
+              analyticsSlug={analyticsSlug}
+            />
           ))}
         </div>
         {reviews.length > max ? (

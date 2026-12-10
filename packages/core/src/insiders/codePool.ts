@@ -15,6 +15,8 @@ export const PRINT_RUN_SIZE = 500;
 export const LOW_FREE_CARDS = 25;
 /** WEI + 4 digits gives 9000 codes; keep well clear of running out. */
 const MAX_POOL_SIZE = 5000;
+/** Most cards one "Make more cards" press can make. */
+export const MAX_CARDS_PER_BATCH = 1000;
 
 export interface PoolFillPlan {
   /** Pool size after the fill. Never below the members who need a card. */
@@ -68,6 +70,9 @@ export interface PoolFillResult {
   target: number;
   addedForMembers: number;
   addedFree: number;
+  /** Card numbers of this batch; null when nothing was added. */
+  firstCard: number | null;
+  lastCard: number | null;
 }
 
 /**
@@ -78,6 +83,12 @@ export interface PoolFillResult {
 export async function fillInsiderCodePool(input: {
   staffUserId: string;
   target?: number;
+  /**
+   * Make this many more cards on top of the ones already made (a new print
+   * run), instead of filling up to `target`. Insiders whose code isn't on a
+   * card yet get the first numbers of the batch (owner, 2026-12-10).
+   */
+  addCount?: number;
   random?: (min: number, max: number) => number;
 }): Promise<PoolFillResult> {
   return prisma.$transaction(
@@ -108,7 +119,10 @@ export async function fillInsiderCodePool(input: {
         ...coupons.map((r) => r.code.toUpperCase()),
       ]);
       const plan = planPoolFill({
-        target: input.target ?? PRINT_RUN_SIZE,
+        target:
+          input.addCount !== undefined
+            ? poolSize + input.addCount
+            : (input.target ?? PRINT_RUN_SIZE),
         poolSize,
         maxCardNumber: Math.max(maxRow._max.cardNumber ?? 0, 0),
         unpooledMembers: unpooled.map((m) => ({
@@ -129,10 +143,15 @@ export async function fillInsiderCodePool(input: {
         await tx.insiderCode.createMany({ data: plan.freeRows });
       }
 
+      const numbers = [...plan.memberRows, ...plan.freeRows].map(
+        (row) => row.cardNumber,
+      );
       const result: PoolFillResult = {
         target: plan.target,
         addedForMembers: plan.memberRows.length,
         addedFree: plan.freeRows.length,
+        firstCard: numbers.length > 0 ? Math.min(...numbers) : null,
+        lastCard: numbers.length > 0 ? Math.max(...numbers) : null,
       };
       if (result.addedForMembers + result.addedFree > 0) {
         await writeAuditLog(
@@ -203,10 +222,12 @@ export interface PrintedCardOverview {
   retired: number;
   /** Members with a code that is on no printed card yet. */
   membersWithoutCard: number;
+  /** Highest card number made so far (0 before set-up). */
+  lastCard: number;
 }
 
 export async function getPrintedCardOverview(): Promise<PrintedCardOverview> {
-  const [printed, given, free, membersWithoutCard] = await Promise.all([
+  const [printed, given, free, membersWithoutCard, max] = await Promise.all([
     prisma.insiderCode.count(),
     prisma.insiderCode.count({ where: { waitlistEntryId: { not: null } } }),
     prisma.insiderCode.count({
@@ -215,6 +236,7 @@ export async function getPrintedCardOverview(): Promise<PrintedCardOverview> {
     prisma.waitlistEntry.count({
       where: { insiderCode: { not: null }, printedCard: null },
     }),
+    prisma.insiderCode.aggregate({ _max: { cardNumber: true } }),
   ]);
   return {
     printed,
@@ -222,6 +244,7 @@ export async function getPrintedCardOverview(): Promise<PrintedCardOverview> {
     free,
     retired: printed - given - free,
     membersWithoutCard,
+    lastCard: Math.max(max._max.cardNumber ?? 0, 0),
   };
 }
 
@@ -242,13 +265,51 @@ export interface PrintRow {
   code: string;
 }
 
-/** Every card from `fromCard` up, for the printer. No personal data. */
+/**
+ * Cards from `fromCard` to `toCard` (both included; no `toCard` means to the
+ * last card), for the printer. No personal data.
+ */
 export async function listPrintedCodesForPrint(
   fromCard = 1,
+  toCard?: number,
 ): Promise<PrintRow[]> {
   return prisma.insiderCode.findMany({
-    where: { cardNumber: { gte: fromCard } },
+    where: {
+      cardNumber: { gte: fromCard, ...(toCard ? { lte: toCard } : {}) },
+    },
     select: { cardNumber: true, code: true },
     orderBy: { cardNumber: "asc" },
+  });
+}
+
+export interface CardBatch {
+  firstCard: number;
+  lastCard: number;
+  madeAt: Date;
+}
+
+/**
+ * Each time cards were made, oldest first, read from the audit log. Batches
+ * made before card numbers were logged use the card counts before and after
+ * (numbers run on from the highest card, so they match).
+ */
+export async function listCardBatches(): Promise<CardBatch[]> {
+  const rows = await prisma.auditLog.findMany({
+    where: { action: "insider_cards.fill", entityType: "InsiderCode" },
+    select: { beforeState: true, afterState: true, createdAt: true },
+    orderBy: { createdAt: "asc" },
+  });
+  return rows.flatMap((row) => {
+    const before = (row.beforeState ?? {}) as { cards?: number };
+    const after = (row.afterState ?? {}) as {
+      cards?: number;
+      firstCard?: number | null;
+      lastCard?: number | null;
+    };
+    const firstCard =
+      after.firstCard ?? (before.cards !== undefined ? before.cards + 1 : null);
+    const lastCard = after.lastCard ?? after.cards ?? null;
+    if (!firstCard || !lastCard || lastCard < firstCard) return [];
+    return [{ firstCard, lastCard, madeAt: row.createdAt }];
   });
 }

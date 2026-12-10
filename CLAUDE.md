@@ -98,7 +98,7 @@ read before assuming something that looks broken is a missing asset.
 - State changes (orders, and later shipments, payments, invoices) use a transaction with a compare-and-set
   on the old status, and write history and audit rows in the same transaction.
 - Orders, checkout, payments, coupons, returns, pre-orders and delivery (iThink, section 19) are built and live (see
-  `docs/COMMERCE_BUILD_PLAN.md`). GST invoicing and CRM are deliberately not built yet and have no answers. Do not start them or add schema for them
+  `docs/COMMERCE_BUILD_PLAN.md`). GST invoicing is parked (owner, 2026-12-10: rates and open questions in `docs/OPEN_DECISIONS.md`) and CRM is not built. Do not start them or add schema for them
   without an approved plan.
 
 ## Databases and migrations (added 2026-10-01)
@@ -117,17 +117,17 @@ read before assuming something that looks broken is a missing asset.
 - Root `prebuild` was removed: `turbo build` already depends on `test` and
   `typecheck`, so it ran everything twice.
 
-## Dev DB is free to change, prod is waitlist-only (added 2026-10-12, updated 2026-10-13)
+## Dev DB is free to change, prod is in pre-order mode (added 2026-10-12, updated 2026-12-10)
 
 - Owner confirmed: the dev DB (every local `.env*`) can be freely changed for testing, for example flipping
   `SiteSetting.siteMode` to LIVE to see gated pages, reseeding, or trying schema changes. Local dev runs in
   LIVE mode for the non-waitlist build-out. Never read or print waitlist entries or other customer personal data, even
   from the dev DB, use counts only.
-- Prod stays in WAITLIST mode while signups are open, so the whole storefront (Homepage, collection, product,
-  journal) is gated behind `/ontheway` by `proxy.ts`. The Figma audit pass was pushed to `main` on 2026-10-13
-  (commit 6782342) at the owner's request: the code is live but hidden. Flipping prod to LIVE is the owner's call
-  (admin Settings, site mode), and the first look after the flip is the real check because collection, product and
-  journal pages are prebuilt. Push to `main` only when asked, and run no prod migration without the owner.
+- Prod moved from WAITLIST to PREORDERS on 2026-12-10 (owner): the storefront is public and real shoppers place
+  pre-orders, so every push reaches customers. `/ontheway` now sends visitors to the homepage (keeping link tags) whenever
+  the site isn't in WAITLIST mode. Flipping to LIVE (normal shop) is the owner's call (admin Settings, site mode).
+  Collection, product and journal pages are prebuilt, so check them after any flip. Push to `main` only when asked, and
+  run no prod migration without the owner.
 - The header nav is the same on every page (owner, 2026-11-24): the Homepage links, one list in
   `apps/web/app/_components/navLinks.ts` shared by `SiteHeader` and `MobileNav`. Figma still differs per page for the
   newsletter headline and Instagram note/arrow, use the `SiteFooter desktopHeading` and `InstagramGrid` position props.
@@ -299,9 +299,8 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 ## Current phase
 
 **Status (updated 2026-12-10).** Everything below is pushed and live; prod is migrated (latest migration
-`20261212100000_legal_details`; `20261213100000_whatsapp_order_updates` must run on prod before its push). Prod is
-still in WAITLIST mode,
-so the storefront is hidden behind `/ontheway` until the owner flips it to LIVE. **Every open item lives in
+`20261215100000_shop_all_find_your_wei`). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
+takes real pre-orders. **Every open item lives in
 `docs/OPEN_DECISIONS.md`** (owner set-up, waiting on outside services, decisions, design gaps, loose ends). Keep it
 current instead of adding pending lists here.
 
@@ -409,6 +408,25 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   (core `adminOrders.ts`) shares the staff cancel (courier booking first, stock back, coupons released, full online
   refund), sends the refund email and Cancelled/Refund WhatsApps, and staff get an alert email. Audit rows are SYSTEM
   with the customer named.
+- Launch-day round (2026-12-10, `1ed7f95` to `790eb7d`):
+  - Checkout is one page (address, payment and Pay under the summary); pre-orders go straight to Razorpay. Razorpay gets
+    the checkout email, name, phone and order number on every payment. Signed in by email, the phone fills from the
+    Insider signup.
+  - Every cancelled order emails the customer (by them or staff), with the refund in the same email. Order emails fall
+    back to the account or Insider signup email. Staff get a designed new-order alert sent as Onwei Orders.
+  - Footer shows YouTube and Spotify (Settings links). Admin Orders list shows name, email and phone.
+  - Header search (`SearchLink`, client): the magnifier opens a small box under the header, Go goes to `/search` (title is
+    the word searched, its own box only when opened empty).
+  - My Account shows the Insider card (`app/account/InsiderCard.tsx`, drawn like the printed card, member's code on it,
+    no discount % line: the % changes by lap).
+  - Shop all "Find your wei" quiz box is off unless `SiteSetting.showFindYourWei` is on (Website content, Homepage
+    sections, "Reviews number and videos"; owner: keep off until the quiz exists).
+  - Collection promo photo is the last slide on phones for both sports (`PromoTile className`).
+  - Product photo zoom: hover magnifier on computers, swipeable photos with dots on phones, full-screen `PhotoViewer`
+    (native `<dialog>`, `react-zoom-pan-pinch`) for gallery and review photos; event `product_image_zoomed`.
+  - Printed Insider cards: "Make more cards" (Insiders > Printed cards, `fillInsiderCodePool({ addCount })`, route
+    `printed-cards/batch`) adds a numbered batch on top of the pool, members without a card first; each batch downloads
+    on its own (`export?from=&to=`, batches read from the audit log by `listCardBatches`).
 - One-off data scripts (all read `DIRECT_URL`, dry run unless `--apply`): `packages/core/scripts/import-product-sheets.ts`
   (client product sheets), `reset-legal-page.ts` (standard legal text), `set-shipping.ts` (shipper boxes and product
   weights); `packages/database/scripts/apply-migrations.mjs` (backup for `prisma migrate deploy`).
@@ -422,6 +440,11 @@ Rules learned the hard way:
 
 - Any new `SiteSetting` (and `StoreSetting`, categories) column must be migrated on prod before the push:
   `getSiteSetting` reads the whole row and the waitlist gate calls it on every request.
+- Pop-ups opened from the header (phone menu, search box) render in a portal on `document.body`: inside the sticky header
+  they sat under the sticky `PreorderBanner` (same z-40, later in the page). A backdrop closes on click, not pointerdown,
+  or the tap falls through to whatever is underneath (the menu "blinked" shut and open).
+- Never wrap a `w-full` child in a width-less div inside a flex row: the wrapper shrinks to fit and the child collapses
+  to 0 (the Pilates promo photo vanished on phones). Put order or layout classes on the child itself.
 - A "use client" module's functions can't be called from a server component (prod-only crash, fixed 813a9de). Shared
   defaults belong in a plain module.
 - React error #441 in the browser is the generic "server component failed"; read the Vercel runtime logs

@@ -1,7 +1,12 @@
 import { prisma } from "@onwei/database";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { saveCardAddress, setCardPosted } from "./cardAddress";
-import { fillInsiderCodePool, takeFreePrintedCode } from "./codePool";
+import {
+  fillInsiderCodePool,
+  listCardBatches,
+  listPrintedCodesForPrint,
+  takeFreePrintedCode,
+} from "./codePool";
 import { assignInsiderCode } from "./insiderCode";
 import {
   claimInsiderEmailBatch,
@@ -205,6 +210,35 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
       const second = await fillInsiderCodePool({ staffUserId, target: 0 });
       expect(second.addedForMembers + second.addedFree).toBe(0);
+    });
+
+    it("makes a new batch of cards on top of the pool and logs its numbers", async () => {
+      const before = await prisma.insiderCode.aggregate({
+        _max: { cardNumber: true },
+      });
+      const result = await fillInsiderCodePool({ staffUserId, addCount: 2 });
+      const made = await prisma.insiderCode.findMany({
+        where: { cardNumber: { gt: before._max.cardNumber ?? 0 } },
+        select: { id: true },
+      });
+      for (const card of made) testCardIds.push(card.id);
+      expect(result.addedForMembers + result.addedFree).toBe(2);
+      expect(result.firstCard).toBe((before._max.cardNumber ?? 0) + 1);
+      expect(result.lastCard).toBe((result.firstCard ?? 0) + 1);
+
+      const rows = await listPrintedCodesForPrint(
+        result.firstCard!,
+        result.lastCard!,
+      );
+      expect(rows.map((r) => r.cardNumber)).toEqual([
+        result.firstCard,
+        result.lastCard,
+      ]);
+      const batches = await listCardBatches();
+      expect(batches.at(-1)).toMatchObject({
+        firstCard: result.firstCard,
+        lastCard: result.lastCard,
+      });
     });
 
     it("claims a member once, even when two sends race", async () => {

@@ -511,6 +511,7 @@ export default async function CollectionPage({
             <ReviewList
               reviews={categoryReviews}
               heading="What athletes are saying"
+              analyticsSlug={`collection-${slug}`}
               writeReview={
                 <WriteReviewButton
                   products={reviewProducts}

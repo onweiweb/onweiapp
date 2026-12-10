@@ -43,8 +43,12 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 ## Owner set-up in admin (no code needed)
 
-- **Launch:** flip prod from WAITLIST to LIVE (admin Settings, site mode). Check Homepage, a collection page and a
-  product page right after: those pages are prebuilt.
+- **Launch:** prod is in PREORDERS mode since 2026-12-10. Next is LIVE (admin Settings, site mode) when the normal shop
+  opens. Check Homepage, a collection page and a product page right after: those pages are prebuilt.
+- **Shop all "Find your wei" box:** off (owner, 2026-12-10). Switch it on under Website content, Homepage sections,
+  "Reviews number and videos" once the quiz exists (the Start quiz button links nowhere yet).
+- **Design approval:** the header search box and the Insider card on My Account (2026-12-10) have no Figma frame; built
+  at the owner's request, get the designer's OK.
 - **Pre-order laps (owner, 2026-12-10, code live, prod migrated):** in Coupons and discounts > Pre-order, set Lap 1
   "Insider week" (tick "Insiders only", 20%, days as wanted), then the public laps with their own % and days. Switch
   off the "launch price" automatic offer (owner is doing it), or it stacks on every lap. The prod Terms "Pre-orders"

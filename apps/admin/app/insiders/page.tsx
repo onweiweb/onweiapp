@@ -5,6 +5,8 @@ import {
   getPrintedCardOverview,
   LOW_FREE_CARDS,
   PRINT_RUN_SIZE,
+  MAX_CARDS_PER_BATCH,
+  listCardBatches,
   listInsiderEmailStatus,
   type InsiderEmailStatus,
   listInsiderUpdates,
@@ -29,7 +31,12 @@ import {
   EmptyState,
   PageHeader,
 } from "../_components/ui";
-import { CreateCodesButton, EmailSender, FillCardsButton } from "./_components";
+import {
+  CreateCodesButton,
+  EmailSender,
+  FillCardsButton,
+  MakeMoreCardsForm,
+} from "./_components";
 import { CARD_SHIP_VIEWS, ShipCardsTab, type CardShipView } from "./_shipCards";
 import { MembersTab } from "./_members";
 import { ApplicationsTab } from "./_applications";
@@ -389,7 +396,11 @@ async function EmailTab({
 }
 
 async function PrintedCardsTab({ canManage }: { canManage: boolean }) {
-  const cards = await getPrintedCardOverview();
+  const [cards, batches] = await Promise.all([
+    getPrintedCardOverview(),
+    listCardBatches(),
+  ]);
+  const nextCard = cards.lastCard + 1;
   const notSetUp = cards.printed === 0;
   const toAdd = Math.max(
     PRINT_RUN_SIZE - cards.printed,
@@ -429,31 +440,59 @@ async function PrintedCardsTab({ canManage }: { canManage: boolean }) {
         </AdminCard>
       ) : null}
 
-      <AdminCard className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-onwei-blue">
-          {notSetUp ? "Set up the cards" : "Top up"}
-        </h2>
-        <p className="text-sm text-onwei-blue/70">
-          {notSetUp
-            ? `Makes ${PRINT_RUN_SIZE} card codes in all. Everyone who already has a code gets a card number first (earliest signups first), the rest are free codes for people who join later. Existing codes don't change.`
-            : `Brings the total back up to ${PRINT_RUN_SIZE} and gives a card number to any Insider whose code isn't on a card yet. Cards already made never change.`}
-        </p>
-        {cards.retired > 0 ? (
-          <p className="text-xs text-onwei-blue/60">
-            {cards.retired}{" "}
-            {cards.retired === 1 ? "card belongs" : "cards belong"} to people
-            who were removed from Insiders. Those cards are never given to
-            anyone else.
-          </p>
-        ) : null}
-        {canManage ? (
-          <FillCardsButton toAdd={toAdd} firstTime={notSetUp} />
-        ) : (
+      {notSetUp || toAdd > 0 ? (
+        <AdminCard className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold text-onwei-blue">
+            {notSetUp ? "Set up the cards" : "Top up"}
+          </h2>
           <p className="text-sm text-onwei-blue/70">
-            Ask someone who can manage Insiders to set up the cards.
+            {notSetUp
+              ? `Makes ${PRINT_RUN_SIZE} card codes in all. Everyone who already has a code gets a card number first (earliest signups first), the rest are free codes for people who join later. Existing codes don't change.`
+              : `Brings the total back up to ${PRINT_RUN_SIZE} and gives a card number to any Insider whose code isn't on a card yet. Cards already made never change.`}
           </p>
-        )}
-      </AdminCard>
+          {cards.retired > 0 ? (
+            <p className="text-xs text-onwei-blue/60">
+              {cards.retired}{" "}
+              {cards.retired === 1 ? "card belongs" : "cards belong"} to people
+              who were removed from Insiders. Those cards are never given to
+              anyone else.
+            </p>
+          ) : null}
+          {canManage ? (
+            <FillCardsButton toAdd={toAdd} firstTime={notSetUp} />
+          ) : (
+            <p className="text-sm text-onwei-blue/70">
+              Ask someone who can manage Insiders to set up the cards.
+            </p>
+          )}
+        </AdminCard>
+      ) : null}
+
+      {!notSetUp ? (
+        <AdminCard className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold text-onwei-blue">
+            Make more cards
+          </h2>
+          <p className="text-sm text-onwei-blue/70">
+            For a new print run. Makes new card codes on top of the{" "}
+            {cards.printed} already made, numbered after the last card. Insiders
+            whose code isn&apos;t on a card yet get the first numbers, the rest
+            are free cards for people who join later. Then download just this
+            batch for the printer below.
+          </p>
+          {canManage ? (
+            <MakeMoreCardsForm
+              nextCard={nextCard}
+              membersWithoutCard={cards.membersWithoutCard}
+              max={MAX_CARDS_PER_BATCH}
+            />
+          ) : (
+            <p className="text-sm text-onwei-blue/70">
+              Ask someone who can manage Insiders to make more cards.
+            </p>
+          )}
+        </AdminCard>
+      ) : null}
 
       <AdminCard className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-onwei-blue">
@@ -468,11 +507,41 @@ async function PrintedCardsTab({ canManage }: { canManage: boolean }) {
         {notSetUp ? (
           <p className="text-sm text-onwei-blue/70">Set up the cards first.</p>
         ) : (
-          <a href="/api/insiders/printed-cards/export" className="self-start">
-            <AdminButton type="button" variant="secondary">
-              Download list for the printer (CSV)
-            </AdminButton>
-          </a>
+          <div className="flex flex-col gap-3">
+            {batches.length > 1 ? (
+              <ul className="flex flex-col gap-2">
+                {batches.map((batch) => (
+                  <li
+                    key={batch.firstCard}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-onwei-blue/15 px-4 py-3 text-sm text-onwei-blue"
+                  >
+                    <span>
+                      Cards {batch.firstCard} to {batch.lastCard} (
+                      {batch.lastCard - batch.firstCard + 1}), made{" "}
+                      {batch.madeAt.toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                        timeZone: "Asia/Kolkata",
+                      })}
+                    </span>
+                    <a
+                      href={`/api/insiders/printed-cards/export?from=${batch.firstCard}&to=${batch.lastCard}`}
+                    >
+                      <AdminButton type="button" variant="secondary">
+                        Download this batch (CSV)
+                      </AdminButton>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <a href="/api/insiders/printed-cards/export" className="self-start">
+              <AdminButton type="button" variant="secondary">
+                Download every card (CSV)
+              </AdminButton>
+            </a>
+          </div>
         )}
       </AdminCard>
     </div>

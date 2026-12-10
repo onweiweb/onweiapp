@@ -24,6 +24,7 @@
     "posthog-js": "^1.438.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "react-zoom-pan-pinch": "4.2.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {

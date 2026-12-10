@@ -318,6 +318,74 @@ export function FillCardsButton({
   );
 }
 
+/** A new print run: make N more cards on top of the ones already made. */
+export function MakeMoreCardsForm({
+  nextCard,
+  membersWithoutCard,
+  max,
+}: {
+  nextCard: number;
+  membersWithoutCard: number;
+  max: number;
+}) {
+  const router = useRouter();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [count, setCount] = useState("200");
+  const [busy, setBusy] = useState(false);
+  const n = Number(count);
+  const valid = Number.isInteger(n) && n >= 1 && n <= max;
+  const forMembers = valid ? Math.min(membersWithoutCard, n) : 0;
+
+  async function run(event: React.FormEvent) {
+    event.preventDefault();
+    if (!valid) return;
+    const ok = await confirm({
+      title: `Make ${n} more cards?`,
+      message: `This makes cards ${nextCard} to ${nextCard + n - 1}${forMembers > 0 ? `. The first ${forMembers} go to Insiders whose code isn't on a card yet` : ""}. Once a card is made it can't be changed or removed, so only do this when you're ready to print.`,
+      confirmLabel: `Make ${n} cards`,
+    });
+    if (!ok) return;
+    setBusy(true);
+    const result = await send("/api/insiders/printed-cards/batch", "POST", {
+      count: n,
+    });
+    setBusy(false);
+    if (!result.ok) {
+      toast(result.error ?? "That didn't work. Try again.", "error");
+      return;
+    }
+    toast(
+      `Made cards ${String(result.firstCard)} to ${String(result.lastCard)}. Download them for the printer below.`,
+      "success",
+    );
+    router.refresh();
+  }
+
+  return (
+    <form onSubmit={run} className="flex flex-wrap items-end gap-3">
+      <Field
+        label="How many cards"
+        hint={`Up to ${max} at a time. They're numbered from ${nextCard}.`}
+      >
+        <AdminInput
+          type="number"
+          min={1}
+          max={max}
+          inputMode="numeric"
+          value={count}
+          onChange={(e) => setCount(e.target.value)}
+          disabled={busy}
+          className="w-32"
+        />
+      </Field>
+      <AdminButton type="submit" disabled={busy || !valid}>
+        {busy ? "Making codes..." : valid ? `Make ${n} cards` : "Make cards"}
+      </AdminButton>
+    </form>
+  );
+}
+
 /**
  * Test send, then the real send in batches until nobody is left. Shows
  * progress as it goes; stopping the page midway is safe (nobody is emailed

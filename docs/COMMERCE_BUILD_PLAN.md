@@ -348,6 +348,9 @@ for its owner anyway).
   for a reprint). Card addresses tab and CSV show the card number to post.
 - Prod rollout: migrate prod, push, then press "Set up 500 cards" on prod admin, download the list and send it to the
   printer. Ask for a proof of a few cards first.
+- More cards (owner, 2026-12-10, client wants 200 more): "Make more cards" makes N cards on top of the pool (up to
+  1000 a press), numbered after the last card; Insiders whose code isn't on a card yet take the first numbers of the
+  batch. Each batch has its own printer download (`?from=N&to=M`).
 - Dev note: DB integration tests that create and delete waitlist rows can use up dev cards (they show as "removed").
   Prod never runs those tests.
 
