@@ -47,98 +47,110 @@ export function ComparisonTable({
         ? `${price(product)} (MRP ${formatCurrency(product.mrpMinorUnits, "INR", "en-IN", { dropZeroPaise: true })})`
         : price(product)
       : rowsOf(product).find((spec) => spec.label === label)?.value;
-  const highlight = (product: ComparisonProduct) =>
-    product.slug === currentSlug ? "rounded-[1rem] ring-2 ring-onwei-blue" : "";
+  const isCurrent = (product: ComparisonProduct) =>
+    product.slug === currentSlug;
+  const money = (paise: number) =>
+    formatCurrency(paise, "INR", "en-IN", { dropZeroPaise: true });
 
-  // Figma 759:3121: one 359px label column, then up to three 307px product
-  // columns with 24px between. The same widths drive the top row (heading and
-  // product photos) and the rows below so they line up.
-  const COLUMN = "w-[19.1875rem] shrink-0";
-  const LABEL_COLUMN = "w-[22.4375rem] shrink-0";
+  // Owner, 2026-12-10: one scroll area for photos and rows so every column
+  // stays with its product; on phones the feature names stay pinned on the
+  // left while products slide under them. The page's own product is a tinted
+  // column with a "You're viewing" badge (it was a thin ring that got cut).
+  const LABEL =
+    "sticky left-0 z-10 w-[6.5rem] shrink-0 desk:static desk:w-[22.4375rem]";
+  const COLUMN = "w-[10.5rem] shrink-0 desk:w-[19.1875rem]";
+  const tint = (product: ComparisonProduct) =>
+    isCurrent(product) ? "bg-onwei-purple/15" : "";
 
   return (
-    <section className="flex flex-col items-center bg-onwei-white px-3 py-14 desk:px-14 desk:py-[4.5rem]">
-      <div className="flex w-full max-w-[90rem] flex-col gap-5">
-        <div className="flex w-full flex-col gap-10 desk:flex-row desk:gap-[3.75rem]">
-          <p className="font-display text-display-md font-bold uppercase leading-[0.9] text-onwei-blue desk:w-[18.6875rem] desk:shrink-0">
-            {heading}
-          </p>
+    <section className="flex flex-col items-center bg-onwei-white py-14 desk:px-14 desk:py-[4.5rem]">
+      <div className="flex w-full max-w-[90rem] flex-col gap-6">
+        <p className="px-3 font-display text-display-md font-bold uppercase leading-[0.9] text-onwei-blue desk:hidden">
+          {heading}
+        </p>
 
-          <div className="w-full overflow-x-auto desk:overflow-visible">
-            <div className="flex min-w-[45rem] gap-6">
+        <div className="no-scrollbar w-full overflow-x-auto pl-3 desk:overflow-visible desk:pl-0">
+          <div className="flex w-max flex-col pr-3 desk:w-full desk:pr-0">
+            {/* Products */}
+            <div className="flex gap-3 desk:gap-6">
+              <div className={`${LABEL} bg-onwei-white`}>
+                <p className="hidden font-display text-display-md font-bold uppercase leading-[0.9] text-onwei-blue desk:block desk:w-[18.6875rem]">
+                  {heading}
+                </p>
+              </div>
               {products.map((product) => (
                 <div
                   key={product.slug}
-                  className={`flex ${COLUMN} flex-col gap-3 ${highlight(product)}`}
+                  className={`flex ${COLUMN} flex-col gap-2 rounded-t-[1.25rem] p-2 desk:gap-3 desk:p-3 ${tint(product)}`}
                 >
-                  <div className="relative h-[20.2837rem] w-full overflow-hidden rounded-[1.25rem]">
+                  <div className="relative h-[11rem] w-full overflow-hidden rounded-[1rem] bg-[#f0e9da] desk:h-[20.2837rem] desk:rounded-[1.25rem]">
                     {product.imageUrl ? (
                       <Image
                         src={product.imageUrl}
                         alt={product.name}
                         fill
-                        sizes="307px"
-                        className="object-contain"
+                        sizes="(min-width: 768px) 307px, 168px"
+                        loading="eager"
+                        className="object-contain mix-blend-multiply"
                       />
                     ) : null}
+                    {isCurrent(product) ? (
+                      <span className="absolute left-2 top-2 rounded-full bg-onwei-blue px-2.5 py-1 font-grotesk text-[length:max(0.625rem,9px)] uppercase tracking-[0.04em] text-onwei-beige">
+                        You&apos;re viewing
+                      </span>
+                    ) : null}
                   </div>
-                  <div className="flex w-full items-center justify-between px-3">
-                    <p className="font-display text-[1.125rem] font-medium uppercase leading-[1.2] text-onwei-blue">
-                      {product.name}
-                      {product.slug === currentSlug ? (
-                        <span className="ml-2 align-middle font-grotesk text-[length:max(0.6875rem,10px)] normal-case text-onwei-blue/70">
-                          (this one)
-                        </span>
-                      ) : null}
-                    </p>
-                    <p className="font-display text-[length:max(0.75rem,11px)] font-medium text-onwei-blue">
-                      {formatCurrency(product.priceMinorUnits, "INR", "en-IN", {
-                        dropZeroPaise: true,
-                      })}
-                    </p>
-                  </div>
-                  {/* Under each photo (owner, 2026-12-10), not below the table. */}
-                  <CtaLink
-                    href={`/product/${product.slug}`}
-                    className="w-full bg-onwei-blue text-onwei-beige"
+                  <p
+                    title={product.name}
+                    className="truncate font-display text-[length:max(0.875rem,12px)] font-medium uppercase leading-[1.2] text-onwei-blue desk:text-[1.125rem]"
                   >
-                    Add to cart
-                  </CtaLink>
+                    {product.name}
+                  </p>
+                  <p className="font-display text-[length:max(0.75rem,11px)] font-medium text-onwei-blue">
+                    {money(product.priceMinorUnits)}
+                  </p>
+                  {isCurrent(product) ? null : (
+                    <CtaLink
+                      href={`/product/${product.slug}`}
+                      className="w-full bg-onwei-blue !px-3 text-onwei-beige"
+                    >
+                      View
+                    </CtaLink>
+                  )}
                 </div>
               ))}
             </div>
-          </div>
-        </div>
 
-        <div className="w-full overflow-x-auto desk:overflow-visible">
-          <div className="flex min-w-[65.5625rem] flex-col">
-            {rowLabels.map((label, rowIndex) => (
-              <div
-                key={label}
-                className={`flex items-center gap-6 py-[1.125rem] ${
-                  rowIndex % 2 === 0 ? "rounded-[1.875rem] bg-onwei-green" : ""
-                }`}
-              >
-                <div className={`${LABEL_COLUMN} flex justify-center`}>
-                  <p className="w-[7.625rem] font-cta text-[length:max(0.75rem,11px)] font-extrabold uppercase text-onwei-blue">
-                    {label}
-                  </p>
-                </div>
-                {products.map((product) => {
-                  const value = valueOf(product, label);
-                  return (
-                    <p
-                      key={product.slug}
-                      className={`${COLUMN} font-grotesk text-body text-onwei-blue ${
-                        product.slug === currentSlug ? "font-semibold" : ""
-                      }`}
-                    >
-                      {value ?? "-"}
+            {/* Features */}
+            {rowLabels.map((label, rowIndex) => {
+              const shaded = rowIndex % 2 === 0;
+              const last = rowIndex === rowLabels.length - 1;
+              return (
+                <div
+                  key={label}
+                  className={`flex items-stretch gap-3 desk:gap-6 ${shaded ? "rounded-[1.25rem] bg-onwei-green desk:rounded-[1.875rem]" : ""}`}
+                >
+                  <div
+                    className={`${LABEL} flex items-center py-3 pl-2 desk:justify-center desk:py-[1.125rem] desk:pl-0 ${shaded ? "rounded-l-[1.25rem] bg-onwei-green" : "bg-onwei-white"}`}
+                  >
+                    <p className="font-cta text-[length:max(0.6875rem,10px)] font-extrabold uppercase text-onwei-blue desk:w-[7.625rem] desk:text-[length:max(0.75rem,11px)]">
+                      {label}
                     </p>
-                  );
-                })}
-              </div>
-            ))}
+                  </div>
+                  {products.map((product) => {
+                    const value = valueOf(product, label);
+                    return (
+                      <p
+                        key={product.slug}
+                        className={`${COLUMN} flex items-center px-2 py-3 font-grotesk text-[length:max(0.8125rem,12px)] text-onwei-blue desk:px-3 desk:py-[1.125rem] desk:text-body ${tint(product)} ${isCurrent(product) ? "font-semibold" : ""} ${last && isCurrent(product) ? "rounded-b-[1.25rem]" : ""}`}
+                      >
+                        {value ?? "-"}
+                      </p>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
