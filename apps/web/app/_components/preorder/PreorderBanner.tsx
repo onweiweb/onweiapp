@@ -1,5 +1,7 @@
 "use client";
 
+import type { PreorderPublicStatus } from "@onwei/core";
+
 import type { PreorderPublicTier } from "@onwei/core";
 import Link from "next/link";
 import Image from "@/_components/ScaledImage";
@@ -95,8 +97,13 @@ function LapCard({
   );
 }
 
-export function PreorderBanner() {
-  const status = usePreorderStatus();
+export function PreorderBanner({
+  initial = null,
+}: {
+  /** The server's answer, so the banner is in the first paint. */
+  initial?: PreorderPublicStatus | null;
+}) {
+  const status = usePreorderStatus(initial);
   if (!status?.live) return null;
   const live = status.tiers[status.liveIndex];
   if (!live) return null;

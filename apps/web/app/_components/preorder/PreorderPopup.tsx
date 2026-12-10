@@ -576,7 +576,7 @@ export function PreorderPopup() {
   if (!visible || !status?.live) return null;
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-[rgba(22,24,69,0.62)] desk:items-center desk:p-6"
+      className="popup-backdrop-in fixed inset-0 z-[70] flex items-end justify-center bg-[rgba(22,24,69,0.62)] desk:items-center desk:p-6"
       onClick={(event) => {
         if (event.target === event.currentTarget) close();
       }}
@@ -619,7 +619,7 @@ export function PreorderPopup() {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative z-10 w-full outline-none desk:w-auto desk:max-h-[calc(100dvh-3rem)] desk:overflow-y-auto"
+        className="popup-panel-in relative z-10 w-full outline-none desk:w-auto desk:max-h-[calc(100dvh-3rem)] desk:overflow-y-auto"
       >
         <Body status={status} now={now} onClose={close} titleId={titleId} />
       </div>

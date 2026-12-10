@@ -173,9 +173,9 @@ body {
   }
 }
 
-/* Pages fade in instead of popping in (app/template.tsx). Opacity only:
-   a transform here would break position: fixed and sticky inside pages. */
-@keyframes onwei-page-in {
+/* Pop-ups ease in instead of snapping on (owner, 2026-12-10). Opacity and
+   a short rise only; nothing for people who ask for less motion. */
+@keyframes onwei-fade-in {
   from {
     opacity: 0;
   }
@@ -183,11 +183,25 @@ body {
     opacity: 1;
   }
 }
-.page-in {
-  animation: onwei-page-in 220ms ease-out;
+@keyframes onwei-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.popup-backdrop-in {
+  animation: onwei-fade-in 220ms ease-out;
+}
+.popup-panel-in {
+  animation: onwei-rise-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @media (prefers-reduced-motion: reduce) {
-  .page-in {
+  .popup-backdrop-in,
+  .popup-panel-in {
     animation: none;
   }
 }

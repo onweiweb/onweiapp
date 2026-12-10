@@ -7,7 +7,10 @@ import { SearchLink } from "./SearchLink";
 import { NAV_LINKS } from "./navLinks";
 import { CartButton } from "./commerce/CartButton";
 import { PreorderBanner } from "./preorder/PreorderBanner";
-import { cachedListHiddenCategorySlugs } from "../../lib/cachedCatalog";
+import {
+  cachedListHiddenCategorySlugs,
+  cachedPreorderStatus,
+} from "../../lib/cachedCatalog";
 import { showsCategoryLink } from "../../lib/hiddenCategories";
 
 // inverted swaps blue and green throughout (used by the About page): blue
@@ -16,10 +19,12 @@ import { showsCategoryLink } from "../../lib/hiddenCategories";
 // The same header on every page (owner, 2026-11-24). About Us and Contact
 // used to have their own (wordmark logo, no insiders, shipping line only).
 export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
-  const [hiddenSlugs, { freeShippingThreshold }] = await Promise.all([
-    cachedListHiddenCategorySlugs(),
-    getStoreSettings(),
-  ]);
+  const [hiddenSlugs, { freeShippingThreshold }, preorderStatus] =
+    await Promise.all([
+      cachedListHiddenCategorySlugs(),
+      getStoreSettings(),
+      cachedPreorderStatus().catch(() => null),
+    ]);
   const links = NAV_LINKS.filter((link) =>
     showsCategoryLink(link.href, hiddenSlugs),
   );
@@ -190,7 +195,7 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
           </div>
         </nav>
       </header>
-      <PreorderBanner />
+      <PreorderBanner initial={preorderStatus} />
     </>
   );
 }

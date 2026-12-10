@@ -19,6 +19,8 @@ import {
   listRelatedProducts,
   listSurfaceReviews,
   listValueProps,
+  getPreorderPublicStatus,
+  type PreorderPublicStatus,
 } from "@onwei/core";
 
 // Homepage/Collection/PDP call these directly with no cache config at all,
@@ -147,4 +149,17 @@ export const cachedListHiddenCategorySlugs = unstable_cache(
   listHiddenCategorySlugs,
   ["catalog:listHiddenCategorySlugs"],
   { revalidate: REVALIDATE_SECONDS, tags: TAGS },
+);
+
+// The pre-order banner's answer, read on the server so the banner is in the
+// first paint instead of popping in (and pushing the page down) after the
+// browser asks /api/preorder/status (owner, 2026-12-10). Sent through JSON so
+// it has the same shape the browser gets from that route.
+export const cachedPreorderStatus = unstable_cache(
+  async (): Promise<PreorderPublicStatus> =>
+    JSON.parse(
+      JSON.stringify(await getPreorderPublicStatus()),
+    ) as PreorderPublicStatus,
+  ["catalog:preorderPublicStatus"],
+  { revalidate: 30, tags: TAGS },
 );

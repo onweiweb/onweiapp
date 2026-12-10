@@ -15,7 +15,9 @@ function PointGroup({ points }: { points: readonly string[] }) {
     <div className="flex shrink-0 items-center">
       {repeated.map((point, index) => (
         <div key={index} className="flex shrink-0 items-center">
-          <p className="w-[15rem] text-center font-grotesk text-[length:max(0.875rem,11px)] uppercase leading-[1.25] text-onwei-white desk:w-[17.9375rem]">
+          {/* One line each, however long (owner, 2026-12-10: a fixed width
+              wrapped long points onto three lines). */}
+          <p className="whitespace-nowrap font-grotesk text-[length:max(0.875rem,11px)] uppercase leading-[1.25] text-onwei-white">
             {point}
           </p>
           <Image

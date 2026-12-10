@@ -30,8 +30,14 @@ function load(): Promise<PreorderPublicStatus | null> {
   return pending;
 }
 
-export function usePreorderStatus(): PreorderPublicStatus | null {
-  const [status, setStatus] = useState<PreorderPublicStatus | null>(null);
+/**
+ * `initial` is the server's answer (SiteHeader passes it to the banner) so the
+ * banner is there from the first paint; the browser still refreshes it.
+ */
+export function usePreorderStatus(
+  initial: PreorderPublicStatus | null = null,
+): PreorderPublicStatus | null {
+  const [status, setStatus] = useState<PreorderPublicStatus | null>(initial);
   useEffect(() => {
     let alive = true;
     void load().then((s) => {
