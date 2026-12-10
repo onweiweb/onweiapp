@@ -659,3 +659,4 @@ export {
   recordRepayment,
   RepaymentError,
 } from "./commerce/repayment";
+export { unpaidAmount } from "./commerce/paymentGap";

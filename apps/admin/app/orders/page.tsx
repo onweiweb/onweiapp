@@ -7,6 +7,7 @@ import {
   istDayRange,
   readIthinkConfig,
   formatIstDate,
+  unpaidAmount,
 } from "@onwei/core";
 import { prisma } from "@onwei/database";
 import { UpdateAllShipmentsButton } from "../_components/OrderDelivery";
@@ -81,7 +82,17 @@ export default async function OrdersPage({
   const [fetched, total] = await Promise.all([
     prisma.order.findMany({
       where,
-      include: { customer: true },
+      include: {
+        customer: true,
+        payments: {
+          select: {
+            provider: true,
+            status: true,
+            amount: true,
+            refundedAmount: true,
+          },
+        },
+      },
       orderBy: [{ placedAt: "desc" }, { id: "desc" }],
       ...pageWindow(page),
     }),
@@ -217,6 +228,15 @@ export default async function OrdersPage({
                   <AdminBadge tone={orderStatusTone(order.status)}>
                     {ORDER_STATUS_LABELS[order.status]}
                   </AdminBadge>
+                  {unpaidAmount(order) > 0 ? (
+                    <span className="mt-1 block">
+                      <AdminBadge tone="problem">
+                        Not paid, ₹
+                        {(unpaidAmount(order) / 100).toLocaleString("en-IN")}{" "}
+                        refunded
+                      </AdminBadge>
+                    </span>
+                  ) : null}
                 </AdminTableCell>
                 <AdminTableCell>
                   {order.currency} {order.total.toString()}

@@ -117,9 +117,18 @@ export default async function OrderDetailPage({
         title={`Order ${order.orderNumber}`}
         description={`${order.customer.name ?? order.contactEmail ?? order.contactPhone ?? "Customer"} · ${order.placedAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} · ${isCod ? "Cash on delivery" : "Paid online"}`}
         actions={
-          <AdminBadge tone={orderStatusTone(order.status)}>
-            {ORDER_STATUS_LABELS[order.status]}
-          </AdminBadge>
+          <span className="flex flex-wrap items-center gap-2">
+            <AdminBadge tone={orderStatusTone(order.status)}>
+              {ORDER_STATUS_LABELS[order.status]}
+            </AdminBadge>
+            {owed > 0 &&
+            order.paymentMethod === "RAZORPAY" &&
+            !["PENDING", "CANCELLED", "REFUNDED"].includes(order.status) ? (
+              <AdminBadge tone="problem">
+                Not paid, {money(owed / 100)} refunded
+              </AdminBadge>
+            ) : null}
+          </span>
         }
       />
 
