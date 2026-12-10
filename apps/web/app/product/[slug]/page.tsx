@@ -152,6 +152,15 @@ export default async function ProductPage({
         insider: price.insider < price.selling ? money(price.insider) : null,
         insiderPercent: price.insiderPercent,
         insiderNote: price.insiderNote,
+        insiderPercentOff:
+          price.insider < price.selling
+            ? Math.round(
+                ((Math.max(price.mrp ?? 0, price.selling) - price.insider) /
+                  Math.max(price.mrp ?? 0, price.selling)) *
+                  100,
+              )
+            : 0,
+        fullPrice: money(Math.max(price.mrp ?? 0, price.selling)),
       },
     ]),
   );

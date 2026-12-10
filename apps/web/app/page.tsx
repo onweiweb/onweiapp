@@ -282,14 +282,20 @@ function TestimonialTile({
   review,
   image,
   crop = false,
+  fallback,
 }: {
   review: ReviewListItem | undefined;
   image: string;
   // The pickleball photo is a pre-cropped export placed with offsets
   // (Figma 758:2329), the yoga one fills the tile (758:2637).
   crop?: boolean;
+  /**
+   * Owner, 2026-12-10: with no review picked for the homepage yet, the tile
+   * still shows its photo with a short line and a shop button. A review
+   * picked in admin (Homepage hero) takes its place by itself.
+   */
+  fallback: { line: string; href: string; cta: string };
 }) {
-  if (!review) return null;
   return (
     <div className="relative flex h-[26.25rem] w-full max-w-[23.4375rem] shrink-0 flex-col items-center justify-center gap-8 overflow-hidden rounded-[1.875rem] p-8 max-desk:hidden desk:h-[31.125rem] desk:gap-14">
       <Image
@@ -305,23 +311,39 @@ function TestimonialTile({
         aria-hidden
       />
       <div className="absolute inset-0 bg-black/50" />
-      <div className="relative flex flex-col items-center gap-8 text-center text-onwei-beige">
-        <StarRow count={review.rating} />
-        {review.title ? (
-          <p className="font-grotesk text-body font-bold">{review.title}</p>
-        ) : null}
-        <p className="max-w-[17.0625rem] font-grotesk text-body">
-          {review.body}
-        </p>
-      </div>
-      <Image
-        src="/images/product-grid/carousel-dots.svg"
-        alt=""
-        width={68}
-        height={10}
-        aria-hidden
-        className="relative"
-      />
+      {review ? (
+        <>
+          <div className="relative flex flex-col items-center gap-8 text-center text-onwei-beige">
+            <StarRow count={review.rating} />
+            {review.title ? (
+              <p className="font-grotesk text-body font-bold">{review.title}</p>
+            ) : null}
+            <p className="max-w-[17.0625rem] font-grotesk text-body">
+              {review.body}
+            </p>
+          </div>
+          <Image
+            src="/images/product-grid/carousel-dots.svg"
+            alt=""
+            width={68}
+            height={10}
+            aria-hidden
+            className="relative"
+          />
+        </>
+      ) : (
+        <div className="relative flex flex-col items-center gap-8 text-center text-onwei-beige">
+          <p className="font-display text-[2.25rem] font-bold uppercase leading-[0.95]">
+            {fallback.line}
+          </p>
+          <CtaLink
+            href={fallback.href}
+            className="bg-onwei-beige text-onwei-blue"
+          >
+            {fallback.cta}
+          </CtaLink>
+        </div>
+      )}
     </div>
   );
 }
@@ -333,11 +355,13 @@ function ShopPanel({
   testimonial,
   tileImage,
   cropTile = false,
+  fallback,
 }: {
   products: ProductListItem[];
   testimonial: ReviewListItem | undefined;
   tileImage: string;
   cropTile?: boolean;
+  fallback: { line: string; href: string; cta: string };
 }) {
   return (
     // Mobile (node 761:4877 "Shop"): a horizontal-scroll carousel, not a
@@ -347,10 +371,15 @@ function ShopPanel({
       gap="gap-8"
       // Owner, 2026-12-10: a full row (tile + 3 cards) spreads edge to
       // edge; fewer sit side by side from the left instead of leaving gaps.
-      className={`max-w-[90rem] items-start desk:flex-wrap ${products.length + (testimonial ? 1 : 0) >= 4 ? "desk:justify-between" : "desk:justify-start desk:gap-x-8"}`}
+      className={`max-w-[90rem] items-start desk:flex-wrap ${products.length + 1 >= 4 ? "desk:justify-between" : "desk:justify-start desk:gap-x-8"}`}
       trackClassName="hidden"
     >
-      <TestimonialTile review={testimonial} image={tileImage} crop={cropTile} />
+      <TestimonialTile
+        review={testimonial}
+        image={tileImage}
+        crop={cropTile}
+        fallback={fallback}
+      />
       {products.map((product) => (
         <ProductCard key={product.id} product={product} eager />
       ))}
@@ -648,6 +677,11 @@ export default async function HomePage() {
           testimonial={heroTestimonial[0]}
           tileImage="/images/product-grid/testimonial-bg.png"
           cropTile
+          fallback={{
+            line: "Made for everyday play",
+            href: "/collection/pickleball",
+            cta: "Shop pickleball",
+          }}
         />
       ),
     },
@@ -659,6 +693,11 @@ export default async function HomePage() {
           products={(pilatesCollection?.products ?? []).slice(0, 3)}
           testimonial={heroTestimonial[0]}
           tileImage="/images/product-grid/testimonial-bg-yoga.png"
+          fallback={{
+            line: "Movement, your own way",
+            href: "/collection/pilates",
+            cta: "Shop pilates",
+          }}
         />
       ),
     },
