@@ -387,6 +387,10 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   `https://www.onwei.in/account/orders/{{1}}` filled with the order number. Checkout always takes an email now (filled in
   with Edit for Insiders), so every confirmed order gets its email.
 - Review sections (homepage wall, collection, product page) are hidden when there are no reviews (owner, 2026-12-10).
+- Payments never refund themselves (fixed 2026-12-10): checkout and the Razorpay webhook (payment.authorized,
+  payment.captured, order.paid) report the same payment at once; `markOrderPaid` locks the order row and re-checks the
+  payment inside the lock. A late or second payment is flagged on the order (`needsAttention`) for staff to refund.
+  Before the fix the second report refunded the only payment while the order stayed Confirmed.
 - Customers cancel their own order from My Account any time before it ships (owner, 2026-12-10): `cancelOrderByCustomer`
   (core `adminOrders.ts`) shares the staff cancel (courier booking first, stock back, coupons released, full online
   refund), sends the refund email and Cancelled/Refund WhatsApps, and staff get an alert email. Audit rows are SYSTEM

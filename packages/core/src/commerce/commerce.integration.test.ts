@@ -442,7 +442,47 @@ describe.skipIf(!process.env.DATABASE_URL)(
       fetchStub.mockRestore();
     });
 
-    it("releases an unpaid order after the hold, and refunds a payment that arrives late", async () => {
+    it("confirms once and refunds nothing when the same payment is reported at the same moment", async () => {
+      await setStock(5);
+      const fetchStub = stubRazorpay();
+      const buyer = await makeCustomer();
+      await addToCart({ customerId: buyer.id }, variantId, 1);
+      const view = await getCartView(
+        { customerId: buyer.id },
+        { paymentMethod: "RAZORPAY" },
+      );
+      const result = await placeOrder({
+        customerId: buyer.id,
+        addressId: buyer.addressId,
+        paymentMethod: "RAZORPAY",
+        expectedTotal: view.pricing.total,
+        razorpay,
+      });
+      if (!result.ok || !result.razorpay) throw new Error("order failed");
+      // Checkout, payment.captured and order.paid, all at once.
+      const report = () =>
+        markOrderPaid({
+          razorpayOrderId: result.razorpay!.orderId,
+          paymentId: `pay_${TAG}_race`,
+          amountPaise: result.total,
+          method: "card",
+          razorpay,
+        });
+      const outcomes = await Promise.all([report(), report(), report()]);
+      const statuses = outcomes.map((o) => (o.ok ? o.status : o.reason));
+      expect(statuses.filter((s) => s === "CONFIRMED")).toHaveLength(1);
+      expect(statuses.filter((s) => s === "ALREADY_CONFIRMED")).toHaveLength(2);
+      const order = await prisma.order.findUniqueOrThrow({
+        where: { id: result.orderId },
+        include: { refunds: true },
+      });
+      expect(order.status).toBe("CONFIRMED");
+      expect(order.refunds).toHaveLength(0);
+      expect(order.needsAttention).toBeNull();
+      fetchStub.mockRestore();
+    });
+
+    it("releases an unpaid order after the hold, and flags (never refunds) a payment that arrives late", async () => {
       await setStock(5);
       const fetchStub = stubRazorpay();
       const buyer = await makeCustomer();
@@ -481,13 +521,13 @@ describe.skipIf(!process.env.DATABASE_URL)(
         amountPaise: result.total,
         razorpay,
       });
-      expect(late).toMatchObject({ ok: true, status: "REFUNDING" });
+      expect(late).toMatchObject({ ok: true, status: "NEEDS_REVIEW" });
       const order = await prisma.order.findUniqueOrThrow({
         where: { id: result.orderId },
         include: { refunds: true },
       });
-      expect(order.needsAttention).toContain("refunded automatically");
-      expect(order.refunds).toHaveLength(1);
+      expect(order.needsAttention).toContain("Paid after the order was closed");
+      expect(order.refunds).toHaveLength(0);
       expect(await stock()).toEqual({ onHand: 5, reserved: 0 });
       fetchStub.mockRestore();
     });

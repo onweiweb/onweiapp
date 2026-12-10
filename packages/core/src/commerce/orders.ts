@@ -629,14 +629,21 @@ export type MarkPaidResult =
       orderId: string;
       orderNumber: string;
     }
-  | { ok: true; status: "REFUNDING"; orderId: string; orderNumber: string }
+  /**
+   * Paid, but the order was already closed (cancelled after the hold ran
+   * out) or already paid by a different payment. Never refunded by itself:
+   * staff check it and refund from the order page (owner, 2026-12-10).
+   */
+  | { ok: true; status: "NEEDS_REVIEW"; orderId: string; orderNumber: string }
   | { ok: false; reason: "NOT_FOUND" | "AMOUNT_MISMATCH" };
 
 /**
  * A captured Razorpay payment. Called by the checkout handler and by the
  * webhook; whichever comes second finds the payment already recorded and
- * changes nothing. Paid after the hold expired, or paid twice: the money is
- * refunded automatically and the order is flagged for staff.
+ * changes nothing (the order row is locked while a payment is recorded).
+ * Paid after the hold expired, or paid twice by a different payment: the
+ * order is flagged for staff, who check and refund. Nothing is refunded
+ * automatically (owner, 2026-12-10, after the same payment was refunded).
  */
 /** Which order a Razorpay order pays for, and what it should pay (its total). */
 async function paymentTarget(razorpayOrderId: string) {
@@ -700,7 +707,24 @@ export async function markOrderPaid(input: {
     return { ok: false, reason: "AMOUNT_MISMATCH" };
   }
 
+  // The browser (checkout) and Razorpay's webhook report the same payment at
+  // nearly the same moment. Lock the order so they run one after the other,
+  // then look again: whoever comes second finds this payment recorded and
+  // stops. Before this lock (fixed 2026-12-10) the second one saw a
+  // confirmed order, took it for a second payment and refunded the only one.
   const outcome = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${order.id} FOR UPDATE`;
+    const recorded = await tx.payment.findUnique({
+      where: {
+        provider_providerPaymentId: {
+          provider: "razorpay",
+          providerPaymentId: input.paymentId,
+        },
+      },
+      select: { status: true },
+    });
+    if (recorded?.status === "SUCCESS" || recorded?.status === "REFUNDED")
+      return "ALREADY" as const;
     await upsertPayment(tx, order.id, input, "SUCCESS");
     const claimed = await tx.order.updateMany({
       where: { id: order.id, status: "PENDING" },
@@ -735,18 +759,32 @@ export async function markOrderPaid(input: {
       );
       return "CONFIRMED" as const;
     }
+    // A real second payment, or one after the order closed: money kept,
+    // flagged for staff, never refunded automatically.
+    const current = await tx.order.findUniqueOrThrow({
+      where: { id: order.id },
+      select: { status: true },
+    });
     await tx.order.update({
       where: { id: order.id },
       data: {
         needsAttention:
-          order.status === "CANCELLED"
-            ? "Paid after the payment window closed. The payment is being refunded automatically."
-            : "This order was paid twice. The second payment is being refunded automatically.",
+          current.status === "CANCELLED"
+            ? `Paid after the order was closed (payment ${input.paymentId}). Check it, then refund it from this page or reopen the order.`
+            : `This order was paid twice (second payment ${input.paymentId}). Check in Razorpay, then refund the extra payment from this page.`,
       },
     });
-    return "REFUND" as const;
+    return "REVIEW" as const;
   });
 
+  if (outcome === "ALREADY") {
+    return {
+      ok: true,
+      status: "ALREADY_CONFIRMED",
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+    };
+  }
   if (outcome === "CONFIRMED") {
     return {
       ok: true,
@@ -755,17 +793,9 @@ export async function markOrderPaid(input: {
       orderNumber: order.orderNumber,
     };
   }
-  await refundPayment({
-    orderId: order.id,
-    paymentId: input.paymentId,
-    amountPaise: input.amountPaise,
-    note: "Automatic refund: payment arrived after the order was closed or was a duplicate",
-    razorpay: input.razorpay,
-    staffUserId: null,
-  });
   return {
     ok: true,
-    status: "REFUNDING",
+    status: "NEEDS_REVIEW",
     orderId: order.id,
     orderNumber: order.orderNumber,
   };
