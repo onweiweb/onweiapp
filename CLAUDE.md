@@ -387,6 +387,10 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   `https://www.onwei.in/account/orders/{{1}}` filled with the order number. Checkout always takes an email now (filled in
   with Edit for Insiders), so every confirmed order gets its email.
 - Review sections (homepage wall, collection, product page) are hidden when there are no reviews (owner, 2026-12-10).
+- Review request email (owner, 2026-12-10): a daily cron (`/api/cron/review-requests`, 11:00 IST) emails orders delivered
+  5 to 30 days ago, once (`Order.reviewRequestedAt`). Stars link to `/review?t=...&rating=N` (signed with
+  REVIEW_LINK_SECRET or SESSION_JWT_SECRET); reviews save as source EMAIL, Verified, unapproved, one per product per order
+  (core `reviews/reviewRequest.ts`).
 - Payments never refund themselves (fixed 2026-12-10): checkout and the Razorpay webhook (payment.authorized,
   payment.captured, order.paid) report the same payment at once; `markOrderPaid` locks the order row and re-checks the
   payment inside the lock. A late or second payment is flagged on the order (`needsAttention`) for staff to refund.

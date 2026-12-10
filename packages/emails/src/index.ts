@@ -55,3 +55,7 @@ export {
   sanitizeNewsletterHtml,
 } from "./templates/newsletterEmail";
 export type { NewsletterEmailInput } from "./templates/newsletterEmail";
+export {
+  renderReviewRequestEmail,
+  type ReviewRequestEmailInput,
+} from "./templates/reviewRequestEmail";

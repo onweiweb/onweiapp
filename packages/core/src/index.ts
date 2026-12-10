@@ -661,3 +661,12 @@ export {
   RepaymentError,
 } from "./commerce/repayment";
 export { unpaidAmount } from "./commerce/paymentGap";
+export {
+  getReviewLink,
+  readReviewLinkToken,
+  reviewLinkToken,
+  sendDueReviewRequests,
+  submitOrderReview,
+  REVIEW_REQUEST_DAYS_AFTER_DELIVERY,
+  type OrderReviewResult,
+} from "./reviews/reviewRequest";

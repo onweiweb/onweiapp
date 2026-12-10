@@ -453,6 +453,8 @@ model Order {
   codRemittedAt           DateTime?
   shippedAt               DateTime?
   deliveredAt             DateTime?
+  // The "how was it?" review email went out (5 days after delivery, once).
+  reviewRequestedAt       DateTime?
   trackingNumber          String?
   courierName             String?
   cancelReason            String?
