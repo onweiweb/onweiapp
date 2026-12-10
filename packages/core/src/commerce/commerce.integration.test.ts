@@ -153,6 +153,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
               { status: 200 },
             );
           }
+          // The clean-up asks Razorpay for an order's payment attempts
+          // before cancelling it: none here.
+          if (/\/orders\/[^/]+\/payments$/.test(target)) {
+            return new Response(JSON.stringify({ items: [] }), { status: 200 });
+          }
           if (target.includes("/refund")) {
             const body = JSON.parse(String((init as RequestInit).body)) as {
               amount: number;
@@ -505,7 +510,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
         where: { id: result.orderId },
         data: { reservationExpiresAt: new Date(Date.now() - 1000) },
       });
-      expect(await releaseExpiredOrders()).toBeGreaterThanOrEqual(1);
+      expect(
+        await releaseExpiredOrders(new Date(), razorpay),
+      ).toBeGreaterThanOrEqual(1);
       expect(await stock()).toEqual({ onHand: 5, reserved: 0 });
       expect(
         (
@@ -526,7 +533,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
         where: { id: result.orderId },
         include: { refunds: true },
       });
-      expect(order.needsAttention).toContain("Paid after the order was closed");
+      expect(order.needsAttention).toContain(
+        "Paid after the order was cancelled",
+      );
       expect(order.refunds).toHaveLength(0);
       expect(await stock()).toEqual({ onHand: 5, reserved: 0 });
       fetchStub.mockRestore();

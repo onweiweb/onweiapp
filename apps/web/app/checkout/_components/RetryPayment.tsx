@@ -64,20 +64,17 @@ export function RetryPayment({
       orderNumber,
       prefill,
       onSuccess: async (payment) => {
-        const verify = await fetch("/api/checkout/verify", {
+        // Razorpay said it was paid. If our check fails (network, a slow reply)
+        // the order page shows "Confirming" and updates once Razorpay tells us
+        // directly; never "payment failed" for money that was taken (audit
+        // 2026-12-10).
+        await fetch("/api/checkout/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payment),
         }).catch(() => null);
-        const result = (await verify?.json().catch(() => null)) as {
-          ok: boolean;
-        } | null;
         void refresh();
-        goAfterRazorpay(
-          result?.ok
-            ? `/checkout/success?order=${orderNumber}`
-            : `/checkout/failed?order=${orderNumber}`,
-        );
+        goAfterRazorpay(`/checkout/success?order=${orderNumber}`);
       },
       onFailure: (reason) => {
         setWorking(false);

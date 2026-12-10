@@ -507,6 +507,7 @@ export {
   markRefundStatus,
   cancelUnpaidOrder,
   releaseExpiredOrders,
+  releaseExpiredOrdersDetailed,
   refundPayment,
   getRetryPayment,
   confirmRazorpayPayment,

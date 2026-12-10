@@ -1,5 +1,6 @@
 import { checkDeliveryPincode } from "../logistics/orderShipments";
 import { sendRefundEmail } from "./refundEmail";
+import { alertStaff, flagOrder, flagOrderAndAlert } from "./attention";
 import { Prisma, prisma } from "@onwei/database";
 import { toMinorUnits } from "../catalog/helpers";
 import { gstPortion } from "../pricing/engine";
@@ -7,9 +8,12 @@ import {
   captureRazorpayPayment,
   createRazorpayOrder,
   createRazorpayRefund,
+  fetchRazorpayOrderPayments,
   fetchRazorpayPayment,
+  getRazorpayConfig,
   RazorpayError,
   type RazorpayConfig,
+  type RazorpayPayment,
 } from "../payments/razorpay";
 import {
   getCartView,
@@ -50,6 +54,8 @@ export type PlaceOrderResult =
         orderId: string;
         amount: number;
         currency: "INR";
+        /** When the stock hold ends: the payment window closes then. */
+        holdEndsAt: string;
       };
     }
   | {
@@ -104,15 +110,30 @@ export function isUniqueViolation(error: unknown, field: string): boolean {
   );
 }
 
-/** Cancels this customer's other unpaid orders so they don't hold stock twice. */
+/**
+ * Cancels this customer's other unpaid orders so they don't hold stock twice,
+ * except one that's being paid right now (a payment attempt is open at
+ * Razorpay, e.g. UPI waiting for approval in another tab). If Razorpay can't
+ * be asked, the order is left alone (audit 2026-12-10).
+ */
 export async function supersedePendingOrders(
   customerId: string,
+  razorpay: RazorpayConfig | null = getRazorpayConfig(),
 ): Promise<void> {
   const pending = await prisma.order.findMany({
     where: { customerId, status: "PENDING", paymentMethod: "RAZORPAY" },
-    select: { id: true },
+    select: { id: true, razorpayOrderId: true },
   });
   for (const order of pending) {
+    if (order.razorpayOrderId) {
+      if (!razorpay) continue;
+      const attempts = await fetchRazorpayOrderPayments(
+        razorpay,
+        order.razorpayOrderId,
+      ).catch(() => null);
+      if (!attempts) continue;
+      if (attempts.some((p) => p.status !== "failed")) continue;
+    }
     await cancelUnpaidOrder(order.id, "Replaced by a newer checkout");
   }
 }
@@ -130,7 +151,9 @@ export async function placeOrder(input: {
    */
   email?: string | null;
 }): Promise<PlaceOrderResult> {
-  await releaseExpiredOrders();
+  // Only orders that never reached Razorpay; the clean-up job checks the
+  // rest with Razorpay first (no slow calls here, at checkout).
+  await releaseExpiredOrders(new Date(), null);
   if (await shopIsPreorderOnly()) return { ok: false, reason: "PREORDER_ONLY" };
 
   const identity = await getCustomerIdentity(input.customerId);
@@ -160,7 +183,7 @@ export async function placeOrder(input: {
     return { ok: false, reason: "COD_NOT_AVAILABLE_HERE" };
   }
 
-  await supersedePendingOrders(input.customerId);
+  await supersedePendingOrders(input.customerId, input.razorpay);
 
   const settings = await getStoreSettings();
   const view = await getCartView(
@@ -523,6 +546,7 @@ export async function placeOrder(input: {
         orderId: rzp.id,
         amount: pricing.total,
         currency: "INR",
+        holdEndsAt: holdUntil.toISOString(),
       },
     };
   } catch (error) {
@@ -601,25 +625,74 @@ export async function cancelUnpaidOrder(
   });
 }
 
-/** Cancels unpaid orders whose hold has run out. Safe to call often. */
+/**
+ * Cancels unpaid orders whose hold has run out. Safe to call often.
+ *
+ * Before cancelling, Razorpay is asked whether the order was paid after all
+ * (audit 2026-12-10: a customer could pay and close the tab while our webhook
+ * missed it). A paid one is confirmed instead. If Razorpay can't be asked,
+ * the order waits for the next run, for up to a day, then is cancelled.
+ */
 export async function releaseExpiredOrders(
   now: Date = new Date(),
+  razorpay: RazorpayConfig | null = getRazorpayConfig(),
 ): Promise<number> {
+  return (await releaseExpiredOrdersDetailed(now, razorpay)).released;
+}
+
+/** The same, also listing orders the check found paid (to email and ship). */
+export async function releaseExpiredOrdersDetailed(
+  now: Date = new Date(),
+  razorpay: RazorpayConfig | null = getRazorpayConfig(),
+): Promise<{ released: number; confirmed: string[] }> {
+  const confirmed: string[] = [];
   const expired = await prisma.order.findMany({
     where: {
       status: "PENDING",
       paymentMethod: "RAZORPAY",
       reservationExpiresAt: { lt: now },
     },
-    select: { id: true },
+    select: { id: true, razorpayOrderId: true, reservationExpiresAt: true },
     take: 50,
   });
   let released = 0;
   for (const order of expired) {
+    // Without Razorpay keys a paid-but-unreported order can't be told apart
+    // from an unpaid one: leave it for the clean-up job, which has them.
+    if (!razorpay && order.razorpayOrderId) continue;
+    if (razorpay && order.razorpayOrderId) {
+      let attempts: RazorpayPayment[];
+      try {
+        attempts = await fetchRazorpayOrderPayments(
+          razorpay,
+          order.razorpayOrderId,
+        );
+      } catch (error) {
+        console.error("[orders] couldn't check payments before release", error);
+        const dayOld =
+          (order.reservationExpiresAt?.getTime() ?? 0) <
+          now.getTime() - 24 * 60 * 60 * 1000;
+        if (!dayOld) continue;
+        attempts = [];
+      }
+      const paid = attempts.find(
+        (p) => p.status === "captured" || p.status === "authorized",
+      );
+      if (paid) {
+        const result = await confirmRazorpayPayment({
+          razorpayOrderId: order.razorpayOrderId,
+          paymentId: paid.id,
+          razorpay,
+        });
+        if (result.ok && "status" in result && result.status === "CONFIRMED")
+          confirmed.push(order.id);
+        continue;
+      }
+    }
     if (await cancelUnpaidOrder(order.id, "Payment not completed in time"))
       released++;
   }
-  return released;
+  return { released, confirmed };
 }
 
 export type MarkPaidResult =
@@ -676,6 +749,19 @@ export async function markOrderPaid(input: {
   if (!target) return { ok: false, reason: "NOT_FOUND" };
   const { order } = target;
 
+  // Amount first: a payment that doesn't match the order never confirms it,
+  // however often it's reported (audit 2026-12-10).
+  if (input.amountPaise !== target.expected) {
+    const note =
+      "A payment came in for a different amount than the order total. Check it in Razorpay before shipping, and refund or ask for the difference.";
+    const added = await prisma.$transaction(async (tx) => {
+      await upsertPayment(tx, order.id, input, "SUCCESS");
+      return flagOrder(tx, order.id, note);
+    });
+    if (added) await alertStaff(order.id, note);
+    return { ok: false, reason: "AMOUNT_MISMATCH" };
+  }
+
   const existing = await prisma.payment.findUnique({
     where: {
       provider_providerPaymentId: {
@@ -693,25 +779,12 @@ export async function markOrderPaid(input: {
     };
   }
 
-  if (input.amountPaise !== target.expected) {
-    await prisma.$transaction(async (tx) => {
-      await upsertPayment(tx, order.id, input, "SUCCESS");
-      await tx.order.update({
-        where: { id: order.id },
-        data: {
-          needsAttention:
-            "Payment amount doesn't match the order total. Check in Razorpay before shipping.",
-        },
-      });
-    });
-    return { ok: false, reason: "AMOUNT_MISMATCH" };
-  }
-
   // The browser (checkout) and Razorpay's webhook report the same payment at
   // nearly the same moment. Lock the order so they run one after the other,
   // then look again: whoever comes second finds this payment recorded and
   // stops. Before this lock (fixed 2026-12-10) the second one saw a
   // confirmed order, took it for a second payment and refunded the only one.
+  let reviewNote: string | null = null;
   const outcome = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${order.id} FOR UPDATE`;
     const recorded = await tx.payment.findUnique({
@@ -765,17 +838,15 @@ export async function markOrderPaid(input: {
       where: { id: order.id },
       select: { status: true },
     });
-    await tx.order.update({
-      where: { id: order.id },
-      data: {
-        needsAttention:
-          current.status === "CANCELLED"
-            ? `Paid after the order was closed (payment ${input.paymentId}). Check it, then refund it from this page or reopen the order.`
-            : `This order was paid twice (second payment ${input.paymentId}). Check in Razorpay, then refund the extra payment from this page.`,
-      },
-    });
+    reviewNote =
+      current.status === "CANCELLED"
+        ? `Paid after the order was cancelled (payment ${input.paymentId}). The customer has been charged: refund it from this page, or call them if they still want it.`
+        : `This order was paid twice (second payment ${input.paymentId}). Check in Razorpay, then refund the extra payment from this page.`;
+    if (!(await flagOrder(tx, order.id, reviewNote))) reviewNote = null;
     return "REVIEW" as const;
   });
+  if (outcome === "REVIEW" && reviewNote)
+    await alertStaff(order.id, reviewNote);
 
   if (outcome === "ALREADY") {
     return {
@@ -863,13 +934,38 @@ export type RefundResult =
   | {
       ok: false;
       reason:
-        "TOO_MUCH" | "NOT_PAID" | "PAYMENT_UNAVAILABLE" | "PROVIDER_ERROR";
+        | "TOO_MUCH"
+        | "NOT_PAID"
+        | "PAYMENT_UNAVAILABLE"
+        | "PROVIDER_ERROR"
+        | "ALREADY_REFUNDED";
       message?: string;
     };
 
+interface RefundSlice {
+  refundRowId: string;
+  paymentRowId: string;
+  providerPaymentId: string;
+  amountPaise: number;
+  /** The payment was fully refunded by this slice. */
+  emptied: boolean;
+}
+
 /**
- * Refunds money on a Razorpay payment (never more than is left on it) and
- * records it. Used for returns, cancellations, and automatic refunds.
+ * Refunds money from an order's Razorpay payments and records it (owner,
+ * 2026-12-10 audit). Safe against double clicks, two staff at once and a
+ * crash halfway:
+ *
+ * 1. With the order row locked, the money is reserved: a PENDING refund row
+ *    is written and the payment's refunded amount goes up, so a second
+ *    request sees less left and stops. A return can only be refunded once.
+ * 2. Razorpay is asked to refund each slice.
+ * 3. The refund row gets Razorpay's id and status. If Razorpay refuses, the
+ *    reservation is undone and the refund row is marked FAILED.
+ *
+ * The refund comes from the payments that still have money left, oldest
+ * first, so an order paid again after a mistaken refund (or paid twice)
+ * refunds from the right payment.
  */
 export async function refundPayment(input: {
   orderId: string;
@@ -880,78 +976,195 @@ export async function refundPayment(input: {
   staffUserId: string | null;
   returnRequestId?: string;
 }): Promise<RefundResult> {
-  const payment = await prisma.payment.findFirst({
-    where: {
-      orderId: input.orderId,
-      provider: "razorpay",
-      status: { in: ["SUCCESS", "REFUNDED"] },
-      ...(input.paymentId ? { providerPaymentId: input.paymentId } : {}),
-    },
-    orderBy: { createdAt: "asc" },
-  });
-  if (!payment) return { ok: false, reason: "NOT_PAID" };
-  const left =
-    toMinorUnits(payment.amount) - toMinorUnits(payment.refundedAmount);
-  if (input.amountPaise <= 0 || input.amountPaise > left)
-    return { ok: false, reason: "TOO_MUCH" };
   if (!input.razorpay) return { ok: false, reason: "PAYMENT_UNAVAILABLE" };
+  if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0)
+    return { ok: false, reason: "TOO_MUCH" };
 
-  try {
-    const refund = await createRazorpayRefund(input.razorpay, {
-      paymentId: payment.providerPaymentId,
-      amountPaise: input.amountPaise,
-      notes: { orderId: input.orderId },
+  type Reserve =
+    | { ok: true; slices: RefundSlice[] }
+    | { ok: false; reason: "TOO_MUCH" | "NOT_PAID" | "ALREADY_REFUNDED" };
+  const reserved: Reserve = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${input.orderId} FOR UPDATE`;
+    if (input.returnRequestId) {
+      const done = await tx.refund.count({
+        where: {
+          returnRequestId: input.returnRequestId,
+          status: { in: ["PENDING", "PROCESSED"] },
+        },
+      });
+      if (done > 0) return { ok: false, reason: "ALREADY_REFUNDED" as const };
+    }
+    const payments = await tx.payment.findMany({
+      where: {
+        orderId: input.orderId,
+        provider: "razorpay",
+        status: { in: ["SUCCESS", "REFUNDED"] },
+        ...(input.paymentId ? { providerPaymentId: input.paymentId } : {}),
+      },
+      orderBy: { createdAt: "asc" },
     });
-    const row = await prisma.$transaction(async (tx) => {
+    if (payments.length === 0)
+      return { ok: false, reason: "NOT_PAID" as const };
+    const withLeft = payments
+      .map((payment) => ({
+        payment,
+        left:
+          toMinorUnits(payment.amount) - toMinorUnits(payment.refundedAmount),
+      }))
+      .filter((entry) => entry.left > 0);
+    const total = withLeft.reduce((sum, entry) => sum + entry.left, 0);
+    if (input.amountPaise > total)
+      return { ok: false, reason: "TOO_MUCH" as const };
+
+    const slices: RefundSlice[] = [];
+    let remaining = input.amountPaise;
+    for (const { payment, left } of withLeft) {
+      if (remaining <= 0) break;
+      const take = Math.min(left, remaining);
+      remaining -= take;
       await tx.payment.update({
         where: { id: payment.id },
         data: {
-          refundedAmount: { increment: toRupees(input.amountPaise) },
-          status: input.amountPaise === left ? "REFUNDED" : payment.status,
+          refundedAmount: { increment: toRupees(take) },
+          status: take === left ? "REFUNDED" : payment.status,
         },
       });
-      return tx.refund.create({
+      const row = await tx.refund.create({
         data: {
           orderId: input.orderId,
           paymentId: payment.id,
           returnRequestId: input.returnRequestId ?? null,
-          amount: toRupees(input.amountPaise),
+          amount: toRupees(take),
           method: "RAZORPAY",
-          status: refund.status === "processed" ? "PROCESSED" : "PENDING",
-          providerRefundId: refund.id,
+          status: "PENDING",
           note: input.note,
           createdByStaffId: input.staffUserId,
-          processedAt: refund.status === "processed" ? new Date() : null,
         },
       });
-    });
-    // Staff refunds tell the customer; automatic ones (duplicate payments)
-    // flag the order for staff instead.
-    if (input.staffUserId) await sendRefundEmail(row.id);
-    return {
-      ok: true,
-      refundId: row.id,
-      status: row.status === "PROCESSED" ? "PROCESSED" : "PENDING",
-    };
-  } catch (error) {
-    console.error("[orders] refund failed", error);
-    return {
-      ok: false,
-      reason: "PROVIDER_ERROR",
-      message: error instanceof RazorpayError ? error.message : undefined,
-    };
+      slices.push({
+        refundRowId: row.id,
+        paymentRowId: payment.id,
+        providerPaymentId: payment.providerPaymentId,
+        amountPaise: take,
+        emptied: take === left,
+      });
+    }
+    return { ok: true as const, slices };
+  });
+  if (!reserved.ok) return { ok: false, reason: reserved.reason };
+
+  let firstRefund: { id: string; status: "PENDING" | "PROCESSED" } | null =
+    null;
+  let failure: string | undefined;
+  for (const slice of reserved.slices) {
+    try {
+      const refund = await createRazorpayRefund(input.razorpay, {
+        paymentId: slice.providerPaymentId,
+        amountPaise: slice.amountPaise,
+        notes: { orderId: input.orderId, refundId: slice.refundRowId },
+      });
+      const status = refund.status === "processed" ? "PROCESSED" : "PENDING";
+      await prisma.refund.update({
+        where: { id: slice.refundRowId },
+        data: {
+          providerRefundId: refund.id,
+          status,
+          processedAt: status === "PROCESSED" ? new Date() : null,
+        },
+      });
+      firstRefund ??= { id: slice.refundRowId, status };
+      // Staff and customer refunds tell the customer (a cancel's refund is
+      // folded into its cancellation email, see refundEmail.ts).
+      await sendRefundEmail(slice.refundRowId);
+    } catch (error) {
+      console.error("[orders] refund failed", error);
+      failure = error instanceof RazorpayError ? error.message : undefined;
+      await undoRefundReservation(
+        slice,
+        failure ?? "Razorpay didn't accept it",
+      );
+    }
   }
+  if (!firstRefund || failure !== undefined) {
+    if (firstRefund) {
+      // Some of it went through; the rest needs a person.
+      await flagOrderAndAlert(
+        input.orderId,
+        `Only part of a refund went through (${failure ?? "Razorpay error"}). Check the payments and refund the rest from Razorpay.`,
+      );
+    }
+    return { ok: false, reason: "PROVIDER_ERROR", message: failure };
+  }
+  return { ok: true, refundId: firstRefund.id, status: firstRefund.status };
 }
 
-/** Razorpay webhook: a refund finished (or failed). */
+/** Puts money back as refundable after Razorpay refused a refund. */
+async function undoRefundReservation(
+  slice: { refundRowId: string; paymentRowId: string; amountPaise: number },
+  reason: string,
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const marked = await tx.refund.updateMany({
+      where: { id: slice.refundRowId, status: { not: "FAILED" } },
+      data: { status: "FAILED", note: `Not sent: ${reason}`.slice(0, 500) },
+    });
+    if (marked.count === 0) return;
+    const payment = await tx.payment.findUniqueOrThrow({
+      where: { id: slice.paymentRowId },
+    });
+    const refunded = Math.max(
+      0,
+      toMinorUnits(payment.refundedAmount) - slice.amountPaise,
+    );
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: {
+        refundedAmount: toRupees(refunded),
+        status: payment.status === "REFUNDED" ? "SUCCESS" : payment.status,
+      },
+    });
+  });
+}
+
+/**
+ * Razorpay webhook: a refund finished, or failed. A failed refund puts the
+ * money back as refundable on the payment, flags the order and tells staff
+ * (the customer was told it was on its way).
+ */
 export async function markRefundStatus(
   providerRefundId: string,
   status: "PROCESSED" | "FAILED",
 ): Promise<void> {
-  await prisma.refund.updateMany({
+  if (status === "PROCESSED") {
+    await prisma.refund.updateMany({
+      where: { providerRefundId, status: { not: "FAILED" } },
+      data: { status, processedAt: new Date() },
+    });
+    return;
+  }
+  const refund = await prisma.refund.findUnique({
     where: { providerRefundId },
-    data: { status, processedAt: status === "PROCESSED" ? new Date() : null },
+    select: { id: true, orderId: true, paymentId: true, amount: true },
   });
+  if (!refund?.paymentId) {
+    await prisma.refund.updateMany({
+      where: { providerRefundId },
+      data: { status: "FAILED" },
+    });
+    return;
+  }
+  await undoRefundReservation(
+    {
+      refundRowId: refund.id,
+      paymentRowId: refund.paymentId,
+      amountPaise: toMinorUnits(refund.amount),
+    },
+    "Razorpay reported the refund failed",
+  );
+  await flagOrderAndAlert(
+    refund.orderId,
+    `A refund of ${(toMinorUnits(refund.amount) / 100).toLocaleString("en-IN")} rupees failed at Razorpay. The money is still with us: refund it again from this page and tell the customer.`,
+  );
 }
 
 /** For "Try payment again": the open Razorpay order, if still within the hold. */
@@ -964,6 +1177,7 @@ export async function getRetryPayment(
   orderId: string;
   amount: number;
   orderNumber: string;
+  holdEndsAt: string | null;
 } | null> {
   if (!razorpay) return null;
   const order = await prisma.order.findFirst({
@@ -988,6 +1202,7 @@ export async function getRetryPayment(
     orderId: order.razorpayOrderId,
     amount: toMinorUnits(order.total),
     orderNumber: order.orderNumber,
+    holdEndsAt: order.reservationExpiresAt?.toISOString() ?? null,
   };
 }
 

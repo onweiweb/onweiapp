@@ -32,6 +32,10 @@ export default async function CheckoutSuccessPage({
     order.address?.fullName.split(/\s+/)[0] ??
     null;
   const confirming = order.status === "PENDING";
+  // Paid, but the order had already closed (the hold ran out first). The
+  // payment is kept and staff decide; never "You're all set" (audit
+  // 2026-12-10).
+  const paidLate = order.status === "CANCELLED";
   const preorder = order.preorder && !confirming ? order.preorder : null;
 
   return (
@@ -40,23 +44,32 @@ export default async function CheckoutSuccessPage({
         <div className="flex flex-col gap-6">
           <ResultIcon tone="ok" />
           <ResultTag
-            label={`Order #${order.orderNumber} · ${confirming ? "Confirming" : "Confirmed"}`}
-            note="Good move!"
+            label={`Order #${order.orderNumber} · ${paidLate ? "Checking" : confirming ? "Confirming" : "Confirmed"}`}
+            note={paidLate ? "We've got your payment" : "Good move!"}
           />
           <h1 className="font-display text-[length:max(3rem,34px)] font-bold uppercase leading-[0.95]">
-            {confirming
-              ? "Confirming your payment"
-              : firstName
-                ? `Thanks, ${firstName}!`
-                : "Thank you!"}
-            {confirming ? null : (
+            {paidLate
+              ? "We're checking your order"
+              : confirming
+                ? "Confirming your payment"
+                : firstName
+                  ? `Thanks, ${firstName}!`
+                  : "Thank you!"}
+            {confirming || paidLate ? null : (
               <>
                 <br />
                 {preorder ? "Your pre-order is in." : "You're all set."}
               </>
             )}
           </h1>
-          {confirming ? (
+          {paidLate ? (
+            <p className="font-grotesk text-[length:max(0.9375rem,13px)] leading-[1.6]">
+              Your payment reached us just after this order&apos;s time ran out,
+              so a person on our team is checking it. Your money is safe.
+              We&apos;ll be in touch within a day: either your order goes ahead,
+              or you get a full refund.
+            </p>
+          ) : confirming ? (
             <>
               <AutoRefresh />
               <p className="font-grotesk text-[length:max(0.9375rem,13px)] leading-[1.6]">

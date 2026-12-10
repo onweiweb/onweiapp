@@ -124,7 +124,22 @@ export async function requestReturn(input: {
     });
   }
 
-  await prisma.$transaction(async (tx) => {
+  const tooMany = Symbol("tooMany");
+  const saved = await prisma.$transaction(async (tx) => {
+    // Two tabs can't file the same item twice: with the order locked, count
+    // what's already asked for again (audit 2026-12-10).
+    await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${dbOrder.id} FOR UPDATE`;
+    const asked = await tx.returnRequest.findMany({
+      where: { orderId: dbOrder.id, status: { not: "REJECTED" } },
+      select: { orderItemId: true, quantity: true },
+    });
+    for (const row of rows) {
+      const item = dbOrder.items.find((i) => i.id === row.orderItemId)!;
+      const already = asked
+        .filter((r) => r.orderItemId === row.orderItemId)
+        .reduce((sum, r) => sum + r.quantity, 0);
+      if (already + (row.quantity ?? 1) > item.quantity) return tooMany;
+    }
     await tx.returnRequest.createMany({ data: rows });
     const moved = await tx.order.updateMany({
       where: { id: dbOrder.id, status: "DELIVERED" },
@@ -141,6 +156,7 @@ export async function requestReturn(input: {
       });
     }
   });
+  if (saved === tooMany) return { ok: false, reason: "TOO_MANY" };
   return { ok: true, count: rows.length };
 }
 
@@ -318,18 +334,30 @@ export async function refundReturn(
         message:
           refund.reason === "PAYMENT_UNAVAILABLE"
             ? "Online refunds aren't set up here. Check the Razorpay keys."
-            : refund.reason === "TOO_MUCH"
-              ? "That's more than is left on this payment."
-              : `Razorpay didn't accept the refund${refund.message ? `: ${refund.message}` : ""}.`,
+            : refund.reason === "ALREADY_REFUNDED"
+              ? "This return was already refunded (someone pressed Refund just now). Refresh the page."
+              : refund.reason === "TOO_MUCH"
+                ? "That's more than is left on this payment."
+                : `Razorpay didn't accept the refund${refund.message ? `: ${refund.message}` : ""}.`,
       };
     }
   } else {
-    cashRefundId = (
-      await prisma.refund.create({
+    // One cash refund per return, even with two clicks at once.
+    const cashAmount = row.refundAmount;
+    const made = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "ReturnRequest" WHERE id = ${returnId} FOR UPDATE`;
+      const done = await tx.refund.count({
+        where: {
+          returnRequestId: returnId,
+          status: { in: ["PENDING", "PROCESSED"] },
+        },
+      });
+      if (done > 0) return null;
+      return tx.refund.create({
         data: {
           orderId: row.order.id,
           returnRequestId: returnId,
-          amount: row.refundAmount,
+          amount: cashAmount,
           method: "MANUAL",
           status: "PROCESSED",
           processedAt: new Date(),
@@ -338,8 +366,15 @@ export async function refundReturn(
             : "Paid back by staff",
           createdByStaffId: actor.staffUserId,
         },
-      })
-    ).id;
+      });
+    });
+    if (!made)
+      return {
+        ok: false,
+        message:
+          "This return was already refunded (someone pressed Refund just now). Refresh the page.",
+      };
+    cashRefundId = made.id;
   }
   await moveReturn(returnId, ["RECEIVED"], "REFUNDED", actor, {
     resolvedAt: new Date(),

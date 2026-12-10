@@ -191,6 +191,20 @@ export async function createRazorpayPaymentLink(
   );
 }
 
+/** Stops a payment link from being paid (order cancelled meanwhile). */
+export async function cancelRazorpayPaymentLink(
+  config: RazorpayConfig,
+  linkId: string,
+  fetchImpl: Fetch = fetch,
+): Promise<void> {
+  await call<unknown>(
+    config,
+    `/payment_links/${encodeURIComponent(linkId)}/cancel`,
+    { method: "POST", body: {} },
+    fetchImpl,
+  );
+}
+
 export interface RazorpayPayment {
   id: string;
   order_id: string;
@@ -215,6 +229,21 @@ export async function fetchRazorpayPayment(
     { method: "GET" },
     fetchImpl,
   );
+}
+
+/** Every payment attempt on a Razorpay order (for the hold clean-up). */
+export async function fetchRazorpayOrderPayments(
+  config: RazorpayConfig,
+  razorpayOrderId: string,
+  fetchImpl: Fetch = fetch,
+): Promise<RazorpayPayment[]> {
+  const result = await call<{ items: RazorpayPayment[] }>(
+    config,
+    `/orders/${encodeURIComponent(razorpayOrderId)}/payments`,
+    { method: "GET" },
+    fetchImpl,
+  );
+  return result.items ?? [];
 }
 
 /**

@@ -1,4 +1,5 @@
-import { releaseExpiredOrders } from "@onwei/core";
+import { releaseExpiredOrdersDetailed } from "@onwei/core";
+import { afterOrderConfirmed } from "../../_lib/orderEmails";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
@@ -19,6 +20,9 @@ export async function GET(request: Request) {
   ) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
-  const released = await releaseExpiredOrders();
-  return NextResponse.json({ ok: true, released });
+  // Asks Razorpay about each expired order first; ones found paid are
+  // confirmed (and get their email and courier booking) instead of cancelled.
+  const { released, confirmed } = await releaseExpiredOrdersDetailed();
+  for (const orderId of confirmed) afterOrderConfirmed(orderId);
+  return NextResponse.json({ ok: true, released, confirmed: confirmed.length });
 }

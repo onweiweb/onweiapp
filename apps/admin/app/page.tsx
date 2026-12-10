@@ -57,6 +57,7 @@ async function getDashboardCounts(permissions: string[]) {
     openReturns,
     pendingReviews,
     openRequests,
+    flaggedOrders,
   ] = await Promise.all([
     prisma.product.count({ where: { status: "ACTIVE", deletedAt: null } }),
     prisma.category.count({ where: { isActive: true } }),
@@ -76,6 +77,12 @@ async function getDashboardCounts(permissions: string[]) {
           where: { status: { in: ["RECEIVED", "IN_PROGRESS"] } },
         })
       : null,
+    // Payments and refunds that need a person (audit 2026-12-10).
+    can("order:view")
+      ? prisma.order.count({
+          where: { deletedAt: null, needsAttention: { not: null } },
+        })
+      : null,
   ]);
   return {
     activeProducts,
@@ -86,6 +93,7 @@ async function getDashboardCounts(permissions: string[]) {
     openReturns,
     pendingReviews,
     openRequests,
+    flaggedOrders,
   };
 }
 
@@ -130,6 +138,11 @@ export default async function DashboardPage() {
   // Things staff should act on, shown only when there is something to do and
   // only to people allowed to act on them.
   const attention = [
+    {
+      count: counts.flaggedOrders,
+      label: "orders that need a look (payments, refunds)",
+      href: "/orders?flag=attention",
+    },
     {
       count: counts.newOrders,
       label: "new orders waiting to be confirmed",

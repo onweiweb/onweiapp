@@ -122,9 +122,16 @@ export async function importCodRemittances(
         data: {
           codRemittanceId: payoutRowId,
           codRemittedAt: payout?.remittanceDate ?? day,
-          ...(differs && !order.needsAttention
+          // Added to any note already there, never instead of it (audit
+          // 2026-12-10).
+          ...(differs
             ? {
-                needsAttention: `${COD_MISMATCH_NOTE} ₹${(paid / 100).toLocaleString("en-IN")} for this order, we expected ₹${(expected / 100).toLocaleString("en-IN")}. Check the payout in the iThink portal.`,
+                needsAttention: [
+                  order.needsAttention?.trim(),
+                  `${COD_MISMATCH_NOTE} ₹${(paid / 100).toLocaleString("en-IN")} for this order, we expected ₹${(expected / 100).toLocaleString("en-IN")}. Check the payout in the iThink portal.`,
+                ]
+                  .filter(Boolean)
+                  .join("\n"),
               }
             : {}),
         },

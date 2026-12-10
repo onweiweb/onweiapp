@@ -385,7 +385,12 @@ export function CheckoutFlow({
       cart?: CartView | null;
       orderNumber?: string;
       total?: number;
-      razorpay?: { keyId: string; orderId: string; amount: number };
+      razorpay?: {
+        keyId: string;
+        orderId: string;
+        amount: number;
+        holdEndsAt?: string;
+      };
     } | null;
     if (!data?.ok) {
       setPlacing(false);
@@ -415,6 +420,7 @@ export function CheckoutFlow({
       keyId: data.razorpay.keyId,
       orderId: data.razorpay.orderId,
       amount: data.razorpay.amount,
+      holdEndsAt: data.razorpay.holdEndsAt,
       orderNumber,
       prefill: {
         name: address.fullName || account?.name,
@@ -422,20 +428,17 @@ export function CheckoutFlow({
         contact: address.phone || account?.phone,
       },
       onSuccess: async (payment) => {
-        const verify = await fetch("/api/checkout/verify", {
+        // Razorpay said it was paid. If our check fails (network, a slow reply)
+        // the order page shows "Confirming" and updates once Razorpay tells us
+        // directly; never "payment failed" for money that was taken (audit
+        // 2026-12-10).
+        await fetch("/api/checkout/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payment),
         }).catch(() => null);
-        const result = (await verify?.json().catch(() => null)) as {
-          ok: boolean;
-        } | null;
         void refresh();
-        goAfterRazorpay(
-          result?.ok
-            ? `/checkout/success?order=${orderNumber}`
-            : `/checkout/failed?order=${orderNumber}`,
-        );
+        goAfterRazorpay(`/checkout/success?order=${orderNumber}`);
       },
       onFailure: (reason) => {
         track("payment_failed", { reason: reason.slice(0, 60) });

@@ -196,6 +196,33 @@ ${addressHtml ? `<p style="margin:20px 0 4px;${label}">Ship to</p><p style="marg
   return { subject, html, text };
 }
 
+/**
+ * Staff alert: an order needs someone to look at it (a payment that came
+ * late or twice, a refund that failed, a pay-again link that needs checking).
+ * Owner, 2026-12-10: these used to be only a note on the order page.
+ */
+export function renderOrderAttentionAlertEmail(input: {
+  orderNumber: string;
+  note: string;
+  adminUrl: string;
+}): RenderedEmail {
+  const subject = `Check order #${input.orderNumber}: ${input.note.slice(0, 80)}`;
+  const text = [
+    `Order #${input.orderNumber} needs a look.`,
+    "",
+    input.note,
+    "",
+    `Open it: ${input.adminUrl}`,
+  ].join("\n");
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(subject)}</title></head>
+<body style="margin:0;padding:24px;background:${BEIGE};font-family:${BODY_FONT};color:${NAVY};">
+<h1 style="font-family:${HEADING_FONT};font-size:24px;text-transform:uppercase;margin:0 0 12px;">Order #${escapeHtml(input.orderNumber)} needs a look</h1>
+<p style="font-size:14px;line-height:1.6;margin:0 0 16px;">${escapeHtml(input.note)}</p>
+<p style="margin:0;"><a href="${escapeHtml(input.adminUrl)}" style="display:inline-block;padding:12px 24px;background:${NAVY};color:${BEIGE};border-radius:30px;text-decoration:none;font-family:${HEADING_FONT};font-weight:700;text-transform:uppercase;">Open order #${escapeHtml(input.orderNumber)}</a></p>
+</body></html>`;
+  return { subject, html, text };
+}
+
 /** Staff alert when a customer cancels their own order (owner, 2026-12-10). */
 export function renderCustomerCancelledAlertEmail(input: {
   orderNumber: string;

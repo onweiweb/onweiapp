@@ -7,8 +7,9 @@ import type { RazorpayConfig } from "../payments/razorpay";
 import type { IthinkDeps } from "../logistics/cardShipments";
 import { cancelOrderShipment } from "../logistics/orderShipments";
 import { refundPayment } from "./orders";
-import { sendRefundEmail } from "./refundEmail";
 import { sendOrderCancelledEmail } from "./cancelEmail";
+import { flagOrder, flagOrderAndAlert } from "./attention";
+import { cancelOpenRepaymentLink } from "./repayment";
 import { sendOrderWhatsApp } from "../messaging/whatsapp/orderMessages";
 
 /** Staff actions on an order. Every one writes history and an audit row. */
@@ -189,9 +190,8 @@ export async function cancelOrderByCustomer(
   );
   // Tell them: the refund email (and its WhatsApp), and the Cancelled
   // WhatsApp. Staff cancels do this from admin.
-  // sendRefundEmail sends the Refund WhatsApp; its email is folded into the
-  // cancellation email below.
-  if (result.refundId) await sendRefundEmail(result.refundId);
+  // refundPayment already sent the Refund WhatsApp (its email is folded into
+  // the cancellation email below).
   await sendOrderCancelledEmail(order.id, {
     byCustomer: true,
     refunded: result.refunded,
@@ -248,13 +248,23 @@ async function cancelOrder(
         ? courier.message
         : "It looks like your order is already with the courier, so it can't be cancelled. Contact us and we'll help.",
     );
+  // Paid online: the order carries a "refund owed" note from the moment
+  // it's cancelled until the refund is saved, so a crash in between can't
+  // leave a paid, cancelled order unnoticed (audit 2026-12-10).
+  const owesRefund =
+    order.paymentMethod === "RAZORPAY" && Boolean(order.paidAt);
+  const refundNote =
+    "Cancelled and the customer paid online: the refund hasn't been confirmed yet. If this note stays, refund it from this page.";
   await prisma.$transaction(async (tx) => {
+    // Cancel only from a status that can still be cancelled, as it is now
+    // (it may have moved while the courier booking was being cancelled).
     const claimed = await tx.order.updateMany({
-      where: { id: orderId, status: order.status },
+      where: { id: orderId, status: { in: [...CUSTOMER_CANCELLABLE] } },
       data: { status: "CANCELLED", cancelReason: clean },
     });
     if (claimed.count === 0)
       throw new OrderActionError("This order just changed. Refresh the page.");
+    if (owesRefund) await flagOrder(tx, orderId, refundNote);
     const items = await tx.orderItem.findMany({
       where: { orderId },
       include: { productVariant: { select: { sku: true } } },
@@ -321,10 +331,15 @@ async function cancelOrder(
     );
   });
 
+  // A pay-again link still out for this order can't be paid any more.
+  await cancelOpenRepaymentLink(orderId, razorpay);
   const none = { refunded: false, refundId: null, refundAmount: 0 };
-  if (order.paymentMethod !== "RAZORPAY" || !order.paidAt) return none;
+  if (!owesRefund) return none;
   const left = await refundableAmount(orderId);
-  if (left <= 0) return none;
+  if (left <= 0) {
+    await clearNote(orderId, refundNote);
+    return none;
+  }
   const refund = await refundPayment({
     orderId,
     amountPaise: left,
@@ -333,19 +348,34 @@ async function cancelOrder(
     staffUserId: by.staffUserId,
   });
   if (!refund.ok) {
-    await prisma.order.update({
-      where: { id: orderId },
-      data: {
-        needsAttention:
-          "Cancelled, but the refund didn't go through. Refund it from Razorpay or try again here.",
-      },
-    });
+    await flagOrderAndAlert(
+      orderId,
+      `Cancelled, but the refund of ${(left / 100).toLocaleString("en-IN")} rupees didn't go through (${refund.message ?? refund.reason}). Refund it from this page.`,
+    );
     return {
       ...none,
       refundProblem: refund.message ?? refund.reason,
     };
   }
+  await clearNote(orderId, refundNote);
   return { refunded: true, refundId: refund.refundId, refundAmount: left };
+}
+
+/** Takes one note out of the order's attention box, leaving any others. */
+async function clearNote(orderId: string, note: string): Promise<void> {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { needsAttention: true },
+  });
+  if (!order?.needsAttention?.includes(note)) return;
+  const rest = order.needsAttention
+    .split("\n")
+    .filter((line) => line.trim() && line.trim() !== note)
+    .join("\n");
+  await prisma.order.update({
+    where: { id: orderId },
+    data: { needsAttention: rest || null },
+  });
 }
 
 /** What's still refundable on an order's online payments, paise. */

@@ -20,6 +20,7 @@ export {
   renderNewOrderAlertEmail,
   renderCustomerCancelledAlertEmail,
   renderOrderCancelledEmail,
+  renderOrderAttentionAlertEmail,
   renderOrderDeliveredEmail,
   renderOrderShippedEmail,
   renderRefundEmail,

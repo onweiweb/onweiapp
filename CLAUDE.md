@@ -395,6 +395,12 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   (`requestRepayment`, core `commerce/repayment.ts`), sent by Razorpay by SMS and email; the webhook event
   `payment_link.paid` records it on the order (`recordRepayment`). That event must be ticked in Razorpay's webhook
   settings.
+- Money safety (audit 2026-12-10, `moneyFlows.audit.test.ts`): `refundPayment` reserves the money (PENDING refund row, order
+  locked) before calling Razorpay, refunds from payments with money left, undoes on refusal; failed refunds (webhook) are
+  put back and flagged. Anything needing a person goes through `flagOrder` / `alertStaff` (core `commerce/attention.ts`):
+  notes are added not overwritten, the dashboard and Orders "Needs a look" filter count them, staff get an email. The
+  clean-up cron asks Razorpay before cancelling an expired order (checkout and bag skip online orders), the webhook answers
+  503 when it can't check a payment so Razorpay retries, the Razorpay window closes a minute before the hold ends.
 - Customers cancel their own order from My Account any time before it ships (owner, 2026-12-10): `cancelOrderByCustomer`
   (core `adminOrders.ts`) shares the staff cancel (courier booking first, stock back, coupons released, full online
   refund), sends the refund email and Cancelled/Refund WhatsApps, and staff get an alert email. Audit rows are SYSTEM

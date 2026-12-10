@@ -45,6 +45,7 @@ export default async function OrdersPage({
     q?: string;
     from?: string;
     to?: string;
+    flag?: string;
   }>;
 }) {
   const staff = await requirePageSession("order:view");
@@ -54,10 +55,11 @@ export default async function OrdersPage({
   const kindFilter = filterOneOf(params.kind, ["PREORDER", "STANDARD"]);
   const statusFilter = filterOneOf(params.status, STATUS_OPTIONS);
   const payFilter = filterOneOf(params.pay, ["RAZORPAY", "COD"]);
+  const flagFilter = filterOneOf(params.flag, ["attention"]);
   const query = filterText(params.q);
   const placed = istDayRange(params.from, params.to);
   const active = Boolean(
-    kindFilter || statusFilter || payFilter || query || placed,
+    kindFilter || statusFilter || payFilter || flagFilter || query || placed,
   );
 
   const where: Prisma.OrderWhereInput = {
@@ -65,6 +67,7 @@ export default async function OrdersPage({
     ...(statusFilter ? { status: statusFilter } : {}),
     ...(kindFilter ? { kind: kindFilter } : {}),
     ...(payFilter ? { paymentMethod: payFilter } : {}),
+    ...(flagFilter ? { needsAttention: { not: null } } : {}),
     ...(placed ? { placedAt: placed } : {}),
     ...(query
       ? {
@@ -171,6 +174,13 @@ export default async function OrdersPage({
             { value: "COD", label: "Cash on delivery" },
           ]}
         />
+        <FilterSelect
+          label="Needs a look"
+          name="flag"
+          allLabel="All orders"
+          defaultValue={flagFilter}
+          options={[{ value: "attention", label: "Needs attention" }]}
+        />
         <FilterDates label="Placed" from={params.from} to={params.to} />
       </AdminFilterBar>
       {active ? <FilterCount total={total} noun="orders" /> : null}
@@ -228,6 +238,11 @@ export default async function OrdersPage({
                   <AdminBadge tone={orderStatusTone(order.status)}>
                     {ORDER_STATUS_LABELS[order.status]}
                   </AdminBadge>
+                  {order.needsAttention ? (
+                    <span className="mt-1 block">
+                      <AdminBadge tone="problem">Needs a look</AdminBadge>
+                    </span>
+                  ) : null}
                   {unpaidAmount(order) > 0 ? (
                     <span className="mt-1 block">
                       <AdminBadge tone="problem">
@@ -254,6 +269,7 @@ export default async function OrdersPage({
           status: statusFilter,
           kind: kindFilter,
           pay: payFilter,
+          flag: flagFilter,
           q: query,
           from: params.from,
           to: params.to,

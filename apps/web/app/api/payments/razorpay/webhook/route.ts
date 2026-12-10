@@ -73,6 +73,11 @@ export async function POST(request: Request) {
         });
         if (paid.ok && paid.status === "CONFIRMED")
           afterOrderConfirmed(paid.orderId);
+        // We couldn't check the payment with Razorpay: answer with an error
+        // so Razorpay sends this again later (it retries for a day) instead
+        // of the payment going unrecorded (audit 2026-12-10).
+        if (!paid.ok && paid.reason === "PROVIDER_ERROR")
+          return NextResponse.json({ ok: false }, { status: 503 });
       }
       break;
     case "payment_link.paid": {

@@ -67,6 +67,12 @@ export async function openRazorpay(input: {
   orderId: string;
   amount: number;
   orderNumber: string;
+  /**
+   * When the order's stock hold ends. The window closes a minute before,
+   * so nobody pays for an order whose hold already ran out (audit
+   * 2026-12-10).
+   */
+  holdEndsAt?: string | null;
   prefill: {
     name?: string | null;
     email?: string | null;
@@ -98,6 +104,14 @@ export async function openRazorpay(input: {
       contact: input.prefill.contact ?? undefined,
     },
     theme: { color: "#161845" },
+    ...(input.holdEndsAt
+      ? {
+          timeout: Math.max(
+            60,
+            Math.floor((Date.parse(input.holdEndsAt) - Date.now()) / 1000) - 60,
+          ),
+        }
+      : {}),
     handler: (response: RazorpaySuccess) => {
       paid = true;
       input.onSuccess(response);
