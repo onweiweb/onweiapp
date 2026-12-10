@@ -3,7 +3,13 @@ import { cachedListHiddenCategorySlugs } from "../../lib/cachedCatalog";
 import { showsCategoryLink } from "../../lib/hiddenCategories";
 import Link from "next/link";
 import { getSiteSetting } from "@onwei/core";
-import { FacebookIcon, InstagramIcon, LinkedInIcon } from "./SocialIcons";
+import {
+  FacebookIcon,
+  InstagramIcon,
+  LinkedInIcon,
+  SpotifyIcon,
+  YouTubeIcon,
+} from "./SocialIcons";
 import { NewsletterForm } from "./NewsletterForm";
 
 const FOOTER_COLUMNS = [
@@ -58,8 +64,10 @@ export async function SiteFooter({
 }: {
   desktopHeading?: readonly [string, string];
 }) {
-  const [{ instagramUrl, linkedinUrl, facebookUrl }, hiddenSlugs] =
-    await Promise.all([getSiteSetting(), cachedListHiddenCategorySlugs()]);
+  const [
+    { instagramUrl, linkedinUrl, facebookUrl, youtubeUrl, spotifyUrl },
+    hiddenSlugs,
+  ] = await Promise.all([getSiteSetting(), cachedListHiddenCategorySlugs()]);
 
   return (
     <footer>
@@ -263,6 +271,26 @@ export async function SiteFooter({
                           aria-label="Onwei on Facebook"
                         >
                           <FacebookIcon />
+                        </a>
+                      ) : null}
+                      {youtubeUrl ? (
+                        <a
+                          href={youtubeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Onwei on YouTube"
+                        >
+                          <YouTubeIcon />
+                        </a>
+                      ) : null}
+                      {spotifyUrl ? (
+                        <a
+                          href={spotifyUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Onwei on Spotify"
+                        >
+                          <SpotifyIcon />
                         </a>
                       ) : null}
                     </div>

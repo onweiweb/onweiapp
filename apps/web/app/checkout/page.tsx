@@ -63,6 +63,9 @@ export default async function CheckoutPage({
                 // the one from their Insider signup.
                 contactEmail: account.email ?? account.signup?.email ?? null,
                 phone: account.phoneVerified ? account.phone : null,
+                // For the address form and Razorpay when they signed in with
+                // email: their phone from the account, else Insider signup.
+                contactPhone: account.phone ?? account.signup?.phone ?? null,
               }
             : null
         }

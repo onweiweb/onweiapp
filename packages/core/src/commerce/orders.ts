@@ -529,7 +529,15 @@ export async function placeOrder(input: {
     const rzp = await createRazorpayOrder(input.razorpay!, {
       amountPaise: pricing.total,
       receipt: order.orderNumber,
-      notes: { orderId: order.id },
+      // Shown in Razorpay's dashboard and search, so a payment can be
+      // matched to the order and customer there (owner, 2026-12-10).
+      notes: {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        name: address.fullName.slice(0, 250),
+        email: (contactEmail ?? "").slice(0, 250),
+        phone: (address.phone || identity.phone || "").slice(0, 250),
+      },
     });
     await prisma.order.update({
       where: { id: order.id },

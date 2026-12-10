@@ -33,6 +33,8 @@ export interface CheckoutAccount {
   phone: string | null;
   /** Filled into the order email box (account email or Insider signup). */
   contactEmail?: string | null;
+  /** Filled into a new address (account phone or Insider signup). */
+  contactPhone?: string | null;
 }
 
 const PRIMARY =
@@ -422,10 +424,12 @@ export function CheckoutFlow({
       amount: data.razorpay.amount,
       holdEndsAt: data.razorpay.holdEndsAt,
       orderNumber,
+      // What Razorpay shows on the payment and in its dashboard (owner,
+      // 2026-12-10): the email shown at checkout, not only a code-checked one.
       prefill: {
         name: address.fullName || account?.name,
-        email: account?.email,
-        contact: address.phone || account?.phone,
+        email: email.trim() || account?.contactEmail || account?.email,
+        contact: address.phone || account?.phone || account?.contactPhone,
       },
       onSuccess: async (payment) => {
         // Razorpay said it was paid. If our check fails (network, a slow reply)
@@ -589,7 +593,7 @@ export function CheckoutFlow({
                     : undefined
                 }
                 defaultName={account?.name}
-                defaultPhone={account?.phone}
+                defaultPhone={account?.phone ?? account?.contactPhone}
                 submitLabel={editingId ? "Save changes" : "Use this address"}
                 onCancel={
                   addresses.length

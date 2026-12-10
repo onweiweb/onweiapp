@@ -99,7 +99,7 @@ export default async function OrderPage({
               prefill={{
                 name: order.address?.fullName,
                 email: order.contactEmail,
-                contact: order.address?.phone,
+                contact: order.address?.phone ?? order.contactPhone,
               }}
             />
           ) : order.status !== "CANCELLED" ? (

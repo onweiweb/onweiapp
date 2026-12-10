@@ -92,7 +92,11 @@ export async function requestRepayment(
         contact: phone,
       },
       notify: { sms: Boolean(phone), email: Boolean(contact?.email) },
-      notes: { onweiOrderId: orderId, purpose: "repay" },
+      notes: {
+        onweiOrderId: orderId,
+        purpose: "repay",
+        orderNumber: order.orderNumber,
+      },
       // Seven days to pay.
       expireBy: Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60,
     });
