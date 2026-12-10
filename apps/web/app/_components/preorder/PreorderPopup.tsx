@@ -348,16 +348,19 @@ function Body({
             >
               We&apos;re celebrating our
               <br />
-              launch, &amp; you&apos;re invited!
+              launch, &amp; you&apos;re{" "}
+              <span className="relative inline-block">
+                invited!
+                <Image
+                  src="/images/preorder/underline.svg"
+                  alt=""
+                  width={181}
+                  height={2.631}
+                  aria-hidden
+                  className="absolute -bottom-[0.3rem] left-0 w-[90%] max-w-none"
+                />
+              </span>
             </h2>
-            <Image
-              src="/images/preorder/underline.svg"
-              alt=""
-              width={181}
-              height={2.631}
-              aria-hidden
-              className="absolute left-[23.9375rem] top-[5.3125rem]"
-            />
           </div>
           <p className="font-grotesk text-[length:max(1rem,12px)] leading-[1.5]">
             It&apos;s our day and we want to give you something special!
@@ -448,16 +451,22 @@ function Body({
               <br />
               our launch, &amp;
               <br />
-              you’re invited!
+              you’re{" "}
+              {/* The underline hangs from the word itself, so it stays under
+                  "invited" however the heading wraps (it landed on "launch"
+                  on some phones). */}
+              <span className="relative inline-block">
+                invited!
+                <Image
+                  src="/images/preorder/underline-mobile.svg"
+                  alt=""
+                  width={136}
+                  height={1.977}
+                  aria-hidden
+                  className="absolute -bottom-[0.25rem] left-0 w-[90%] max-w-none"
+                />
+              </span>
             </h2>
-            <Image
-              src="/images/preorder/underline-mobile.svg"
-              alt=""
-              width={136}
-              height={1.977}
-              aria-hidden
-              className="absolute left-[7.125rem] top-[5.9375rem]"
-            />
           </div>
           <p className="w-full font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.5]">
             It&apos;s our day and we want to give you something special!
