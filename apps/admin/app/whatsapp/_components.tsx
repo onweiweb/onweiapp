@@ -408,7 +408,7 @@ function TestSendForm({
     <form onSubmit={send} className="flex flex-col gap-4">
       <Field
         label="Phone number"
-        hint="Uses sample values (name Priya, code 482913 or WEI4821). Works even while the message is switched off."
+        hint="Fills in the same sample values as the preview (name Priya, order ONW1002 and so on). Works even while the message is switched off."
       >
         <AdminInput
           value={phone}

@@ -58,6 +58,7 @@ type CartItemRow = CartWithItems["items"][number];
 
 export { variantLabelOf, cleanVariantLabel } from "./variantLabel";
 import { variantLabelOf } from "./variantLabel";
+import { leadImageUrl } from "./leadImage";
 
 function available(item: CartItemRow["productVariant"]): number {
   return item.inventory.reduce(
@@ -112,11 +113,7 @@ export async function emptyAllCarts(
 }
 
 function leadImage(variant: CartItemRow["productVariant"]): string | null {
-  const own = variant.images.find((image) => !image.isPlaceholder);
-  if (own) return own.url;
-  const productImage =
-    variant.product.images.find((image) => !image.isPlaceholder) ?? null;
-  return productImage?.url ?? null;
+  return leadImageUrl(variant);
 }
 
 async function findCart(owner: CartOwner): Promise<CartWithItems | null> {

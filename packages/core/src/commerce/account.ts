@@ -1,5 +1,6 @@
 import { prisma, type OrderStatus, type ReturnStatus } from "@onwei/database";
 import { cleanVariantLabel } from "./variantLabel";
+import { leadImageInclude, leadImageUrl } from "./leadImage";
 import { toMinorUnits } from "../catalog/helpers";
 import { INDIAN_STATES } from "../insiders/cardAddress";
 import { validatePhone } from "../validation/phone";
@@ -482,7 +483,12 @@ export async function getCustomerOrder(
   const order = await prisma.order.findFirst({
     where: { customerId, orderNumber, deletedAt: null },
     include: {
-      items: { orderBy: { id: "asc" } },
+      items: {
+        orderBy: { id: "asc" },
+        // Free gifts on older orders were saved without a photo: show the
+        // product's current one.
+        include: { productVariant: { include: leadImageInclude } },
+      },
       discounts: true,
       payments: {
         where: { status: { in: ["SUCCESS", "REFUNDED"] } },
@@ -542,7 +548,9 @@ export async function getCustomerOrder(
       id: item.id,
       productName: item.productName,
       variantLabel: cleanVariantLabel(item.variantLabel),
-      imageUrl: item.imageUrl,
+      imageUrl:
+        item.imageUrl ??
+        (item.isFree ? leadImageUrl(item.productVariant) : null),
       quantity: item.quantity,
       unitPrice: toMinorUnits(item.unitPrice),
       total: toMinorUnits(item.totalAmount),

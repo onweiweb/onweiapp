@@ -1,15 +1,21 @@
 import {
+  WHATSAPP_PURPOSES,
   sampleValuesFor,
   getSiteSetting,
   sendWhatsApp,
   validatePhone,
+  type TemplatePurpose,
 } from "@onwei/core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { defineAdminRoute } from "../../_lib/defineAdminRoute";
 
 const bodySchema = z.object({
-  purpose: z.enum(["SIGN_IN_CODE", "WAITLIST_JOINED", "INSIDER_CODE"]),
+  // Every message kind with a template, so new kinds can be tested too.
+  purpose: z.enum(
+    Object.keys(WHATSAPP_PURPOSES) as [TemplatePurpose, ...TemplatePurpose[]],
+    { error: "That message can't be tested. Reload the page and try again." },
+  ),
   phone: z.string().trim().min(1).max(20),
 });
 

@@ -22,6 +22,7 @@ import {
   type CartView,
 } from "./cart";
 import { variantLabelOf } from "./variantLabel";
+import { leadImageInclude, leadImageUrl } from "./leadImage";
 import { isValidEmail } from "../validation/email";
 import { getCustomerIdentity } from "./customerIdentity";
 import { codAllowedFor, getStoreSettings } from "./storeSettings";
@@ -306,7 +307,7 @@ export async function placeOrder(input: {
           const freeVariants = freeLines.length
             ? await tx.productVariant.findMany({
                 where: { id: { in: freeLines.map((f) => f.variantId) } },
-                include: { product: { select: { name: true } } },
+                include: leadImageInclude,
               })
             : [];
 
@@ -403,6 +404,8 @@ export async function placeOrder(input: {
                         productName: variant.product.name,
                         variantLabel: variantLabelOf(variant.attributes),
                         sku: variant.sku,
+                        // The gift's photo, so order pages and emails show it.
+                        imageUrl: leadImageUrl(variant),
                         isReturnable: false,
                         isFree: true,
                         freeReason: free.reason,

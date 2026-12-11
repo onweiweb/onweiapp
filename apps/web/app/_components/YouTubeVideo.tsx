@@ -1,14 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "@/_components/ScaledImage";
 
 /**
- * Poster first, YouTube only after a tap: nothing from YouTube loads (and no
- * YouTube cookie is set) until the visitor asks to play. `embedUrl` is built
- * on the server from the link in admin Settings (youtubeEmbedUrl in core);
- * null shows the poster alone, with no play button.
+ * Poster first. The video starts by itself, muted and looping, once it
+ * scrolls near the screen (owner, 2026-12-11; browsers only allow muted
+ * autoplay), so nothing from YouTube loads for visitors who never get there.
+ * Visitors who ask for less motion get the play button instead. `embedUrl` is
+ * built on the server from the link in admin (youtubeEmbedUrl in core); null
+ * shows the poster alone, with no play button.
  */
+
+/** The same video, muted and looping, for autoplay. */
+function mutedLoopUrl(embedUrl: string): string {
+  const url = new URL(embedUrl);
+  const id = url.pathname.split("/").pop() ?? "";
+  url.searchParams.set("autoplay", "1");
+  url.searchParams.set("mute", "1");
+  url.searchParams.set("loop", "1");
+  // YouTube only loops a single video when it is also its own playlist.
+  url.searchParams.set("playlist", id);
+  return url.toString();
+}
 export function YouTubeVideo({
   embedUrl,
   poster,
@@ -27,13 +41,34 @@ export function YouTubeVideo({
   /** Where the cover photo is anchored when cropped (admin Site photos). */
   posterClassName?: string;
 }) {
-  const [playing, setPlaying] = useState(false);
+  // "tap": started by the visitor, with sound. "auto": muted autoplay.
+  const [playing, setPlaying] = useState<false | "tap" | "auto">(false);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = box.current;
+    if (!embedUrl || !element || playing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // A copy hidden at this width (desktop or phone version) never
+    // intersects, so only the visible one loads.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setPlaying((current) => current || "auto");
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px 0px" },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [embedUrl, playing]);
 
   return (
-    <div className={`relative w-full overflow-hidden ${className}`}>
+    <div ref={box} className={`relative w-full overflow-hidden ${className}`}>
       {playing && embedUrl ? (
         <iframe
-          src={embedUrl}
+          src={playing === "auto" ? mutedLoopUrl(embedUrl) : embedUrl}
           title={title}
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
           allowFullScreen
@@ -51,7 +86,7 @@ export function YouTubeVideo({
           {embedUrl ? (
             <button
               type="button"
-              onClick={() => setPlaying(true)}
+              onClick={() => setPlaying("tap")}
               aria-label={`Play video: ${title}`}
               className="absolute inset-0 flex cursor-pointer items-center justify-center"
             >
