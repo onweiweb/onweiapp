@@ -266,6 +266,40 @@ export function PreorderPopup({ photo }: { photo: PopupPhoto }) {
         if (event.target === event.currentTarget) close();
       }}
     >
+      {/* The confetti from the Figma pop-up, on the dimmed page either side
+          (owner, 2026-12-11: keep it). */}
+      <Image
+        src="/images/preorder/confetti-left.svg"
+        alt=""
+        width={277.6}
+        height={926.873}
+        aria-hidden
+        className="pointer-events-none absolute left-0 top-[0.8125rem] hidden desk:block"
+      />
+      <Image
+        src="/images/preorder/confetti-right.svg"
+        alt=""
+        width={291.909}
+        height={955.7}
+        aria-hidden
+        className="pointer-events-none absolute right-[0.9375rem] top-[0.1875rem] hidden desk:block"
+      />
+      <Image
+        src="/images/preorder/confetti-left-mobile.svg"
+        alt=""
+        width={47.365}
+        height={716.442}
+        aria-hidden
+        className="pointer-events-none absolute left-[-1.0625rem] top-[7.9375rem] desk:hidden"
+      />
+      <Image
+        src="/images/preorder/confetti-right-mobile.svg"
+        alt=""
+        width={35.815}
+        height={593.557}
+        aria-hidden
+        className="pointer-events-none absolute right-[0.125rem] top-[14.375rem] desk:hidden"
+      />
       <div
         ref={ref}
         role="dialog"
