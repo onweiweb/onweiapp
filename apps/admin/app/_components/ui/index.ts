@@ -40,3 +40,4 @@ export {
   FilterSearch,
   FilterSelect,
 } from "./AdminFilterBar";
+export { AdminStat } from "./AdminStat";

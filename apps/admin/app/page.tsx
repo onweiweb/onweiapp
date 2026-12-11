@@ -5,14 +5,14 @@ import { getWaitlistStats, listInventory } from "@onwei/core";
 import { prisma } from "@onwei/database";
 import { hasPermission } from "@onwei/auth";
 import { requirePageSession } from "./_lib/requirePageSession";
-import { AdminCard, PageHeader } from "./_components/ui";
+import { AdminStat, PageHeader } from "./_components/ui";
 
 type Visitors = { uniqueVisitors: number; totalViews: number } | null;
 
 // `undefined` means still loading, `null` means not available.
 function VisitorsCard({ visitors }: { visitors: Visitors | undefined }) {
   return (
-    <Stat
+    <AdminStat
       label="Visitors this week"
       href="/analytics"
       value={
@@ -95,37 +95,6 @@ async function getDashboardCounts(permissions: string[]) {
     openRequests,
     flaggedOrders,
   };
-}
-
-function Stat({
-  label,
-  value,
-  note,
-  href,
-}: {
-  label: string;
-  value: React.ReactNode;
-  note?: string;
-  href?: string;
-}) {
-  const card = (
-    <AdminCard
-      className={`h-full !rounded-[20px] !p-4 ${href ? "transition-colors hover:border-onwei-purple" : ""}`}
-    >
-      <p className="text-xs uppercase tracking-wide text-onwei-blue/70">
-        {label}
-      </p>
-      <p className="text-2xl font-semibold">{value}</p>
-      {note ? <p className="text-xs text-onwei-blue/70">{note}</p> : null}
-    </AdminCard>
-  );
-  return href ? (
-    <Link href={href} className="block h-full">
-      {card}
-    </Link>
-  ) : (
-    card
-  );
 }
 
 export default async function DashboardPage() {
@@ -218,17 +187,17 @@ export default async function DashboardPage() {
               Store at a glance
             </h2>
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              <Stat
+              <AdminStat
                 label="Live products"
                 value={activeProducts}
                 href="/products"
               />
-              <Stat
+              <AdminStat
                 label="Visible categories"
                 value={categories}
                 href="/categories"
               />
-              <Stat
+              <AdminStat
                 label="Insiders"
                 value={waitlist.active}
                 note={`${waitlist.joinedLast7Days} joined this week, ${waitlist.unsubscribed} unsubscribed`}

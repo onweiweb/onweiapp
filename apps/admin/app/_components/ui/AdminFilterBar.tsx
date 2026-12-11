@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AdminButton } from "./AdminButton";
 import { AdminInput, AdminSelect } from "./AdminInput";
+import { FilterAutoSubmit } from "./FilterAutoSubmit";
 
 /**
  * The filter row above every admin list. A plain GET form, so filters live in
@@ -42,9 +43,11 @@ export function AdminFilterBar({
       {kept.map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
+      <FilterAutoSubmit />
       {children}
+      {/* Dropdowns and dates apply on their own; this is for typed searches. */}
       <AdminButton type="submit" variant="secondary">
-        Filter
+        Search
       </AdminButton>
       {active ? (
         <Link

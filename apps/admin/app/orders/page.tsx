@@ -2,45 +2,65 @@ import Link from "next/link";
 import { hasPermission } from "@onwei/auth";
 import {
   countOpenOrderShipments,
+  countOrderViews,
+  deliveryLabel,
   filterOneOf,
   filterText,
+  formatInr,
+  formatIstDateTime,
   istDayRange,
+  ORDER_VIEWS,
+  orderViewWhere,
+  paymentLabel,
   readIthinkConfig,
-  formatIstDate,
-  isUnpaidCheckout,
+  REAL_ORDER_WHERE,
   unpaidAmount,
-  UNPAID_CHECKOUT_WHERE,
+  type OrderViewId,
 } from "@onwei/core";
 import { prisma } from "@onwei/database";
+import type { Prisma } from "@onwei/database";
 import { UpdateAllShipmentsButton } from "../_components/OrderDelivery";
-import type { OrderStatus, Prisma } from "@onwei/database";
 import { requirePageSession } from "../_lib/requirePageSession";
 import { pageWindow, parsePage, trimPage } from "../_lib/pagination";
-import { ORDER_STATUS_LABELS } from "../_lib/orderStatusLabels";
 import {
   AdminBadge,
   AdminFilterBar,
   AdminPager,
-  FilterCount,
-  FilterDates,
-  FilterSearch,
-  FilterSelect,
+  AdminStat,
+  AdminTabLinks,
   AdminTable,
   AdminTableCell,
   AdminTableHead,
   AdminTableHeaderCell,
   AdminTableRow,
-  orderStatusTone,
+  FilterCount,
+  FilterDates,
+  FilterSearch,
+  FilterSelect,
+  LinkButton,
   PageHeader,
 } from "../_components/ui";
 
-const STATUS_OPTIONS = Object.keys(ORDER_STATUS_LABELS) as OrderStatus[];
+// Orders, laid out like Shopify, Amazon Seller Central and Shiprocket (owner,
+// 2026-12-11): tabs that follow the work ("To ship" first), the money and the
+// parcel as two separate labels, and checkouts nobody paid for kept on
+// Abandoned checkouts. Labels and tabs come from core (commerce/orderBoard).
+
+const VIEW_IDS = ORDER_VIEWS.map((view) => view.id);
+const IST_OFFSET_MS = 330 * 60_000;
+
+/** "2026-12-11" for today, or N days back, in India time. */
+function istDay(daysBack = 0): string {
+  return new Date(Date.now() + IST_OFFSET_MS - daysBack * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}
 
 export default async function OrdersPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    status?: string;
+    tab?: string;
     page?: string;
     kind?: string;
     pay?: string;
@@ -48,41 +68,23 @@ export default async function OrdersPage({
     from?: string;
     to?: string;
     flag?: string;
-    unpaid?: string;
   }>;
 }) {
   const staff = await requirePageSession("order:view");
   const canUpdate = hasPermission(staff.permissions, "order:updateStatus");
   const params = await searchParams;
   const page = parsePage(params.page);
+  const tab: OrderViewId = filterOneOf(params.tab, VIEW_IDS) ?? "to_ship";
   const kindFilter = filterOneOf(params.kind, ["PREORDER", "STANDARD"]);
-  const statusFilter = filterOneOf(params.status, STATUS_OPTIONS);
   const payFilter = filterOneOf(params.pay, ["RAZORPAY", "COD"]);
   const flagFilter = filterOneOf(params.flag, ["attention"]);
-  // Checkouts nobody paid for are hidden unless asked for (owner, 2026-12-11).
-  const unpaidFilter = filterOneOf(params.unpaid, ["show", "only"]);
   const query = filterText(params.q);
   const placed = istDayRange(params.from, params.to);
   const active = Boolean(
-    kindFilter ||
-    statusFilter ||
-    payFilter ||
-    flagFilter ||
-    unpaidFilter ||
-    query ||
-    placed,
+    kindFilter || payFilter || flagFilter || query || placed,
   );
 
-  const where: Prisma.OrderWhereInput = {
-    deletedAt: null,
-    AND: [
-      unpaidFilter === "only"
-        ? UNPAID_CHECKOUT_WHERE
-        : unpaidFilter === "show"
-          ? {}
-          : { NOT: UNPAID_CHECKOUT_WHERE },
-    ],
-    ...(statusFilter ? { status: statusFilter } : {}),
+  const filters: Prisma.OrderWhereInput = {
     ...(kindFilter ? { kind: kindFilter } : {}),
     ...(payFilter ? { paymentMethod: payFilter } : {}),
     ...(flagFilter ? { needsAttention: { not: null } } : {}),
@@ -100,26 +102,81 @@ export default async function OrdersPage({
         }
       : {}),
   };
-  const [fetched, total] = await Promise.all([
-    prisma.order.findMany({
-      where,
-      include: {
-        customer: true,
-        payments: {
-          select: {
-            provider: true,
-            status: true,
-            amount: true,
-            refundedAmount: true,
+  const where: Prisma.OrderWhereInput = {
+    AND: [REAL_ORDER_WHERE, orderViewWhere(tab), filters],
+  };
+  const today = istDayRange(istDay(), istDay());
+
+  const [fetched, total, groups, attention, codDue, todays] = await Promise.all(
+    [
+      prisma.order.findMany({
+        where,
+        include: {
+          customer: { select: { name: true, email: true, phone: true } },
+          items: {
+            select: { productName: true, quantity: true, isFree: true },
+            orderBy: { id: "asc" },
+          },
+          payments: {
+            select: {
+              provider: true,
+              status: true,
+              amount: true,
+              refundedAmount: true,
+            },
           },
         },
-      },
-      orderBy: [{ placedAt: "desc" }, { id: "desc" }],
-      ...pageWindow(page),
-    }),
-    active ? prisma.order.count({ where }) : Promise.resolve(0),
-  ]);
+        orderBy: [{ placedAt: "desc" }, { id: "desc" }],
+        ...pageWindow(page),
+      }),
+      active ? prisma.order.count({ where }) : Promise.resolve(0),
+      // Tab counts follow the search and filters, like the list.
+      prisma.order.groupBy({
+        by: ["status", "kind"],
+        where: { AND: [REAL_ORDER_WHERE, filters] },
+        _count: { _all: true },
+      }),
+      prisma.order.count({
+        where: { AND: [REAL_ORDER_WHERE, { needsAttention: { not: null } }] },
+      }),
+      prisma.order.aggregate({
+        where: {
+          AND: [
+            REAL_ORDER_WHERE,
+            {
+              paymentMethod: "COD",
+              codCollectedAt: null,
+              status: {
+                in: [
+                  "CONFIRMED",
+                  "PACKED",
+                  "SHIPPED",
+                  "OUT_FOR_DELIVERY",
+                  "DELIVERED",
+                ],
+              },
+            },
+          ],
+        },
+        _sum: { total: true },
+        _count: { _all: true },
+      }),
+      prisma.order.aggregate({
+        where: {
+          AND: [
+            REAL_ORDER_WHERE,
+            { status: { not: "CANCELLED" } },
+            today ? { placedAt: today } : {},
+          ],
+        },
+        _sum: { total: true },
+        _count: { _all: true },
+      }),
+    ],
+  );
+  const counts = countOrderViews(groups);
   const { rows: orders, hasNext } = trimPage(fetched);
+
   // Shoppers who signed in with a phone have no email on the order; show
   // the one from their Insider or waitlist signup instead (owner, 2026-12-10).
   const phonesWithoutEmail = [
@@ -143,13 +200,20 @@ export default async function OrdersPage({
   const openShipments =
     canUpdate && readIthinkConfig() ? await countOpenOrderShipments() : 0;
 
+  const keep = { tab };
+  const dateLink = (from: string, to: string) =>
+    `/orders?${new URLSearchParams({ tab, from, to }).toString()}`;
+
   return (
     <main className="flex flex-col gap-6">
       <PageHeader
         title="Orders"
-        description="Every order placed on the store."
+        description="Paid and cash on delivery orders. Checkouts nobody paid for are under Abandoned checkouts."
         actions={
           <>
+            <LinkButton href="/orders/abandoned" variant="secondary">
+              Abandoned checkouts
+            </LinkButton>
             {openShipments > 0 ? (
               <UpdateAllShipmentsButton open={openShipments} />
             ) : null}
@@ -157,35 +221,59 @@ export default async function OrdersPage({
         }
       />
 
-      <AdminFilterBar pathname="/orders" active={active}>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+        <AdminStat
+          label="To ship"
+          value={counts.to_ship}
+          note="Paid or cash on delivery, not sent yet"
+          href="/orders?tab=to_ship"
+          tone={counts.to_ship > 0 ? "alert" : "plain"}
+        />
+        <AdminStat
+          label="Awaiting stock"
+          value={counts.awaiting_stock}
+          note="Pre-orders to send when stock lands"
+          href="/orders?tab=awaiting_stock"
+        />
+        <AdminStat
+          label="Needs a look"
+          value={attention}
+          note="Payment or delivery problems"
+          href="/orders?tab=all&flag=attention"
+          tone={attention > 0 ? "alert" : "plain"}
+        />
+        <AdminStat
+          label="Cash to collect"
+          value={formatInr(codDue._sum.total ?? 0)}
+          note={`${codDue._count._all} cash on delivery order${codDue._count._all === 1 ? "" : "s"}`}
+          href="/orders?tab=all&pay=COD"
+        />
+        <AdminStat
+          label="Today"
+          value={formatInr(todays._sum.total ?? 0)}
+          note={`${todays._count._all} order${todays._count._all === 1 ? "" : "s"} placed today`}
+          href={dateLink(istDay(), istDay())}
+        />
+      </div>
+
+      <AdminTabLinks
+        basePath="/orders"
+        active={tab}
+        tabs={ORDER_VIEWS.map((view) => ({
+          id: view.id,
+          label: `${view.label} (${counts[view.id]})`,
+        }))}
+      />
+
+      <AdminFilterBar pathname="/orders" keep={keep} active={active}>
         <FilterSearch
           label="Order number, name, email or phone"
           defaultValue={query}
         />
         <FilterSelect
-          label="Status"
-          name="status"
-          allLabel="All statuses"
-          defaultValue={statusFilter}
-          options={STATUS_OPTIONS.map((option) => ({
-            value: option,
-            label: ORDER_STATUS_LABELS[option],
-          }))}
-        />
-        <FilterSelect
-          label="Type"
-          name="kind"
-          allLabel="All orders"
-          defaultValue={kindFilter}
-          options={[
-            { value: "STANDARD", label: "Normal orders" },
-            { value: "PREORDER", label: "Pre-orders" },
-          ]}
-        />
-        <FilterSelect
           label="Payment"
           name="pay"
-          allLabel="Any payment"
+          allLabel="Online and cash"
           defaultValue={payFilter}
           options={[
             { value: "RAZORPAY", label: "Paid online" },
@@ -193,108 +281,155 @@ export default async function OrdersPage({
           ]}
         />
         <FilterSelect
+          label="Type"
+          name="kind"
+          allLabel="Pre-orders and normal"
+          defaultValue={kindFilter}
+          options={[
+            { value: "PREORDER", label: "Pre-orders" },
+            { value: "STANDARD", label: "Normal orders" },
+          ]}
+        />
+        <FilterSelect
           label="Needs a look"
           name="flag"
           allLabel="All orders"
           defaultValue={flagFilter}
-          options={[{ value: "attention", label: "Needs attention" }]}
-        />
-        <FilterSelect
-          label="Unpaid checkouts"
-          name="unpaid"
-          allLabel="Hide unpaid checkouts"
-          defaultValue={unpaidFilter}
           options={[
-            { value: "show", label: "Show unpaid checkouts" },
-            { value: "only", label: "Only unpaid checkouts" },
+            { value: "attention", label: "Only ones that need a look" },
           ]}
         />
         <FilterDates label="Placed" from={params.from} to={params.to} />
       </AdminFilterBar>
+      <p className="-mt-3 flex flex-wrap gap-3 text-sm text-onwei-blue/80">
+        Placed:
+        <Link className="underline" href={dateLink(istDay(), istDay())}>
+          Today
+        </Link>
+        <Link className="underline" href={dateLink(istDay(6), istDay())}>
+          Last 7 days
+        </Link>
+        <Link className="underline" href={dateLink(istDay(29), istDay())}>
+          Last 30 days
+        </Link>
+      </p>
       {active ? <FilterCount total={total} noun="orders" /> : null}
 
       {orders.length === 0 ? (
         <p className="text-onwei-blue/70">
           {active
             ? "No orders match these filters."
-            : "No orders yet, they'll show up here once a customer checks out."}
+            : tab === "to_ship"
+              ? "Nothing to ship right now."
+              : "No orders here yet."}
         </p>
       ) : (
         <AdminTable>
           <AdminTableHead>
             <AdminTableHeaderCell>Order</AdminTableHeaderCell>
-            <AdminTableHeaderCell>Customer</AdminTableHeaderCell>
             <AdminTableHeaderCell>Placed</AdminTableHeaderCell>
-            <AdminTableHeaderCell>Status</AdminTableHeaderCell>
+            <AdminTableHeaderCell>Customer</AdminTableHeaderCell>
+            <AdminTableHeaderCell>Items</AdminTableHeaderCell>
+            <AdminTableHeaderCell>Payment</AdminTableHeaderCell>
+            <AdminTableHeaderCell>Delivery</AdminTableHeaderCell>
             <AdminTableHeaderCell>Total</AdminTableHeaderCell>
           </AdminTableHead>
           <tbody>
-            {orders.map((order) => (
-              <AdminTableRow key={order.id}>
-                <AdminTableCell>
-                  <Link
-                    href={`/orders/${order.id}`}
-                    className="font-medium underline-offset-2 hover:underline"
-                  >
-                    {order.orderNumber}
-                  </Link>
-                  {order.kind === "PREORDER" ? (
-                    <span className="block text-xs text-onwei-blue/60">
-                      Pre-order
-                      {order.preorderTierLabel
-                        ? `, ${order.preorderTierLabel}`
-                        : ""}
+            {orders.map((order) => {
+              const payment = paymentLabel(order);
+              const delivery = deliveryLabel(order);
+              const bought = order.items.filter((item) => !item.isFree);
+              const free = order.items.filter((item) => item.isFree);
+              const itemCount = bought.reduce((n, i) => n + i.quantity, 0);
+              const itemList = order.items
+                .map(
+                  (item) =>
+                    `${item.productName} x ${item.quantity}${item.isFree ? " (free)" : ""}`,
+                )
+                .join("\n");
+              const owed = unpaidAmount(order);
+              return (
+                <AdminTableRow key={order.id}>
+                  <AdminTableCell>
+                    <span className="flex items-center gap-2">
+                      <Link
+                        href={`/orders/${order.id}`}
+                        className="font-medium underline-offset-2 hover:underline"
+                      >
+                        {order.orderNumber}
+                      </Link>
+                      {order.needsAttention ? (
+                        <span
+                          title={order.needsAttention}
+                          aria-label={`Needs a look: ${order.needsAttention}`}
+                          className="size-2.5 shrink-0 rounded-full bg-red-600"
+                        />
+                      ) : null}
                     </span>
-                  ) : null}
-                </AdminTableCell>
-                <AdminTableCell>
-                  <CustomerCell
-                    name={order.customer.name}
-                    email={
-                      order.contactEmail ??
-                      order.customer.email ??
-                      signupEmails.get(
-                        order.contactPhone ?? order.customer.phone ?? "",
-                      ) ??
-                      null
-                    }
-                    phone={order.contactPhone ?? order.customer.phone}
-                  />
-                </AdminTableCell>
-                <AdminTableCell>{formatIstDate(order.placedAt)}</AdminTableCell>
-                <AdminTableCell>
-                  {isUnpaidCheckout(order) ? (
-                    <AdminBadge tone="pending">Not paid</AdminBadge>
-                  ) : (
-                    <AdminBadge tone={orderStatusTone(order.status)}>
-                      {ORDER_STATUS_LABELS[order.status]}
+                    {order.kind === "PREORDER" ? (
+                      <span className="block text-xs text-onwei-blue/60">
+                        Pre-order
+                        {order.preorderTierLabel
+                          ? ` · ${order.preorderTierLabel}`
+                          : ""}
+                      </span>
+                    ) : null}
+                  </AdminTableCell>
+                  <AdminTableCell className="whitespace-nowrap text-sm">
+                    {formatIstDateTime(order.placedAt)}
+                  </AdminTableCell>
+                  <AdminTableCell>
+                    <CustomerCell
+                      name={order.customer.name}
+                      email={
+                        order.contactEmail ??
+                        order.customer.email ??
+                        signupEmails.get(
+                          order.contactPhone ?? order.customer.phone ?? "",
+                        ) ??
+                        null
+                      }
+                      phone={order.contactPhone ?? order.customer.phone}
+                    />
+                  </AdminTableCell>
+                  <AdminTableCell className="text-sm">
+                    <span title={itemList} className="flex flex-col">
+                      <span className="max-w-[14rem] truncate">
+                        {bought[0]?.productName ?? "-"}
+                        {bought.length > 1 ? ` +${bought.length - 1} more` : ""}
+                      </span>
+                      <span className="text-xs text-onwei-blue/60">
+                        {itemCount} item{itemCount === 1 ? "" : "s"}
+                        {free.length
+                          ? ` · ${free.length} free gift${free.length === 1 ? "" : "s"}`
+                          : ""}
+                      </span>
+                    </span>
+                  </AdminTableCell>
+                  <AdminTableCell>
+                    <AdminBadge tone={payment.tone}>{payment.text}</AdminBadge>
+                    {owed > 0 ? (
+                      <span className="mt-1 block text-xs text-red-700">
+                        {formatInr(owed / 100)} not paid, refunded
+                      </span>
+                    ) : null}
+                  </AdminTableCell>
+                  <AdminTableCell>
+                    <AdminBadge tone={delivery.tone}>
+                      {delivery.text}
                     </AdminBadge>
-                  )}
-                  {order.status === "CANCELLED" && order.cancelReason ? (
-                    <span className="mt-1 block max-w-[16rem] text-sm text-onwei-blue/70">
-                      {order.cancelReason}
-                    </span>
-                  ) : null}
-                  {order.needsAttention ? (
-                    <span className="mt-1 block">
-                      <AdminBadge tone="problem">Needs a look</AdminBadge>
-                    </span>
-                  ) : null}
-                  {unpaidAmount(order) > 0 ? (
-                    <span className="mt-1 block">
-                      <AdminBadge tone="problem">
-                        Not paid, ₹
-                        {(unpaidAmount(order) / 100).toLocaleString("en-IN")}{" "}
-                        refunded
-                      </AdminBadge>
-                    </span>
-                  ) : null}
-                </AdminTableCell>
-                <AdminTableCell>
-                  {order.currency} {order.total.toString()}
-                </AdminTableCell>
-              </AdminTableRow>
-            ))}
+                    {order.status === "CANCELLED" && order.cancelReason ? (
+                      <span className="mt-1 block max-w-[14rem] text-xs text-onwei-blue/70">
+                        {order.cancelReason}
+                      </span>
+                    ) : null}
+                  </AdminTableCell>
+                  <AdminTableCell className="whitespace-nowrap font-medium">
+                    {formatInr(order.total)}
+                  </AdminTableCell>
+                </AdminTableRow>
+              );
+            })}
           </tbody>
         </AdminTable>
       )}
@@ -303,11 +438,10 @@ export default async function OrdersPage({
         page={page}
         hasNext={hasNext}
         params={{
-          status: statusFilter,
+          tab,
           kind: kindFilter,
           pay: payFilter,
           flag: flagFilter,
-          unpaid: unpaidFilter,
           q: query,
           from: params.from,
           to: params.to,
