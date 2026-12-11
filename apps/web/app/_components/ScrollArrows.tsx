@@ -48,15 +48,48 @@ export function ScrollArrows({
       targetRef?.current ??
       (targetId ? document.getElementById(targetId) : null);
     if (!row) return;
-    const first = row.firstElementChild as HTMLElement | null;
-    const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-    // About one card; rows made of one wide block (the comparison table)
-    // move most of a screen instead.
-    const step =
-      first && first.offsetWidth < row.clientWidth
-        ? first.offsetWidth + gap
-        : row.clientWidth * 0.8;
-    row.scrollBy({ left: direction * step, behavior: "smooth" });
+    // Each tap brings the next product that's cut off at the edge fully into
+    // view, so it always moves at least one whole product (owner,
+    // 2026-12-11: moving by the first child's width was too little on some
+    // rows). Rows made of one wide block (the comparison table) move most of
+    // a screen.
+    const box = row.getBoundingClientRect();
+    const items = cardsOf(row)
+      .map((child) => child.getBoundingClientRect())
+      .filter((rect) => rect.width > 0)
+      .map((rect) => ({
+        left: rect.left - box.left + row.scrollLeft,
+        right: rect.right - box.left + row.scrollLeft,
+      }));
+    const viewLeft = row.scrollLeft;
+    const viewRight = viewLeft + row.clientWidth;
+    let target: number | null = null;
+    if (
+      items.length > 1 &&
+      items.every((item) => item.right - item.left < row.clientWidth)
+    ) {
+      if (direction === 1) {
+        const next = items.find((item) => item.right > viewRight + 2);
+        // Put the cut-off product at the left edge (at least one product on).
+        if (next)
+          target = Math.max(
+            next.left,
+            viewLeft + (items[0]!.right - items[0]!.left),
+          );
+      } else {
+        const previous = [...items]
+          .reverse()
+          .find((item) => item.left < viewLeft - 2);
+        // Bring the cut-off product on the left fully in, at the right edge.
+        if (previous)
+          target = Math.min(
+            previous.right - row.clientWidth,
+            viewLeft - (items[0]!.right - items[0]!.left),
+          );
+      }
+    }
+    if (target === null) target = viewLeft + direction * row.clientWidth * 0.8;
+    row.scrollTo({ left: Math.max(0, target), behavior: "smooth" });
   }
 
   if (edges.fits) return null;
@@ -83,6 +116,17 @@ export function ScrollArrows({
         <Chevron />
       </button>
     </div>
+  );
+}
+
+/**
+ * The row's cards. Wrappers that don't draw a box (display: contents, like
+ * the sorting wrapper on collection rows) are looked through, or the row
+ * would only move by the gap between cards.
+ */
+function cardsOf(row: Element): Element[] {
+  return [...row.children].flatMap((child) =>
+    getComputedStyle(child).display === "contents" ? cardsOf(child) : [child],
   );
 }
 

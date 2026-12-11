@@ -8,7 +8,15 @@ import { usePathname } from "next/navigation";
 // opens a small search box right under it (owner, 2026-12-10) instead of
 // sending people to a separate page first; submitting goes to /search for
 // the results. Drawn inline so it takes the header colour.
-export function SearchLink({ className = "" }: { className?: string }) {
+export function SearchLink({
+  className = "",
+  boxClassName = "",
+}: {
+  /** The icon's size and colour. */
+  className?: string;
+  /** The 44px tap box around it (owner, 2026-12-11: icons were misclicked). */
+  boxClassName?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [panelTop, setPanelTop] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -55,7 +63,7 @@ export function SearchLink({ className = "" }: { className?: string }) {
           );
           setOpen((value) => !value);
         }}
-        className={`ui-icon relative z-30 block after:absolute after:-inset-3 after:content-[''] ${className}`}
+        className={`ui-icon-box relative z-30 ${boxClassName}`}
       >
         <svg
           viewBox="0 0 24 24"
@@ -63,7 +71,7 @@ export function SearchLink({ className = "" }: { className?: string }) {
           stroke="currentColor"
           strokeWidth="2.2"
           strokeLinecap="round"
-          className="size-full"
+          className={className}
           aria-hidden
         >
           {open ? (

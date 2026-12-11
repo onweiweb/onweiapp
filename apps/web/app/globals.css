@@ -347,3 +347,37 @@ a img {
   -webkit-user-drag: none;
   user-drag: none;
 }
+
+/* Header icons (search, account, bag): a 44px round tap box each, side by
+   side so a tap can't hit the wrong one, with a soft round highlight on
+   hover and press (owner, 2026-12-11: small icons were misclicked). The
+   tint sits in a custom property so a browser without color-mix shows no
+   highlight instead of a solid circle. */
+@layer base {
+  .ui-icon-box {
+    --ui-box-tint: color-mix(in srgb, currentColor 12%, transparent);
+    --ui-box-press: color-mix(in srgb, currentColor 20%, transparent);
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: max(2.75rem, 44px);
+    height: max(2.75rem, 44px);
+    border-radius: 9999px;
+    transition: background-color 150ms ease-out;
+  }
+  @media (hover: hover) {
+    .ui-icon-box:hover {
+      background-color: var(--ui-box-tint);
+      box-shadow: none;
+      opacity: 1;
+    }
+  }
+  .ui-icon-box:active {
+    background-color: var(--ui-box-press);
+  }
+  .ui-icon-box img {
+    scale: none;
+  }
+}

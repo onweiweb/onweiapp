@@ -94,31 +94,42 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
               priority
             />
           </Link>
-          <div className="flex items-center justify-end gap-2.5">
-            <SearchLink className={`h-[0.9375rem] w-[0.9375rem] ${accent}`} />
+          {/* Each icon has its own 44px tap box, side by side so a tap can't
+              land on the wrong one (owner, 2026-12-11), with the icon drawn
+              bigger inside it. */}
+          <div className="-mr-2.5 flex items-center justify-end">
+            <SearchLink
+              className={`size-[max(1.25rem,20px)] ${accent}`}
+              boxClassName={accent}
+            />
             <Link
               href="/account"
               aria-label="Account"
-              className="ui-icon relative block h-[0.875rem] w-[0.875rem] after:absolute after:-inset-3.5 after:content-['']"
+              className={`ui-icon-box ${accent}`}
             >
-              <Image
-                src={`${dir}/icon-user-1.svg`}
-                alt=""
-                width={8}
-                height={8}
-                aria-hidden
-                className="absolute left-[0.1875rem] top-0"
-              />
-              <Image
-                src={`${dir}/icon-user-2.svg`}
-                alt=""
-                width={14}
-                height={5.5}
-                aria-hidden
-                className="absolute left-0 top-[0.5312rem]"
-              />
+              <span className="relative block size-[0.875rem] scale-[1.45]">
+                <Image
+                  src={`${dir}/icon-user-1.svg`}
+                  alt=""
+                  width={8}
+                  height={8}
+                  aria-hidden
+                  className="absolute left-[0.1875rem] top-0"
+                />
+                <Image
+                  src={`${dir}/icon-user-2.svg`}
+                  alt=""
+                  width={14}
+                  height={5.5}
+                  aria-hidden
+                  className="absolute left-0 top-[0.5312rem]"
+                />
+              </span>
             </Link>
-            <CartButton className="relative block h-[0.8125rem] w-[0.875rem] after:absolute after:-inset-3.5 after:content-['']">
+            <CartButton
+              className={accent}
+              iconClassName="h-[1.1875rem] w-[1.25rem]"
+            >
               <Image
                 src={`${dir}/icon-cart.svg`}
                 alt=""
@@ -158,31 +169,39 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
           </ul>
 
           <div className="flex shrink-0 items-center gap-6">
-            <div className="flex items-center gap-3">
-              <SearchLink className={`h-[1.1875rem] w-[1.1875rem] ${accent}`} />
+            <div className="-mr-3 flex items-center gap-1">
+              <SearchLink
+                className={`size-[max(1.375rem,20px)] ${accent}`}
+                boxClassName={accent}
+              />
               <Link
                 href="/account"
                 aria-label="Account"
-                className="ui-icon relative block h-[1.125rem] w-[1.125rem]"
+                className={`ui-icon-box ${accent}`}
               >
-                <Image
-                  src={`${dir}/icon-user-1.svg`}
-                  alt=""
-                  width={10}
-                  height={10}
-                  aria-hidden
-                  className="absolute left-[0.25rem] top-0"
-                />
-                <Image
-                  src={`${dir}/icon-user-2.svg`}
-                  alt=""
-                  width={18}
-                  height={7}
-                  aria-hidden
-                  className="absolute left-0 top-[0.6875rem]"
-                />
+                <span className="relative block size-[1.125rem] scale-[1.2]">
+                  <Image
+                    src={`${dir}/icon-user-1.svg`}
+                    alt=""
+                    width={10}
+                    height={10}
+                    aria-hidden
+                    className="absolute left-[0.25rem] top-0"
+                  />
+                  <Image
+                    src={`${dir}/icon-user-2.svg`}
+                    alt=""
+                    width={18}
+                    height={7}
+                    aria-hidden
+                    className="absolute left-0 top-[0.6875rem]"
+                  />
+                </span>
               </Link>
-              <CartButton className="relative block h-[1.0625rem] w-[1.125rem]">
+              <CartButton
+                className={accent}
+                iconClassName="h-[1.3125rem] w-[1.375rem]"
+              >
                 <Image
                   src={`${dir}/icon-cart.svg`}
                   alt=""
