@@ -287,7 +287,11 @@ export function SignInPanel({
             />
           ) : null}
           <button type="submit" disabled={working} className={PRIMARY}>
-            {working ? "Checking..." : mode === "link" ? "Confirm" : "Sign in"}
+            {working && !sendingVia
+              ? "Checking..."
+              : mode === "link"
+                ? "Confirm"
+                : "Sign in"}
           </button>
           <p className="text-center font-grotesk text-[length:max(0.75rem,11px)]">
             {wait > 0 ? (
@@ -299,7 +303,7 @@ export function SignInPanel({
                 onClick={() => sendCode(channel)}
                 className="underline underline-offset-2"
               >
-                Send a new code
+                {sendingVia ? "Sending..." : "Send a new code"}
               </button>
             )}
           </p>

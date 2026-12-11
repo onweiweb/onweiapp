@@ -215,6 +215,8 @@ function JoinForm({
   const [codeSent, setCodeSent] = useState<null | "WHATSAPP" | "SMS">(null);
   const [code, setCode] = useState("");
   const [working, setWorking] = useState(false);
+  // Which way a code is being sent, so only that button says "Sending...".
+  const [sendingVia, setSendingVia] = useState<"WHATSAPP" | "SMS" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const ids = {
     name: useId(),
@@ -258,6 +260,7 @@ function JoinForm({
       return;
     }
     setWorking(true);
+    setSendingVia(channel);
     setError(null);
     const data = await post("/api/auth/request-otp", {
       identifier: phone.trim(),
@@ -265,6 +268,7 @@ function JoinForm({
       purpose: "SIGNUP",
     });
     setWorking(false);
+    setSendingVia(null);
     if (!data.ok) {
       setError(ERRORS[data.reason ?? "NETWORK"] ?? ERRORS.NETWORK!);
       return;
@@ -476,7 +480,9 @@ function JoinForm({
             }
             className="w-fit font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
           >
-            Send it by {codeSent === "WHATSAPP" ? "SMS" : "WhatsApp"} instead
+            {sendingVia
+              ? "Sending..."
+              : `Send it by ${codeSent === "WHATSAPP" ? "SMS" : "WhatsApp"} instead`}
           </button>
         </div>
       ) : null}
@@ -485,7 +491,7 @@ function JoinForm({
 
       {codeSent ? (
         <button type="submit" disabled={working} className={PRIMARY}>
-          {working
+          {working && !sendingVia
             ? "Sending..."
             : apply
               ? "Send my application"
@@ -494,7 +500,7 @@ function JoinForm({
       ) : (
         <div className="grid grid-cols-1 gap-2 desk:grid-cols-2">
           <button type="submit" disabled={working} className={CODE_BUTTON}>
-            {working ? "Sending..." : "Code on WhatsApp"}
+            {sendingVia === "WHATSAPP" ? "Sending..." : "Code on WhatsApp"}
           </button>
           <button
             type="button"
@@ -502,7 +508,7 @@ function JoinForm({
             onClick={() => sendCode("SMS")}
             className={SECONDARY}
           >
-            Code by SMS
+            {sendingVia === "SMS" ? "Sending..." : "Code by SMS"}
           </button>
         </div>
       )}

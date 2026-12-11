@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { defaultPreorderNote } from "@onwei/core/product-page";
@@ -57,6 +57,8 @@ export function ProductVariantPicker({
     selectedVariant,
   } = useProductVariant();
   const { add, busy, freeShippingThreshold: bagThreshold } = useCart();
+  // Which button was pressed, so only that one says "adding...".
+  const [pressed, setPressed] = useState<"cart" | "now" | null>(null);
   const freeShippingThreshold = freeShippingOver ?? bagThreshold;
   const preorder = usePreorderStatus();
   const mode = buyModeFor(preorder, productId);
@@ -134,7 +136,9 @@ export function ProductVariantPicker({
               product_slug: productSlug,
               variant_id: selectedVariant.id,
             });
+            setPressed(thenCheckout ? "now" : "cart");
             void add(selectedVariant.id, 1).then((ok) => {
+              setPressed(null);
               if (!ok) return;
               onAdded?.();
               if (thenCheckout) router.push("/checkout");
@@ -143,7 +147,7 @@ export function ProductVariantPicker({
           const label = waiting
             ? waiting.button
             : selectedVariant.inStock
-              ? busy
+              ? pressed === "cart"
                 ? "adding..."
                 : full || !preordering
                   ? "add to cart"
@@ -172,7 +176,11 @@ export function ProductVariantPicker({
                   onClick={() => buy(true)}
                   className={`${base} bg-onwei-blue text-onwei-beige`}
                 >
-                  {preordering ? "pre-order now" : "buy now"}
+                  {pressed === "now"
+                    ? "adding..."
+                    : preordering
+                      ? "pre-order now"
+                      : "buy now"}
                 </button>
               ) : null}
             </div>
