@@ -292,15 +292,21 @@ body {
     }
   }
 
+  /* Buttons shrink a touch when pressed. Photo cards only dim: on Android
+     Chrome, sideways swipes that started on a photo didn't scroll their row
+     (owner, 2026-12-11), and shrinking the card under the finger is the
+     likely cause. */
   :where(
     button:not(:disabled),
     [role="button"],
     summary,
     .ui-btn,
-    a[href]:has(img, svg),
     .ui-icon
   ):active {
     scale: 0.97;
+  }
+  :where(a[href]:not(.ui-btn):not(.ui-icon):has(img, svg)):active {
+    opacity: 0.85;
   }
   :where(a[href]:not(.ui-btn):not(:has(img, svg))):active {
     opacity: 0.6;
