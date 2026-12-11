@@ -128,9 +128,9 @@ function Body({
       <div className="flex flex-col gap-1">
         <h2
           id={titleId}
-          className="font-display text-[length:max(2rem,26px)] font-bold lowercase leading-[0.95] desk:text-[length:max(2.5rem,28px)]"
+          className="font-display text-[length:max(2rem,26px)] font-bold leading-[0.95] desk:text-[length:max(2.5rem,28px)]"
         >
-          you&apos;re invited
+          You&apos;re invited
           <br />
           to our launch!
         </h2>
