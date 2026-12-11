@@ -35,6 +35,8 @@ export interface BoardOrderInput {
   total: Num;
   courierName: string | null;
   trackingNumber: string | null;
+  /** Pre-orders: when deliveries start (the campaign's expected ship date). */
+  shipsFrom?: Date | null;
   payments: { status: string; refundedAmount: Num }[];
 }
 
@@ -65,6 +67,12 @@ export function paymentLabel(order: BoardOrderInput): BoardLabel {
   return { text: "Paid", tone: "success" };
 }
 
+const SHIP_DAY = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Asia/Kolkata",
+});
+
 /** Where the parcel is. */
 export function deliveryLabel(order: BoardOrderInput): BoardLabel {
   const courier = order.courierName ? ` · ${order.courierName}` : "";
@@ -76,8 +84,16 @@ export function deliveryLabel(order: BoardOrderInput): BoardLabel {
     case "PACKED":
       if (order.trackingNumber)
         return { text: `Courier booked${courier}`, tone: "active" };
-      if (order.kind === "PREORDER")
-        return { text: "Awaiting stock", tone: "pending" };
+      if (
+        order.kind === "PREORDER" &&
+        (!order.shipsFrom || order.shipsFrom.getTime() > Date.now())
+      )
+        return {
+          text: order.shipsFrom
+            ? `Ships from ${SHIP_DAY.format(order.shipsFrom)}`
+            : "Pre-order, ship date not set",
+          tone: "pending",
+        };
       return order.status === "PACKED"
         ? { text: "Packed", tone: "active" }
         : { text: "Ready to ship", tone: "problem" };
@@ -103,11 +119,12 @@ export function deliveryLabel(order: BoardOrderInput): BoardLabel {
 /** The tabs on the Orders page, in order. */
 export const ORDER_VIEWS = [
   { id: "to_ship", label: "To ship" },
-  { id: "awaiting_stock", label: "Awaiting stock" },
+  { id: "preorders", label: "Pre-orders" },
   { id: "in_transit", label: "In transit" },
   { id: "delivered", label: "Delivered" },
   { id: "returns", label: "Returns & refunds" },
   { id: "cancelled", label: "Cancelled" },
+  { id: "unpaid", label: "Unpaid checkouts" },
   { id: "all", label: "All" },
 ] as const;
 export type OrderViewId = (typeof ORDER_VIEWS)[number]["id"];
@@ -115,8 +132,8 @@ export type OrderViewId = (typeof ORDER_VIEWS)[number]["id"];
 const WAITING = ["RESERVED", "CONFIRMED", "PACKED"] as const;
 
 /**
- * Real orders only: open checkouts (still paying) and checkouts nobody paid
- * for live on Abandoned checkouts, not here.
+ * Real orders: paid or cash on delivery. Open checkouts (still paying) and
+ * checkouts nobody paid for are on the "Unpaid checkouts" tab only.
  */
 export const REAL_ORDER_WHERE = {
   deletedAt: null,
@@ -124,49 +141,56 @@ export const REAL_ORDER_WHERE = {
   NOT: UNPAID_CHECKOUT_WHERE,
 } satisfies Prisma.OrderWhereInput;
 
-export function orderViewWhere(view: OrderViewId): Prisma.OrderWhereInput {
+/** Pre-orders whose deliveries haven't started yet (owner, 2026-12-11). */
+function beforeShipDate(now: Date): Prisma.OrderWhereInput {
+  return {
+    kind: "PREORDER",
+    OR: [
+      { preorderCampaign: { is: null } },
+      { preorderCampaign: { expectedShipDate: null } },
+      { preorderCampaign: { expectedShipDate: { gt: now } } },
+    ],
+  };
+}
+
+/** Everything a tab shows, before the page's own search and filters. */
+export function orderViewWhere(
+  view: OrderViewId,
+  now = new Date(),
+): Prisma.OrderWhereInput {
+  const waiting = { status: { in: [...WAITING] } };
   switch (view) {
     case "to_ship":
-      return { kind: "STANDARD", status: { in: [...WAITING] } };
-    case "awaiting_stock":
-      return { kind: "PREORDER", status: { in: [...WAITING] } };
+      // Normal orders, and pre-orders once their ship date has come.
+      return {
+        AND: [REAL_ORDER_WHERE, waiting, { NOT: beforeShipDate(now) }],
+      };
+    case "preorders":
+      return { AND: [REAL_ORDER_WHERE, waiting, beforeShipDate(now)] };
     case "in_transit":
-      return { status: { in: ["SHIPPED", "OUT_FOR_DELIVERY"] } };
+      return {
+        AND: [
+          REAL_ORDER_WHERE,
+          { status: { in: ["SHIPPED", "OUT_FOR_DELIVERY"] } },
+        ],
+      };
     case "delivered":
-      return { status: "DELIVERED" };
+      return { AND: [REAL_ORDER_WHERE, { status: "DELIVERED" }] };
     case "returns":
-      return { status: { in: ["RETURN_REQUESTED", "RETURNED", "REFUNDED"] } };
+      return {
+        AND: [
+          REAL_ORDER_WHERE,
+          { status: { in: ["RETURN_REQUESTED", "RETURNED", "REFUNDED"] } },
+        ],
+      };
     case "cancelled":
-      return { status: "CANCELLED" };
+      return { AND: [REAL_ORDER_WHERE, { status: "CANCELLED" }] };
+    case "unpaid":
+      return {
+        deletedAt: null,
+        OR: [{ status: "PENDING" }, UNPAID_CHECKOUT_WHERE],
+      };
     case "all":
-      return {};
+      return REAL_ORDER_WHERE;
   }
-}
-
-/** Which tab an order with this status and kind falls under. */
-export function orderViewOf(status: string, kind: string): OrderViewId | null {
-  if ((WAITING as readonly string[]).includes(status))
-    return kind === "PREORDER" ? "awaiting_stock" : "to_ship";
-  if (status === "SHIPPED" || status === "OUT_FOR_DELIVERY")
-    return "in_transit";
-  if (status === "DELIVERED") return "delivered";
-  if (["RETURN_REQUESTED", "RETURNED", "REFUNDED"].includes(status))
-    return "returns";
-  if (status === "CANCELLED") return "cancelled";
-  return null;
-}
-
-/** Tab counts from a groupBy on status and kind over REAL_ORDER_WHERE. */
-export function countOrderViews(
-  groups: { status: string; kind: string; _count: { _all: number } }[],
-): Record<OrderViewId, number> {
-  const counts = Object.fromEntries(
-    ORDER_VIEWS.map((view) => [view.id, 0]),
-  ) as Record<OrderViewId, number>;
-  for (const group of groups) {
-    const view = orderViewOf(group.status, group.kind);
-    if (view) counts[view] += group._count._all;
-    counts.all += group._count._all;
-  }
-  return counts;
 }

@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  countOrderViews,
   formatInr,
   deliveryLabel,
-  orderViewOf,
+  orderViewWhere,
   paymentLabel,
   type BoardOrderInput,
 } from "./orderBoard";
@@ -52,10 +51,16 @@ describe("paymentLabel", () => {
 describe("deliveryLabel", () => {
   it("a paid normal order is ready to ship", () =>
     expect(deliveryLabel(base).text).toBe("Ready to ship"));
-  it("a paid pre-order waits for stock", () =>
-    expect(deliveryLabel({ ...base, kind: "PREORDER" }).text).toBe(
-      "Awaiting stock",
-    ));
+  it("a paid pre-order shows its ship date until then", () => {
+    const later = new Date(Date.now() + 10 * 86_400_000);
+    expect(
+      deliveryLabel({ ...base, kind: "PREORDER", shipsFrom: later }).text,
+    ).toMatch(/^Ships from /);
+    const passed = new Date(Date.now() - 86_400_000);
+    expect(
+      deliveryLabel({ ...base, kind: "PREORDER", shipsFrom: passed }).text,
+    ).toBe("Ready to ship");
+  });
   it("a booked courier and a shipment in transit", () => {
     expect(
       deliveryLabel({
@@ -71,28 +76,16 @@ describe("deliveryLabel", () => {
   });
 });
 
-describe("order views", () => {
-  it("puts each order under one tab", () => {
-    expect(orderViewOf("CONFIRMED", "STANDARD")).toBe("to_ship");
-    expect(orderViewOf("CONFIRMED", "PREORDER")).toBe("awaiting_stock");
-    expect(orderViewOf("OUT_FOR_DELIVERY", "STANDARD")).toBe("in_transit");
-    expect(orderViewOf("REFUNDED", "STANDARD")).toBe("returns");
-    expect(orderViewOf("PENDING", "STANDARD")).toBeNull();
-  });
-  it("counts tabs and the total", () => {
-    const counts = countOrderViews([
-      { status: "CONFIRMED", kind: "PREORDER", _count: { _all: 5 } },
-      { status: "DELIVERED", kind: "STANDARD", _count: { _all: 2 } },
-    ]);
-    expect(counts.awaiting_stock).toBe(5);
-    expect(counts.delivered).toBe(2);
-    expect(counts.all).toBe(7);
-  });
-});
-
 describe("formatInr", () => {
   it("uses Indian commas and drops empty paise", () => {
     expect(formatInr(158720)).toBe("₹1,58,720");
     expect(formatInr(4200.5)).toBe("₹4,200.50");
+  });
+});
+
+describe("orderViewWhere", () => {
+  it("keeps unpaid checkouts out of every tab but their own", () => {
+    expect(JSON.stringify(orderViewWhere("all"))).toContain('"NOT"');
+    expect(JSON.stringify(orderViewWhere("unpaid"))).toContain("PENDING");
   });
 });

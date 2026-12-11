@@ -530,8 +530,6 @@ export {
   ORDER_VIEWS,
   REAL_ORDER_WHERE,
   orderViewWhere,
-  orderViewOf,
-  countOrderViews,
   type OrderViewId,
   type BoardLabel,
   type BoardOrderInput,

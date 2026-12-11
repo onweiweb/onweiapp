@@ -2,7 +2,6 @@ import Link from "next/link";
 import { hasPermission } from "@onwei/auth";
 import {
   countOpenOrderShipments,
-  countOrderViews,
   deliveryLabel,
   filterOneOf,
   filterText,
@@ -37,17 +36,22 @@ import {
   FilterDates,
   FilterSearch,
   FilterSelect,
-  LinkButton,
   PageHeader,
 } from "../_components/ui";
 
 // Orders, laid out like Shopify, Amazon Seller Central and Shiprocket (owner,
 // 2026-12-11): tabs that follow the work ("To ship" first), the money and the
-// parcel as two separate labels, and checkouts nobody paid for kept on
-// Abandoned checkouts. Labels and tabs come from core (commerce/orderBoard).
+// parcel as two separate labels, and checkouts nobody paid for on their own
+// tab. Pre-orders wait on their ship date, not stock (owner, 2026-12-11).
+// Labels and tabs come from core (commerce/orderBoard).
 
 const VIEW_IDS = ORDER_VIEWS.map((view) => view.id);
 const IST_OFFSET_MS = 330 * 60_000;
+const SHIP_DAY = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Asia/Kolkata",
+});
 
 /** "2026-12-11" for today, or N days back, in India time. */
 function istDay(daysBack = 0): string {
@@ -102,17 +106,19 @@ export default async function OrdersPage({
         }
       : {}),
   };
+  const now = new Date();
   const where: Prisma.OrderWhereInput = {
-    AND: [REAL_ORDER_WHERE, orderViewWhere(tab), filters],
+    AND: [orderViewWhere(tab, now), filters],
   };
   const today = istDayRange(istDay(), istDay());
 
-  const [fetched, total, groups, attention, codDue, todays] = await Promise.all(
-    [
+  const [fetched, total, viewCounts, attention, codDue, todays, campaign] =
+    await Promise.all([
       prisma.order.findMany({
         where,
         include: {
           customer: { select: { name: true, email: true, phone: true } },
+          preorderCampaign: { select: { expectedShipDate: true } },
           items: {
             select: { productName: true, quantity: true, isFree: true },
             orderBy: { id: "asc" },
@@ -131,11 +137,13 @@ export default async function OrdersPage({
       }),
       active ? prisma.order.count({ where }) : Promise.resolve(0),
       // Tab counts follow the search and filters, like the list.
-      prisma.order.groupBy({
-        by: ["status", "kind"],
-        where: { AND: [REAL_ORDER_WHERE, filters] },
-        _count: { _all: true },
-      }),
+      Promise.all(
+        ORDER_VIEWS.map((view) =>
+          prisma.order.count({
+            where: { AND: [orderViewWhere(view.id, now), filters] },
+          }),
+        ),
+      ),
       prisma.order.count({
         where: { AND: [REAL_ORDER_WHERE, { needsAttention: { not: null } }] },
       }),
@@ -172,9 +180,17 @@ export default async function OrdersPage({
         _sum: { total: true },
         _count: { _all: true },
       }),
-    ],
-  );
-  const counts = countOrderViews(groups);
+      prisma.preorderCampaign.findFirst({
+        orderBy: { startsAt: "desc" },
+        select: { expectedShipDate: true },
+      }),
+    ]);
+  const counts = Object.fromEntries(
+    ORDER_VIEWS.map((view, index) => [view.id, viewCounts[index] ?? 0]),
+  ) as Record<OrderViewId, number>;
+  const shipFrom = campaign?.expectedShipDate
+    ? SHIP_DAY.format(campaign.expectedShipDate)
+    : null;
   const { rows: orders, hasNext } = trimPage(fetched);
 
   // Shoppers who signed in with a phone have no email on the order; show
@@ -208,12 +224,9 @@ export default async function OrdersPage({
     <main className="flex flex-col gap-6">
       <PageHeader
         title="Orders"
-        description="Paid and cash on delivery orders. Checkouts nobody paid for are under Abandoned checkouts."
+        description="Paid and cash on delivery orders. Checkouts nobody paid for are on the Unpaid checkouts tab."
         actions={
           <>
-            <LinkButton href="/orders/abandoned" variant="secondary">
-              Abandoned checkouts
-            </LinkButton>
             {openShipments > 0 ? (
               <UpdateAllShipmentsButton open={openShipments} />
             ) : null}
@@ -230,10 +243,12 @@ export default async function OrdersPage({
           tone={counts.to_ship > 0 ? "alert" : "plain"}
         />
         <AdminStat
-          label="Awaiting stock"
-          value={counts.awaiting_stock}
-          note="Pre-orders to send when stock lands"
-          href="/orders?tab=awaiting_stock"
+          label="Pre-orders"
+          value={counts.preorders}
+          note={
+            shipFrom ? `Paid, ship from ${shipFrom}` : "Paid, ship date not set"
+          }
+          href="/orders?tab=preorders"
         />
         <AdminStat
           label="Needs a look"
@@ -337,7 +352,10 @@ export default async function OrdersPage({
           <tbody>
             {orders.map((order) => {
               const payment = paymentLabel(order);
-              const delivery = deliveryLabel(order);
+              const delivery = deliveryLabel({
+                ...order,
+                shipsFrom: order.preorderCampaign?.expectedShipDate ?? null,
+              });
               const bought = order.items.filter((item) => !item.isFree);
               const free = order.items.filter((item) => item.isFree);
               const itemCount = bought.reduce((n, i) => n + i.quantity, 0);
