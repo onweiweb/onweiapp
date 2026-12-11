@@ -10,6 +10,7 @@ import {
 } from "@/_components/commerce/AddressForm";
 import { CodeBox } from "@/_components/commerce/CartDrawer";
 import { SummaryThumb } from "@/_components/commerce/SummaryThumb";
+import { EdgeTab } from "@/_components/EdgeTab";
 import { InsiderBox } from "@/_components/commerce/InsiderBox";
 import { useCart } from "@/_components/commerce/CartProvider";
 import {
@@ -44,19 +45,42 @@ const PRIMARY =
 
 function Summary({ view, method }: { view: CartView; method: Method }) {
   const p = view.pricing;
+  // Phones: folded to one line by default, opened with the round tab
+  // (owner, 2026-12-11). Computers always show it in full.
+  const [open, setOpen] = useState(false);
   const row =
     "flex justify-between gap-3 font-grotesk text-[length:max(0.8125rem,11px)]";
+  const fold = open ? "" : "max-desk:hidden";
   return (
     <Card className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-[length:max(1.125rem,14px)] font-bold">
           Order summary
+          <span
+            className={`font-grotesk font-normal desk:hidden ${open ? "hidden" : ""}`}
+          >
+            {" "}
+            · {view.lines.reduce((n, line) => n + line.quantity, 0)} item
+            {view.lines.reduce((n, line) => n + line.quantity, 0) === 1
+              ? ""
+              : "s"}
+          </span>
         </h2>
-        <span className="rounded-full bg-onwei-green px-3 py-0.5 font-grotesk text-[length:max(0.6875rem,10px)] uppercase">
+        <span
+          className={`rounded-full bg-onwei-green px-3 py-0.5 font-grotesk text-[length:max(0.6875rem,10px)] uppercase ${open ? "" : "max-desk:hidden"}`}
+        >
           {view.preorder ? "Pre-order" : "In your bag"}
         </span>
+        <EdgeTab
+          pointing={open ? "up" : "down"}
+          label={open ? "Hide order summary" : "Show order summary"}
+          aria-expanded={open}
+          swipe={false}
+          onActivate={() => setOpen((value) => !value)}
+          className="shrink-0 desk:hidden"
+        />
       </div>
-      <ul className="flex flex-col gap-3">
+      <ul className={`flex flex-col gap-3 ${fold}`}>
         {view.lines.map((line) => (
           <li key={line.variantId} className="flex items-center gap-3">
             <SummaryThumb
@@ -108,10 +132,12 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
           </li>
         ))}
       </ul>
-      <div className="border-t border-onwei-blue pt-3">
+      <div className={`border-t border-onwei-blue pt-3 ${fold}`}>
         <CodeBox />
       </div>
-      <dl className="flex flex-col gap-1.5 border-t border-onwei-blue pt-3">
+      <dl
+        className={`flex flex-col gap-1.5 border-t border-onwei-blue pt-3 ${fold}`}
+      >
         <div className={row}>
           <dt>Subtotal</dt>
           <dd>{rupees(p.subtotal)}</dd>
@@ -478,7 +504,7 @@ export function CheckoutFlow({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 desk:grid-cols-[1fr_27.5rem] desk:gap-14">
+    <div className="grid grid-cols-1 gap-8 max-desk:pb-36 desk:grid-cols-[1fr_27.5rem] desk:gap-14">
       <div className="flex flex-col gap-6">
         <CheckoutSteps current={1} />
         <h1 className="font-display text-[length:max(2.5rem,30px)] font-bold uppercase leading-[0.95]">
@@ -718,8 +744,10 @@ export function CheckoutFlow({
             <p className="font-grotesk">Loading your bag...</p>
           </Card>
         )}
-        {/* Pay sits right under the order summary (owner, 2026-12-10). */}
-        <div className="mt-4 flex flex-col gap-3">
+        {/* Pay sits right under the order summary on computers (owner,
+            2026-12-10) and in a bar pinned to the bottom on phones, so it is
+            always in reach (owner, 2026-12-11). */}
+        <div className="mt-4 flex flex-col gap-3 max-desk:fixed max-desk:inset-x-0 max-desk:bottom-0 max-desk:z-30 max-desk:mt-0 max-desk:gap-2 max-desk:border-t max-desk:border-onwei-blue max-desk:bg-onwei-green max-desk:px-4 max-desk:pt-3 max-desk:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
             disabled={

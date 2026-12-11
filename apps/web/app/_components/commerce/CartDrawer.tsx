@@ -11,7 +11,7 @@ import { InsiderBox } from "./InsiderBox";
 import { looksLikeInsiderId } from "./SignInPanel";
 import { useCart } from "./CartProvider";
 import { QuickAddButton } from "./QuickAddButton";
-import { SheetHandle } from "../SheetHandle";
+import { EdgeTab } from "../EdgeTab";
 
 // Figma "Cart Drawer" (TgMpkXMC2QpghHlH6N63oV, 1217:3338 with items,
 // 1217:3486 empty). Desktop 580px from the right; full width on phones (no
@@ -476,6 +476,8 @@ export function CartDrawer() {
   const close = () => {
     setOpen(false);
     clearNotice();
+    // The next time the bag opens, its details start open.
+    setDetailsOpen(true);
   };
 
   return (
@@ -494,12 +496,6 @@ export function CartDrawer() {
         tabIndex={-1}
         className={`absolute inset-y-0 right-0 flex w-full flex-col outline-none desk:w-[36.25rem] ${empty ? "bg-onwei-green" : "bg-onwei-white"}`}
       >
-        <SheetHandle
-          panelRef={panelRef}
-          onClose={close}
-          label="Close bag"
-          className="-mb-4 text-onwei-blue"
-        />
         <div className="flex items-center justify-between px-6 py-5 desk:px-8">
           <h2
             id={titleId}
@@ -571,38 +567,24 @@ export function CartDrawer() {
                 />
               </div>
             </div>
-            <div className="flex shrink-0 flex-col gap-3 border-t border-onwei-blue bg-onwei-beige px-6 py-5 desk:px-8">
-              {/* Phones: the details (codes, totals, gift, Insider box) fold
-                  down to one Total line so the items stay in view (owner,
-                  2026-12-11). Computers always show them. */}
-              <button
-                type="button"
+            <div className="relative flex shrink-0 flex-col gap-3 border-t border-onwei-blue bg-onwei-beige px-6 py-5 desk:px-8">
+              {/* A round tab on the dividing line folds the details (codes,
+                  totals, gift, Insider box) away, leaving the checkout button,
+                  which carries the total (owner, 2026-12-11). */}
+              <EdgeTab
+                pointing={detailsOpen ? "down" : "up"}
+                label={
+                  detailsOpen ? "Hide order details" : "Show order details"
+                }
                 aria-expanded={detailsOpen}
-                onClick={() => setDetailsOpen((open) => !open)}
-                className="-mt-1 flex items-center justify-between gap-3 font-grotesk text-[length:max(0.875rem,12px)] text-onwei-blue desk:hidden"
-              >
-                <span className="font-semibold">
-                  Total {rupees(cart.pricing.total)}
-                </span>
-                <span className="flex items-center gap-1 text-[length:max(0.75rem,11px)] uppercase">
-                  {detailsOpen ? "Hide details" : "Show details"}
-                  <svg
-                    viewBox="0 0 24 24"
-                    className={`size-4 transition-transform ${detailsOpen ? "" : "rotate-180"}`}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    aria-hidden
-                  >
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </span>
-              </button>
+                onActivate={() => setDetailsOpen((open) => !open)}
+                className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2"
+              />
               {/* Codes, totals and the Insider box scroll on their own when
                   they're taller than about half a phone screen, so the bag
                   items above and the button below stay in view. */}
               <div
-                className={`flex max-h-[45dvh] flex-col gap-3 overflow-y-auto desk:max-h-none ${detailsOpen ? "" : "max-desk:hidden"}`}
+                className={`flex max-h-[45dvh] flex-col gap-3 overflow-y-auto desk:max-h-none ${detailsOpen ? "" : "hidden"}`}
               >
                 <CodeBox />
                 <Totals />

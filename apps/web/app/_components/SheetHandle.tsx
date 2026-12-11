@@ -1,13 +1,15 @@
 "use client";
 
 import { useRef, type RefObject } from "react";
+import { EdgeTab } from "./EdgeTab";
 
-// The grab handle on phone pop-ups and drawers (owner, 2026-12-11: one
-// minimise/close feel for every overlay). Drag it down and the panel follows
-// the finger; let go past CLOSE_AFTER_PX (or with a quick flick) and it
-// closes, otherwise it springs back. Only the handle starts a drag, so the
-// panel's own content still scrolls normally. Hidden on computers, where the
-// close button and clicking outside do the job.
+// The close tab on phone pop-ups and sheets (owner, 2026-12-11: one
+// fold/close feel for every overlay, the same round chevron as the bag).
+// Drag it down and the panel follows the finger; let go past CLOSE_AFTER_PX
+// (or with a quick flick) and it closes, otherwise it springs back. A tap
+// closes too. Only the tab starts a drag, so the panel's own content still
+// scrolls. Hidden on computers, where the close button and clicking outside
+// do the job.
 
 const CLOSE_AFTER_PX = 90;
 const FLICK_PX_PER_MS = 0.6;
@@ -35,47 +37,51 @@ export function SheetHandle({
   }
 
   return (
-    <button
-      type="button"
-      aria-label={label}
-      // A plain tap closes too; a drag already decided on release.
-      onClick={() => {
-        if (dy.current > 5) return;
-        onClose();
-      }}
-      onPointerDown={(event) => {
-        dy.current = 0;
-        if (event.pointerType === "mouse") return;
-        start.current = { y: event.clientY, t: performance.now() };
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }}
-      onPointerMove={(event) => {
-        if (!start.current) return;
-        dy.current = Math.max(0, event.clientY - start.current.y);
-        setOffset(dy.current, false);
-      }}
-      onPointerUp={(event) => {
-        const began = start.current;
-        start.current = null;
-        if (!began) return;
-        const moved = dy.current;
-        const speed = moved / Math.max(1, performance.now() - began.t);
-        if (moved > CLOSE_AFTER_PX || (moved > 20 && speed > FLICK_PX_PER_MS)) {
-          event.preventDefault();
-          setOffset(0, false);
-          onClose();
-        } else {
-          setOffset(0, true);
-        }
-      }}
-      onPointerCancel={() => {
-        start.current = null;
-        setOffset(0, true);
-      }}
-      style={{ touchAction: "none" }}
-      className={`flex w-full shrink-0 cursor-grab justify-center py-2.5 desk:hidden ${className}`}
+    <div
+      className={`flex w-full shrink-0 justify-center desk:hidden ${className}`}
     >
-      <span className="h-1.5 w-12 rounded-full bg-current opacity-30" />
-    </button>
+      <EdgeTab
+        pointing="down"
+        label={label}
+        swipe={false}
+        // A plain tap closes; a drag already decided on release.
+        onActivate={() => {
+          if (dy.current > 5) return;
+          onClose();
+        }}
+        onPointerDown={(event) => {
+          dy.current = 0;
+          if (event.pointerType === "mouse") return;
+          start.current = { y: event.clientY, t: performance.now() };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={(event) => {
+          if (!start.current) return;
+          dy.current = Math.max(0, event.clientY - start.current.y);
+          setOffset(dy.current, false);
+        }}
+        onPointerUp={() => {
+          const began = start.current;
+          start.current = null;
+          if (!began) return;
+          const moved = dy.current;
+          const speed = moved / Math.max(1, performance.now() - began.t);
+          if (
+            moved > CLOSE_AFTER_PX ||
+            (moved > 20 && speed > FLICK_PX_PER_MS)
+          ) {
+            setOffset(0, false);
+            onClose();
+          } else {
+            setOffset(0, true);
+          }
+        }}
+        onPointerCancel={() => {
+          start.current = null;
+          setOffset(0, true);
+        }}
+        style={{ touchAction: "none" }}
+      />
+    </div>
   );
 }
