@@ -77,6 +77,8 @@ export function SignInPanel({
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
+  // Which button asked for the code, so only that one says "Sending...".
+  const [sendingVia, setSendingVia] = useState<Channel | null>(null);
   const [wait, setWait] = useState(0);
   const contactId = useId();
   const codeId = useId();
@@ -111,11 +113,13 @@ export function SignInPanel({
       return;
     }
     setWorking(true);
+    setSendingVia(via);
     const data = await post(requestUrl, {
       identifier: contact.trim(),
       channel: via,
     });
     setWorking(false);
+    setSendingVia(null);
     if (!data.ok) {
       if (data.reason === "UNKNOWN_INSIDER" && onUnknownInsider) {
         onUnknownInsider();
@@ -218,7 +222,7 @@ export function SignInPanel({
           {phone ? (
             <div className="grid grid-cols-1 gap-2 desk:grid-cols-2">
               <button type="submit" disabled={working} className={PRIMARY}>
-                {working ? "Sending..." : "Code on WhatsApp"}
+                {sendingVia === "WHATSAPP" ? "Sending..." : "Code on WhatsApp"}
               </button>
               <button
                 type="button"
@@ -226,12 +230,12 @@ export function SignInPanel({
                 onClick={() => sendCode("SMS")}
                 className={SECONDARY}
               >
-                Code by SMS
+                {sendingVia === "SMS" ? "Sending..." : "Code by SMS"}
               </button>
             </div>
           ) : (
             <button type="submit" disabled={working} className={PRIMARY}>
-              {working ? "Sending..." : "Send me a code"}
+              {sendingVia ? "Sending..." : "Send me a code"}
             </button>
           )}
         </form>

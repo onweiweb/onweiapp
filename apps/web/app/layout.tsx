@@ -101,7 +101,11 @@ export default function RootLayout({
         <JsonLd data={buildOrganizationJsonLd()} />
         <JsonLd data={buildWebSiteJsonLd()} />
         <CartProvider>
-          {children}
+          {/* Normal pages fill this box. For the moment a page hands over to
+              another (a redirect) it is empty: then it fills the screen in
+              Onwei green, so the page never flashes white with only the
+              company line at the top. */}
+          <div className="empty:min-h-dvh empty:bg-onwei-green">{children}</div>
           <CompanyDetails />
           <CartDrawer />
           <EntryPopup />
