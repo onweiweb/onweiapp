@@ -1,11 +1,12 @@
 "use client";
 
-import type { CartLineView, ProductListItem } from "@onwei/core";
+import type { CartLineView, CartPreorder, ProductListItem } from "@onwei/core";
+
+type PreorderGift = CartPreorder["gifts"][number];
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { ProductImage } from "@/_components/ProductImage";
 import { codeMessage, rupees } from "../../../lib/messages/commerce";
-import { PreorderSummary } from "./PreorderSummary";
 import { InsiderBox } from "./InsiderBox";
 import { looksLikeInsiderId } from "./SignInPanel";
 import { useCart } from "./CartProvider";
@@ -16,6 +17,52 @@ import { QuickAddButton } from "./QuickAddButton";
 // mobile frame, approved to adapt in the same style). The free-shipping
 // progress bar was removed (owner, 2026-12-11). Totals sit above the button so
 // no fee is a surprise.
+
+// A free gift in the bag, drawn like a bag item with "Free" for the price
+// and no quantity or remove buttons (owner, 2026-12-11).
+function GiftLine({ gift }: { gift: PreorderGift }) {
+  return (
+    <li className="flex gap-4 rounded-[1.25rem] bg-onwei-beige p-3">
+      <span className="relative size-[6.125rem] shrink-0 overflow-hidden rounded-[1rem] bg-[#f0e9da]">
+        {gift.imageUrl ? (
+          <ProductImage
+            src={gift.imageUrl}
+            alt={gift.itemLabel}
+            fill
+            sizes="98px"
+            className="object-cover"
+          />
+        ) : (
+          <svg
+            viewBox="0 0 24 24"
+            className="absolute inset-0 m-auto size-8 text-onwei-blue"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.6}
+            aria-hidden
+          >
+            <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1s3 1 5 1zm0 0c1.5-3 5-3.5 5-1s-3 1-5 1z" />
+          </svg>
+        )}
+      </span>
+      <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-display text-[length:max(1rem,13px)] font-semibold uppercase leading-tight text-onwei-blue">
+            {gift.itemLabel}
+          </p>
+          <p className="font-grotesk text-[length:max(0.75rem,11px)] text-onwei-blue/80">
+            {gift.quantity > 1
+              ? `${gift.quantity} free with your order`
+              : "Free with your order"}
+          </p>
+        </div>
+        <span className="shrink-0 rounded-full bg-onwei-green px-2 py-0.5 font-grotesk text-[length:max(0.625rem,9px)] font-bold uppercase tracking-[0.06em] text-onwei-blue">
+          Free
+        </span>
+      </div>
+    </li>
+  );
+}
 
 function Line({ line }: { line: CartLineView }) {
   const { setQuantity, busy } = useCart();
@@ -325,7 +372,6 @@ function Totals() {
       <p className="font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/70">
         Inclusive of all taxes
       </p>
-      {cart.preorder ? <PreorderSummary preorder={cart.preorder} /> : null}
     </div>
   );
 }
@@ -500,6 +546,12 @@ export function CartDrawer() {
                 <ul className="flex flex-col gap-3">
                   {cart.lines.map((line) => (
                     <Line key={line.variantId} line={line} />
+                  ))}
+                  {cart.preorder?.gifts.map((gift) => (
+                    <GiftLine
+                      key={`${gift.variantId}-${gift.reason}`}
+                      gift={gift}
+                    />
                   ))}
                 </ul>
                 <Recommendations

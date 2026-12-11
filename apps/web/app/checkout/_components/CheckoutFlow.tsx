@@ -4,13 +4,12 @@ import type { AddressView, CartView } from "@onwei/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ProductImage } from "@/_components/ProductImage";
 import {
   AddressForm,
   type AddressPrefill,
 } from "@/_components/commerce/AddressForm";
 import { CodeBox } from "@/_components/commerce/CartDrawer";
-import { PreorderSummary } from "@/_components/commerce/PreorderSummary";
+import { SummaryThumb } from "@/_components/commerce/SummaryThumb";
 import { InsiderBox } from "@/_components/commerce/InsiderBox";
 import { useCart } from "@/_components/commerce/CartProvider";
 import {
@@ -60,20 +59,11 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
       <ul className="flex flex-col gap-3">
         {view.lines.map((line) => (
           <li key={line.variantId} className="flex items-center gap-3">
-            <span className="relative size-14 shrink-0">
-              <span className="absolute inset-0 overflow-hidden rounded-[0.75rem] bg-[#f0e9da]">
-                <ProductImage
-                  src={line.imageUrl ?? undefined}
-                  alt={line.productName}
-                  fill
-                  sizes="56px"
-                  className="object-cover"
-                />
-              </span>
-              <span className="absolute -right-1.5 -top-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-onwei-blue font-grotesk text-[0.625rem] text-onwei-beige">
-                {line.quantity}
-              </span>
-            </span>
+            <SummaryThumb
+              imageUrl={line.imageUrl}
+              alt={line.productName}
+              quantity={line.quantity}
+            />
             <span className="min-w-0 flex-1">
               <span className="block font-display text-[length:max(0.875rem,12px)] font-semibold">
                 {line.productName}
@@ -89,6 +79,31 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
             </span>
             <span className="font-grotesk text-[length:max(0.8125rem,11px)]">
               {rupees(line.subtotal)}
+            </span>
+          </li>
+        ))}
+        {/* Free gifts as rows like the bought items, as on the order
+            summary (owner, 2026-12-11). */}
+        {view.preorder?.gifts.map((gift) => (
+          <li
+            key={`${gift.variantId}-${gift.reason}`}
+            className="flex items-center gap-3"
+          >
+            <SummaryThumb
+              imageUrl={gift.imageUrl}
+              alt={gift.itemLabel}
+              quantity={gift.quantity}
+              isFree
+            />
+            <span className="min-w-0 flex-1">
+              {/* By product name, not the lap's "Goodies worth" line
+                  (owner, 2026-12-10). */}
+              <span className="block font-display text-[length:max(0.875rem,12px)] font-semibold">
+                {gift.itemLabel}
+              </span>
+            </span>
+            <span className="font-grotesk text-[length:max(0.8125rem,11px)]">
+              Free
             </span>
           </li>
         ))}
@@ -132,7 +147,6 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
           {rupees(p.total)}
         </span>
       </div>
-      {view.preorder ? <PreorderSummary preorder={view.preorder} /> : null}
       {p.discountTotal + p.shippingSaved > 0 ? (
         <p className="rounded-[0.75rem] bg-onwei-green px-3 py-2 text-center font-grotesk text-[length:max(0.75rem,11px)]">
           You&apos;re saving {rupees(p.discountTotal + p.shippingSaved)} on this

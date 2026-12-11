@@ -1,5 +1,6 @@
 import { prisma } from "@onwei/database";
 import { variantLabelOf } from "../commerce/variantLabel";
+import { leadImageInclude, leadImageUrl } from "../commerce/leadImage";
 import type { FreeItem } from "../pricing/engine";
 import type { PreorderCampaignView, PreorderTierView } from "./campaign";
 
@@ -18,6 +19,8 @@ export interface PreorderGift {
   reason: string;
   /** Product name and size. */
   itemLabel: string;
+  /** The gift product's photo, shown beside it in the bag and checkout. */
+  imageUrl: string | null;
 }
 
 async function giftLabels(variantIds: string[]): Promise<Map<string, string>> {
@@ -51,7 +54,7 @@ export async function preorderGiftsFor(input: {
     input.insider ? input.campaign.insiderGiftVariantId : null,
   ].filter((id): id is string => Boolean(id));
   const labels = await giftLabels(ids);
-  const gifts: PreorderGift[] = [];
+  const gifts: Omit<PreorderGift, "imageUrl">[] = [];
   const box = input.tier.giftVariantId;
   if (box && labels.has(box) && input.itemCount > 0)
     gifts.push({
@@ -76,5 +79,20 @@ export async function preorderGiftsFor(input: {
       itemLabel: free.itemLabel,
     });
   }
-  return gifts;
+  const photos = await giftPhotos(gifts.map((gift) => gift.variantId));
+  return gifts.map((gift) => ({
+    ...gift,
+    imageUrl: photos.get(gift.variantId) ?? null,
+  }));
+}
+
+async function giftPhotos(
+  variantIds: string[],
+): Promise<Map<string, string | null>> {
+  if (variantIds.length === 0) return new Map();
+  const variants = await prisma.productVariant.findMany({
+    where: { id: { in: [...new Set(variantIds)] } },
+    include: leadImageInclude,
+  });
+  return new Map(variants.map((v) => [v.id, leadImageUrl(v)]));
 }
