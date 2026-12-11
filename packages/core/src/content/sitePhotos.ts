@@ -13,7 +13,13 @@ import type { AuditActor } from "../admin/types";
 export interface SitePhotoSlot {
   key: string;
   /** Admin tab. */
-  page: "Homepage" | "Shop all" | "Our story" | "Contact" | "Insiders";
+  page:
+    | "Homepage"
+    | "Shop all"
+    | "Our story"
+    | "Contact"
+    | "Insiders"
+    | "Pre-orders";
   label: string;
   /** Where it shows, in plain words. */
   where: string;
@@ -208,6 +214,17 @@ export const SITE_PHOTO_SLOTS = [
     defaultFocus: "CENTER",
     hasMobile: false,
   },
+  {
+    key: "preorder.popup",
+    page: "Pre-orders",
+    label: "Pre-order pop-up photo",
+    where: "The launch pop-up that opens while pre-orders are live",
+    size: "Wide, about 16:9. At least 1600 × 900.",
+    defaultSrc: "/images/hero/pickleball-paddle-court.jpg",
+    defaultAlt: "An Onwei paddle on a pickleball court",
+    defaultFocus: "CENTER",
+    hasMobile: false,
+  },
 ] as const satisfies readonly SitePhotoSlot[];
 
 export type SitePhotoKey = (typeof SITE_PHOTO_SLOTS)[number]["key"];
@@ -218,6 +235,7 @@ export const SITE_PHOTO_PAGES = [
   "Our story",
   "Contact",
   "Insiders",
+  "Pre-orders",
 ] as const;
 
 export const PHOTO_FOCUS_VALUES = [

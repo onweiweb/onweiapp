@@ -14,7 +14,7 @@ import { CookieBanner } from "./_components/CookieBanner";
 import { CartProvider } from "./_components/commerce/CartProvider";
 import { CartDrawer } from "./_components/commerce/CartDrawer";
 import { EntryPopup } from "./_components/commerce/EntryPopup";
-import { PreorderPopup } from "./_components/preorder/PreorderPopup";
+import { PreorderPopupSlot } from "./_components/preorder/PreorderPopupSlot";
 import { CompanyDetails } from "./_components/CompanyDetails";
 import { NavigationLoader } from "./_components/NavigationLoader";
 import { WebVitals } from "./_components/WebVitals";
@@ -105,7 +105,9 @@ export default function RootLayout({
           <CompanyDetails />
           <CartDrawer />
           <EntryPopup />
-          <PreorderPopup />
+          <Suspense fallback={null}>
+            <PreorderPopupSlot />
+          </Suspense>
         </CartProvider>
         <AnalyticsProvider />
         <WebVitals />

@@ -18,6 +18,7 @@ const NOT_LIVE: PreorderPublicStatus = {
   totalDays: 0,
   endsAt: null,
   expectedShipDate: null,
+  insiderPercent: 0,
 };
 
 function load(): Promise<PreorderPublicStatus | null> {

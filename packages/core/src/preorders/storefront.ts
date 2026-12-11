@@ -6,6 +6,7 @@ import {
   type PreorderCampaignView,
   type TierState,
 } from "./campaign";
+import { getInsiderDefaultPercent } from "../insiders/insiderTiers";
 
 /**
  * One answer to "what can a shopper do right now", used by the cart, the
@@ -135,6 +136,11 @@ export interface PreorderPublicStatus {
   /** When the first lap opens (PREORDER_SOON only). */
   opensAt: string | null;
   expectedShipDate: string | null;
+  /**
+   * The usual Insider % (Insiders > settings), shown as "+5% extra for
+   * Insiders" in laps open to everyone. 0 when not live.
+   */
+  insiderPercent: number;
 }
 
 /**
@@ -167,6 +173,7 @@ export async function getPreorderPublicStatus(
         ? campaign.startsAt.toISOString()
         : null,
     expectedShipDate: null,
+    insiderPercent: 0,
   };
   const live = campaign ? liveTier(campaign, now) : null;
   if (state !== "PREORDER_OPEN" || !campaign || !live) return empty;
@@ -195,5 +202,6 @@ export async function getPreorderPublicStatus(
     totalDays: dayCursor - 1,
     endsAt: campaign.endsAt.toISOString(),
     expectedShipDate: campaign.expectedShipDate?.toISOString() ?? null,
+    insiderPercent: await getInsiderDefaultPercent().catch(() => 0),
   };
 }
