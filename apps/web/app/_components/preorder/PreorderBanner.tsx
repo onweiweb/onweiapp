@@ -4,6 +4,7 @@ import type { PreorderPublicStatus } from "@onwei/core";
 
 import type { PreorderPublicTier } from "@onwei/core";
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import Image from "@/_components/ScaledImage";
 import { track } from "../../../lib/analytics/track";
 import { lapDates, usePreorderStatus } from "./usePreorderStatus";
@@ -97,6 +98,22 @@ function LapCard({
   );
 }
 
+const FOLD_KEY = "onwei-preorder-banner-folded";
+const FOLD_EVENT = "onwei-preorder-banner-fold";
+
+function readFold(): boolean {
+  try {
+    return sessionStorage.getItem(FOLD_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function subscribeFold(onChange: () => void) {
+  window.addEventListener(FOLD_EVENT, onChange);
+  return () => window.removeEventListener(FOLD_EVENT, onChange);
+}
+
 export function PreorderBanner({
   initial = null,
 }: {
@@ -104,6 +121,18 @@ export function PreorderBanner({
   initial?: PreorderPublicStatus | null;
 }) {
   const status = usePreorderStatus(initial);
+  // Shoppers can fold the banner to a thin strip; it stays folded for the
+  // visit (owner, 2026-12-11). The server always draws it open.
+  const folded = useSyncExternalStore(subscribeFold, readFold, () => false);
+  function fold(next: boolean) {
+    try {
+      if (next) sessionStorage.setItem(FOLD_KEY, "1");
+      else sessionStorage.removeItem(FOLD_KEY);
+    } catch {
+      // Storage blocked: nothing to remember.
+    }
+    window.dispatchEvent(new Event(FOLD_EVENT));
+  }
   if (!status?.live) return null;
   const live = status.tiers[status.liveIndex];
   if (!live) return null;
@@ -115,74 +144,121 @@ export function PreorderBanner({
       ? "Last lap! Pre-order yours before pre-orders close."
       : "Pre-order yours now. The earlier you move, the more you save.";
 
+  if (folded)
+    return (
+      <div className="sticky top-0 z-40 w-full bg-onwei-green py-1.5">
+        <button
+          type="button"
+          onClick={() => fold(false)}
+          aria-expanded={false}
+          className="mx-auto flex w-[calc(100%-2rem)] max-w-[85rem] items-center justify-between gap-3 rounded-full bg-onwei-blue px-4 py-1.5 font-grotesk text-[length:max(0.75rem,11px)] uppercase text-onwei-green desk:w-[calc(100%-5rem)]"
+        >
+          <span className="truncate">
+            <span className="font-bold">Pre-orders are live</span>
+            <span className="text-onwei-white"> · {live.label}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-onwei-white">
+            Show
+            <Chevron down />
+          </span>
+        </button>
+      </div>
+    );
+
   return (
     <div className="sticky top-0 z-40 w-full bg-onwei-green py-2">
-      <Link
-        href="/collection/all"
-        onClick={() => track("preorder_banner_clicked", { tier: live.label })}
-        className="mx-auto block w-[calc(100%-2rem)] max-w-[85rem] text-onwei-blue desk:w-[calc(100%-5rem)]"
-        aria-label={`Pre-orders are live. ${line}`}
-      >
-        {/* Desktop */}
-        <div className="hidden items-center gap-6 rounded-[1.75rem] bg-onwei-blue py-[1.125rem] pl-7 pr-6 desk:flex">
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <div className="flex items-baseline gap-4 whitespace-nowrap">
-              <p className="font-display text-[length:max(1.625rem,18px)] font-bold uppercase leading-none text-onwei-green">
-                Pre-orders are live
-              </p>
-              <p className="truncate font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.4] text-onwei-white">
-                {line}
-              </p>
+      <div className="relative mx-auto w-[calc(100%-2rem)] max-w-[85rem] desk:w-[calc(100%-5rem)]">
+        <button
+          type="button"
+          onClick={() => fold(true)}
+          aria-label="Make the pre-order banner smaller"
+          aria-expanded
+          className="absolute -right-2 -top-2 z-10 flex size-7 items-center justify-center rounded-full border border-onwei-blue bg-onwei-green text-onwei-blue"
+        >
+          <Chevron />
+        </button>
+        <Link
+          href="/collection/all"
+          onClick={() => track("preorder_banner_clicked", { tier: live.label })}
+          className="block text-onwei-blue"
+          aria-label={`Pre-orders are live. ${line}`}
+        >
+          {/* Desktop */}
+          <div className="hidden items-center gap-6 rounded-[1.75rem] bg-onwei-blue py-[1.125rem] pl-7 pr-6 desk:flex">
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <div className="flex items-baseline gap-4 whitespace-nowrap">
+                <p className="font-display text-[length:max(1.625rem,18px)] font-bold uppercase leading-none text-onwei-green">
+                  Pre-orders are live
+                </p>
+                <p className="truncate font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.4] text-onwei-white">
+                  {line}
+                </p>
+              </div>
+              <div className="flex items-stretch gap-3">
+                {status.tiers.map((tier, index) => (
+                  <LapCard
+                    key={tier.label + index}
+                    tier={tier}
+                    mobile={false}
+                    status={statusText(tier)}
+                  />
+                ))}
+              </div>
             </div>
-            <div className="flex items-stretch gap-3">
-              {status.tiers.map((tier, index) => (
-                <LapCard
-                  key={tier.label + index}
-                  tier={tier}
-                  mobile={false}
-                  status={statusText(tier)}
-                />
-              ))}
+            <div className="relative h-[7.25rem] w-[5.2115rem] shrink-0">
+              <Image
+                src="/images/preorder/banner-art.svg"
+                alt=""
+                width={83.384}
+                height={150}
+                aria-hidden
+                className="absolute left-0 top-[-1.875rem]"
+              />
             </div>
           </div>
-          <div className="relative h-[7.25rem] w-[5.2115rem] shrink-0">
-            <Image
-              src="/images/preorder/banner-art.svg"
-              alt=""
-              width={83.384}
-              height={150}
-              aria-hidden
-              className="absolute left-0 top-[-1.875rem]"
-            />
-          </div>
-        </div>
 
-        {/* Mobile: one compact line (audit 2026-12-10: the full row of lap
+          {/* Mobile: one compact line (audit 2026-12-10: the full row of lap
             cards took a quarter of a phone screen and scrolled sideways).
             The other laps are on the pop-up and on desktop. */}
-        <div className="flex items-center gap-3 rounded-[1.125rem] bg-onwei-blue px-4 py-2.5 desk:hidden">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <p className="font-display text-[length:max(0.9375rem,14px)] font-bold uppercase leading-none text-onwei-green">
-              Pre-orders are live
-            </p>
-            <p className="truncate font-grotesk text-[length:max(0.75rem,11px)] text-onwei-white">
-              {live.label}: {live.percent}% {offerText(live)}
-            </p>
-          </div>
-          <span className="flex shrink-0 items-center gap-[0.3125rem] rounded-full bg-onwei-green px-2.5 py-1">
-            <Image
-              src="/images/preorder/banner-live-dot.svg"
-              alt=""
-              width={6}
-              height={6}
-              aria-hidden
-            />
-            <span className="whitespace-nowrap font-grotesk text-[length:max(0.6875rem,10px)] font-medium uppercase text-onwei-blue">
-              {statusText(live)}
+          <div className="flex items-center gap-3 rounded-[1.125rem] bg-onwei-blue px-4 py-2.5 desk:hidden">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <p className="font-display text-[length:max(0.9375rem,14px)] font-bold uppercase leading-none text-onwei-green">
+                Pre-orders are live
+              </p>
+              <p className="truncate font-grotesk text-[length:max(0.75rem,11px)] text-onwei-white">
+                {live.label}: {live.percent}% {offerText(live)}
+              </p>
+            </div>
+            <span className="flex shrink-0 items-center gap-[0.3125rem] rounded-full bg-onwei-green px-2.5 py-1">
+              <Image
+                src="/images/preorder/banner-live-dot.svg"
+                alt=""
+                width={6}
+                height={6}
+                aria-hidden
+              />
+              <span className="whitespace-nowrap font-grotesk text-[length:max(0.6875rem,10px)] font-medium uppercase text-onwei-blue">
+                {statusText(live)}
+              </span>
             </span>
-          </span>
-        </div>
-      </Link>
+          </div>
+        </Link>
+      </div>
     </div>
+  );
+}
+
+function Chevron({ down = false }: { down?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={`size-4 ${down ? "" : "rotate-180"}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      aria-hidden
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
   );
 }

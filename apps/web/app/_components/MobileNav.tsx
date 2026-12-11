@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_LINKS } from "./navLinks";
+import { SheetHandle } from "./SheetHandle";
 
 // Quick links under the main menu (audit 2026-12-10: the phone menu needed
 // more room and clearer rows).
@@ -117,6 +118,12 @@ export function MobileNav({
                 style={{ top: panelTop }}
                 className={`fixed inset-x-4 z-[61] mx-auto flex max-w-[26rem] flex-col gap-6 rounded-[1.5rem] px-6 pb-6 pt-4 shadow-[0_1.25rem_2.5rem_rgba(22,24,69,0.35)] ${inverted ? "bg-onwei-green" : "bg-onwei-blue"}`}
               >
+                <SheetHandle
+                  panelRef={panelRef}
+                  onClose={() => setOpen(false)}
+                  label="Close menu"
+                  className={`-mt-2 -mb-4 ${inverted ? "text-onwei-blue" : "text-onwei-beige"}`}
+                />
                 <ul className="flex flex-col">
                   {links.map((link) => {
                     const current =

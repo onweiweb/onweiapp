@@ -7,7 +7,9 @@ import {
   istDayRange,
   readIthinkConfig,
   formatIstDate,
+  isUnpaidCheckout,
   unpaidAmount,
+  UNPAID_CHECKOUT_WHERE,
 } from "@onwei/core";
 import { prisma } from "@onwei/database";
 import { UpdateAllShipmentsButton } from "../_components/OrderDelivery";
@@ -46,6 +48,7 @@ export default async function OrdersPage({
     from?: string;
     to?: string;
     flag?: string;
+    unpaid?: string;
   }>;
 }) {
   const staff = await requirePageSession("order:view");
@@ -56,14 +59,29 @@ export default async function OrdersPage({
   const statusFilter = filterOneOf(params.status, STATUS_OPTIONS);
   const payFilter = filterOneOf(params.pay, ["RAZORPAY", "COD"]);
   const flagFilter = filterOneOf(params.flag, ["attention"]);
+  // Checkouts nobody paid for are hidden unless asked for (owner, 2026-12-11).
+  const unpaidFilter = filterOneOf(params.unpaid, ["show", "only"]);
   const query = filterText(params.q);
   const placed = istDayRange(params.from, params.to);
   const active = Boolean(
-    kindFilter || statusFilter || payFilter || flagFilter || query || placed,
+    kindFilter ||
+    statusFilter ||
+    payFilter ||
+    flagFilter ||
+    unpaidFilter ||
+    query ||
+    placed,
   );
 
   const where: Prisma.OrderWhereInput = {
     deletedAt: null,
+    AND: [
+      unpaidFilter === "only"
+        ? UNPAID_CHECKOUT_WHERE
+        : unpaidFilter === "show"
+          ? {}
+          : { NOT: UNPAID_CHECKOUT_WHERE },
+    ],
     ...(statusFilter ? { status: statusFilter } : {}),
     ...(kindFilter ? { kind: kindFilter } : {}),
     ...(payFilter ? { paymentMethod: payFilter } : {}),
@@ -181,6 +199,16 @@ export default async function OrdersPage({
           defaultValue={flagFilter}
           options={[{ value: "attention", label: "Needs attention" }]}
         />
+        <FilterSelect
+          label="Unpaid checkouts"
+          name="unpaid"
+          allLabel="Hide unpaid checkouts"
+          defaultValue={unpaidFilter}
+          options={[
+            { value: "show", label: "Show unpaid checkouts" },
+            { value: "only", label: "Only unpaid checkouts" },
+          ]}
+        />
         <FilterDates label="Placed" from={params.from} to={params.to} />
       </AdminFilterBar>
       {active ? <FilterCount total={total} noun="orders" /> : null}
@@ -235,9 +263,18 @@ export default async function OrdersPage({
                 </AdminTableCell>
                 <AdminTableCell>{formatIstDate(order.placedAt)}</AdminTableCell>
                 <AdminTableCell>
-                  <AdminBadge tone={orderStatusTone(order.status)}>
-                    {ORDER_STATUS_LABELS[order.status]}
-                  </AdminBadge>
+                  {isUnpaidCheckout(order) ? (
+                    <AdminBadge tone="pending">Not paid</AdminBadge>
+                  ) : (
+                    <AdminBadge tone={orderStatusTone(order.status)}>
+                      {ORDER_STATUS_LABELS[order.status]}
+                    </AdminBadge>
+                  )}
+                  {order.status === "CANCELLED" && order.cancelReason ? (
+                    <span className="mt-1 block max-w-[16rem] text-sm text-onwei-blue/70">
+                      {order.cancelReason}
+                    </span>
+                  ) : null}
                   {order.needsAttention ? (
                     <span className="mt-1 block">
                       <AdminBadge tone="problem">Needs a look</AdminBadge>
@@ -270,6 +307,7 @@ export default async function OrdersPage({
           kind: kindFilter,
           pay: payFilter,
           flag: flagFilter,
+          unpaid: unpaidFilter,
           q: query,
           from: params.from,
           to: params.to,

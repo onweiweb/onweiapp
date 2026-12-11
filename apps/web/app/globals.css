@@ -326,3 +326,11 @@ body {
     }
   }
 }
+
+/* While a row is being dragged with the mouse (DragScroll.tsx): a grabbing
+   hand everywhere and no text selection. */
+html[data-drag-scroll],
+html[data-drag-scroll] * {
+  cursor: grabbing !important;
+  user-select: none;
+}

@@ -520,6 +520,10 @@ export {
   type AddressSnapshot,
 } from "./commerce/orders";
 export {
+  isUnpaidCheckout,
+  UNPAID_CHECKOUT_WHERE,
+} from "./commerce/unpaidCheckout";
+export {
   getAccountSummary,
   lastOrderEmail,
   updateCustomerName,

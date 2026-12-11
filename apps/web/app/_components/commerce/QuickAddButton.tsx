@@ -12,6 +12,7 @@ import {
   usePreorderStatus,
   waitingCopy,
 } from "../preorder/usePreorderStatus";
+import { SheetHandle } from "../SheetHandle";
 
 // Product card "add to cart": adds straight away when there's one option,
 // otherwise opens a small picker over the page (same pills as the product
@@ -125,6 +126,11 @@ function QuickPicker({
         tabIndex={-1}
         className="relative flex w-full max-w-[30rem] flex-col gap-4 rounded-t-[1.75rem] bg-onwei-beige p-6 text-onwei-blue outline-none desk:rounded-[1.75rem] desk:p-8"
       >
+        <SheetHandle
+          panelRef={dialogRef}
+          onClose={onClose}
+          className="-mt-4 -mb-2"
+        />
         <button
           type="button"
           onClick={onClose}

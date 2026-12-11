@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { track } from "../../../lib/analytics/track";
 import { useCart } from "./CartProvider";
 import { looksLikeInsiderId, looksLikePhone, SignInPanel } from "./SignInPanel";
+import { SheetHandle } from "../SheetHandle";
 
 const BOX =
   "flex flex-col gap-2 rounded-[0.75rem] border border-onwei-blue px-3 py-2.5 font-grotesk text-[length:max(0.8125rem,11px)] text-onwei-blue";
@@ -221,6 +222,11 @@ function InsiderDialog({
         tabIndex={-1}
         className="relative flex max-h-[90vh] w-full max-w-[28rem] flex-col gap-4 overflow-y-auto rounded-t-[1.75rem] bg-onwei-beige p-6 text-onwei-blue outline-none desk:rounded-[1.75rem] desk:p-8"
       >
+        <SheetHandle
+          panelRef={panelRef}
+          onClose={onClose}
+          className="-mt-4 -mb-2"
+        />
         <button
           type="button"
           onClick={onClose}

@@ -6,6 +6,7 @@ import { CTA_PILL } from "./CtaLink";
 import { MESSAGE_INPUT, PILL_INPUT } from "./formStyles";
 import { HoneypotInput } from "./HoneypotInput";
 import { HONEYPOT_FIELD } from "../../lib/honeypot";
+import { SheetHandle } from "./SheetHandle";
 
 /**
  * "Write a review" button and its popup (client feedback 2026-11-16). Anyone
@@ -140,7 +141,12 @@ export function WriteReviewButton({
         }}
         className="m-auto w-[calc(100%-2rem)] max-w-[32rem] rounded-[1.875rem] bg-onwei-beige p-0 text-onwei-blue backdrop:bg-black/50"
       >
-        <div className="flex flex-col gap-5 px-5 py-8 desk:px-10 desk:py-10">
+        <SheetHandle
+          panelRef={dialogRef}
+          onClose={() => setOpen(false)}
+          className="pt-3 pb-0"
+        />
+        <div className="flex flex-col gap-5 px-5 py-8 max-desk:pt-3 desk:px-10 desk:py-10">
           <div className="flex items-start justify-between gap-4">
             <h2
               id={headingId}

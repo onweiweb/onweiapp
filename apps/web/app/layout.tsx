@@ -18,6 +18,7 @@ import { PreorderPopup } from "./_components/preorder/PreorderPopup";
 import { CompanyDetails } from "./_components/CompanyDetails";
 import { NavigationLoader } from "./_components/NavigationLoader";
 import { WebVitals } from "./_components/WebVitals";
+import { DragScroll } from "./_components/DragScroll";
 import { Suspense } from "react";
 import "./globals.css";
 
@@ -108,6 +109,7 @@ export default function RootLayout({
         </CartProvider>
         <AnalyticsProvider />
         <WebVitals />
+        <DragScroll />
         <MetaPixel />
         <CookieBanner />
         {/* useSearchParams inside needs its own Suspense boundary. */}

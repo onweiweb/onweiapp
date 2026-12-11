@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef } from "react";
 import Image from "@/_components/ScaledImage";
+import { SheetHandle } from "../SheetHandle";
 
 // Insider week: pre-orders are for Onwei Insiders only. Shown when someone who isn't a
 // signed-in Insider tries to put a pre-order in the bag. Built from the
@@ -47,6 +48,7 @@ export function InsidersOnlyPopup({
         tabIndex={-1}
         className="relative flex w-full flex-col items-start gap-4 rounded-t-[1.875rem] bg-onwei-green px-5 pb-6 pt-[1.875rem] text-onwei-blue outline-none drop-shadow-[0_-0.625rem_1.25rem_rgba(22,24,69,0.35)] desk:w-[32rem] desk:gap-5 desk:rounded-[1.875rem] desk:px-10 desk:pb-9 desk:pt-11 desk:drop-shadow-[0_1.875rem_2.5rem_rgba(22,24,69,0.35)]"
       >
+        <SheetHandle panelRef={ref} onClose={onClose} className="-mt-6 -mb-2" />
         <span className="rounded-full bg-onwei-blue px-3 py-[0.375rem] font-grotesk text-[length:max(0.6875rem,10px)] font-medium uppercase tracking-[0.06em] text-onwei-white">
           Insiders only
         </span>
