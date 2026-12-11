@@ -18,33 +18,16 @@ function request(path: string, cookie?: string) {
   });
 }
 
-describe("proxy: signed-out visitors and My Account", () => {
+describe("proxy", () => {
   beforeEach(() => {
     siteMode.value = "PREORDERS";
   });
 
-  it("sends a signed-out visitor from /account straight to sign-in", async () => {
+  // My Account shows the sign-in box itself when signed out: a redirect here
+  // was remembered from page checks made while signed out and bounced
+  // between /login and /account after signing in (2026-12-11).
+  it("lets a signed-out visitor reach /account (no redirect)", async () => {
     const res = await proxy(request("/account"));
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe(
-      "https://www.onwei.in/login?next=%2Faccount",
-    );
-  });
-
-  it("keeps the order page as the place to come back to", async () => {
-    const res = await proxy(request("/account/orders/ONW1021"));
-    expect(new URL(res.headers.get("location")!).searchParams.get("next")).toBe(
-      "/account/orders/ONW1021",
-    );
-  });
-
-  it("lets a visitor with a session cookie through to the page", async () => {
-    const res = await proxy(request("/account", "onwei_session=abc"));
-    expect(res.headers.get("location")).toBeNull();
-  });
-
-  it("leaves other pages alone", async () => {
-    const res = await proxy(request("/accounting"));
     expect(res.headers.get("location")).toBeNull();
   });
 

@@ -29,6 +29,9 @@ async function post(url: string, body: unknown) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+      // Never leave the button on "Sending..." forever if the server or a
+      // phone provider doesn't answer (owner, 2026-12-11).
+      signal: AbortSignal.timeout(25_000),
     });
     return (await response.json()) as {
       ok: boolean;
@@ -39,8 +42,10 @@ async function post(url: string, body: unknown) {
       resendAfterSeconds?: number;
       needsName?: boolean;
     };
-  } catch {
-    return { ok: false, reason: "NETWORK" };
+  } catch (error) {
+    const timedOut =
+      error instanceof DOMException && error.name === "TimeoutError";
+    return { ok: false, reason: timedOut ? "TIMEOUT" : "NETWORK" };
   }
 }
 

@@ -42,6 +42,8 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 | Meta pixel consent      | On unless the visitor taps Decline (opt-in hid about 88% of ad visits from Meta); revisit for DPDP     | 2026-12-04 |
 | Resend plan             | Pro (50,000 emails a month, no daily cap); admin email senders default to everyone waiting             | 2026-12-11 |
 | Static sign-in code     | `OTP_STATIC_CODE` removed from the prod web project; phone sign-in uses MSG91 and Gupshup only         | 2026-12-11 |
+| Shopper contact address | support@onwei.in everywhere shoppers see one, and as the reply-to on shop emails (owner)               | 2026-12-11 |
+| Live copy fix           | Stale Terms/Privacy/Refunds text and sheet typos fixed on prod (`fix-live-copy.ts`)                    | 2026-12-11 |
 
 ## Owner set-up in admin (no code needed)
 
@@ -59,10 +61,6 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 - **Pre-order laps (owner, 2026-12-10, code live, prod migrated):** in Coupons and discounts > Pre-order, set Lap 1
   "Insider week" (tick "Insiders only", 20%, days as wanted), then the public laps with their own % and days. Switch
   off the "launch price" automatic offer (owner is doing it), or it stacks on every lap.
-- **Live copy fix (2026-12-11, owner runs it on prod):** `packages/core/scripts/fix-live-copy.ts` (dry run unless
-  `--apply`, already applied on dev) fixes what the live site still shows: Terms "Pre-orders" and "Returns and refunds"
-  still describe the old reserve and balance, Privacy says "[Grievance officer name]", Refunds has brackets around its
-  numbers, and the product typos (cushioining, betterr, rubberr, Doesnt).
 - **Pre-orders:** send each paid pre-order to iThink from its order page when the stock is ready.
 - **Insiders:** invite reward rules, flip the join mode to invite-only, Insider tiers (none set), send the Insider email.
 - **Shop:** GST rate and HSN per product; shop rules (free delivery threshold, delivery fee, return window); cash on delivery
@@ -96,7 +94,7 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 - Book one return pickup (iThink's docs disagree on which couriers do reverse pickups), press "Update from iThink" on
   COD money (if COD is on), send the first newsletter as a test to staff.
 - Optional on the admin Vercel project: `EMAIL_FROM` (and `NEWSLETTER_EMAIL_FROM`). Without them, emails sent from admin
-  (shipped, refunds, newsletter) go from `Onwei <hello@onwei.in>`.
+  (shipped, refunds, newsletter) go from `Onwei <hello@onwei.in>` (replies already go to support@onwei.in).
 
 ## Waiting on outside services
 

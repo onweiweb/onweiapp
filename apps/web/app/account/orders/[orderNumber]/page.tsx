@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getCustomerOrder, getStoreSettings } from "@onwei/core";
 import { getSession } from "../../../../lib/session";
+import { SignInScreen } from "../../../login/SignInScreen";
 import {
   ORDER_STATUS_LABELS,
   RETURN_BLOCKED_LABELS,
@@ -45,7 +46,11 @@ export default async function OrderPage({
   const { orderNumber } = await params;
   const session = await getSession();
   if (!session)
-    redirect(`/login?next=/account/orders/${encodeURIComponent(orderNumber)}`);
+    return (
+      <SignInScreen
+        next={`/account/orders/${encodeURIComponent(orderNumber)}`}
+      />
+    );
   const [order, settings] = await Promise.all([
     getCustomerOrder(session.customerId, orderNumber),
     getStoreSettings(),

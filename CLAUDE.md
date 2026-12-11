@@ -444,7 +444,8 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   stays fixed. Add a new replaceable photo by adding a slot there, never a second mechanism.
 - One-off data scripts (all read `DIRECT_URL`, dry run unless `--apply`): `packages/core/scripts/import-product-sheets.ts`
   (client product sheets), `reset-legal-page.ts` (standard legal text), `set-shipping.ts` (shipper boxes and product
-  weights); `packages/database/scripts/apply-migrations.mjs` (backup for `prisma migrate deploy`).
+  weights), `fix-live-copy.ts` (stale legal text, sheet typos, admin@ to support@; run on prod and dev 2026-12-11, safe to
+  rerun, lists leftover admin@ rows); `packages/database/scripts/apply-migrations.mjs` (backup for `prisma migrate deploy`).
 - Every variant needs an Inventory row to show on the Inventory page: `ensureStockRows` (core) makes 0-stock rows; it runs
   when a variant is added, on import and when the Inventory page opens.
 - While the site is in pre-order mode, joining Insiders always needs approval (`getEffectiveJoinMode`), even if the "Who
@@ -491,6 +492,28 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   - Script `packages/core/scripts/sign-in-speed.ts` (read only) times WhatsApp and SMS sign-in codes;
     `copy-card-addresses.ts` copies Insider card addresses into existing accounts.
 
+- Round 2026-12-11, afternoon (live, `f7ce07c` to `e3dc5d3`):
+  - Resend is on Pro (50,000 a month, no daily cap): admin newsletter and Insider email senders default to everyone
+    waiting. Do not bring back 100-a-day limits or hints.
+  - `OTP_STATIC_CODE` is removed from the prod web project. Never add it back.
+  - Shoppers see one contact address, support@onwei.in (owner): account page, Insider pages, legal defaults and prod legal
+    pages. `EMAIL_REPLY_TO` is support@ on both Vercel projects; `INSIDER_EMAIL_REPLY_TO` stays Sakshi's address on
+    purpose. admin@onwei.in is the staff login and order alert address only.
+  - Signed out, `/account` and order pages show the sign-in box in place (`app/login/SignInScreen.tsx`), no redirect.
+    After signing in, `LoginClient` refreshes the same page or `router.replace`s to `next` (never push plus refresh). The
+    root layout wraps pages in `empty:min-h-dvh empty:bg-onwei-green`, so a page that redirects never flashes white with
+    only the company line. Sign-in requests give up after 25s with a TIMEOUT message.
+  - My Account tabs are client tabs (`app/account/AccountTabs.tsx`): all three panels load with the page, switching only
+    updates `?tab=` with `history.replaceState`. Don't go back to link tabs (each tap rebuilt the page, showed the
+    loader and jumped to the top).
+  - Buttons that share one busy state show the loader only on the button pressed (`sendingVia` in `SignInPanel` and
+    `InsiderAccessForm`, `pressed` in `ProductVariantPicker`). Keep that pattern for any form with two actions.
+  - Admin Visitors: filters and Refresh on one row, two-column grid on wide screens, `AdminTable scroll` (kit: inner
+    scroll with a pinned header) and `ScrollBox` for long lists, compact `Stat`. Form steps use plain field names
+    (`FORM_FIELD_LABELS`, `FORM_DONE_LABELS` in core `analytics/queries.ts`); Products shows product names.
+  - WhatsApp order update templates are drafted in `docs/WHATSAPP_ORDER_TEMPLATES.md` (owner submits to Gupshup as
+    Utility).
+
 Rules learned the hard way:
 
 - Any new `SiteSetting` (and `StoreSetting`, categories) column must be migrated on prod before the push:
@@ -498,6 +521,12 @@ Rules learned the hard way:
 - Pop-ups opened from the header (phone menu, search box) render in a portal on `document.body`: inside the sticky header
   they sat under the sticky `PreorderBanner` (same z-40, later in the page). A backdrop closes on click, not pointerdown,
   or the tap falls through to whatever is underneath (the menu "blinked" shut and open).
+- Never redirect sign-in pages (signed in or out) from `proxy.ts`: the router's prefetch of a link remembers the
+  redirect, and after signing in it bounced between `/login` and `/account` on an empty screen until a refresh (live for
+  a few hours on 2026-12-11). Proxy can't see prefetch headers. Show the sign-in box in place instead.
+- A server `redirect()` inside a page during a client navigation leaves the page area empty for a moment (Next's
+  redirect boundary renders nothing while it moves on): the screen went white with only the company line. Send common
+  redirects from `proxy.ts` instead, and check any "feels off" change with a frame-by-frame recording.
 - Never wrap a `w-full` child in a width-less div inside a flex row: the wrapper shrinks to fit and the child collapses
   to 0 (the Pilates promo photo vanished on phones). Put order or layout classes on the child itself.
 - No `app/template.tsx` page fade: it re-mounts the whole page, header included, so every page change flashed blank.
@@ -538,3 +567,10 @@ Dev and testing gotchas:
 - Local admin has no `BLOB_READ_WRITE_TOKEN`, so every photo upload (products, Instagram, Site photos) fails locally with
   "No blob credentials". Test the rest by writing rows to the dev DB; real uploads are checked on prod.
 - Local test data: dev waitlist entry and Insider code WEI6615 for the owner's own email; test orders ONW1001 to ONW1006.
+- This Mac sometimes can't look up `*.neon.tech` (Prisma P1001 "Can't reach database server", `getaddrinfo` fails) while
+  the database is fine. `apply-migrations.mjs` and `fix-live-copy.ts` ask Google DNS themselves; for `npm run dev`,
+  `next build` or other scripts, preload a small `dns.lookup` override (same code as in `apply-migrations.mjs`) with
+  `NODE_OPTIONS="--import=<file>.mjs"`.
+- To see signed-in pages locally, sign a session with the local secret (`createSessionToken` with `SESSION_JWT_SECRET`,
+  or `createStaffSessionToken` with `ADMIN_SESSION_JWT_SECRET` for admin) and set it as the `onwei_session` /
+  `onwei_admin_session` cookie in the browser test. Don't print the token.

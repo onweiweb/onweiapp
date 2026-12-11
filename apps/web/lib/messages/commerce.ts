@@ -74,6 +74,8 @@ export function codeMessage(input: {
 }
 
 export const SIGN_IN_ERRORS: Record<string, string> = {
+  TIMEOUT:
+    "That took too long. Try again, or pick the other way to get your code (WhatsApp, SMS or email).",
   UNKNOWN_INSIDER:
     "That Insider ID doesn't match any member. Check the card, or sign in with your email or mobile number.",
   INVALID_EMAIL: "That email doesn't look right. Check it and try again.",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "@/_components/commerce/CartProvider";
 import { NameStep } from "@/_components/commerce/NameStep";
@@ -8,11 +8,15 @@ import { SignInPanel } from "@/_components/commerce/SignInPanel";
 
 export function LoginClient({ next }: { next: string }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { refresh, refreshSession } = useCart();
   const [askName, setAskName] = useState(false);
+  // Signed in on My Account or an order page itself: rebuild that page.
+  // From /login: go to the page they wanted. Never both at once (a push
+  // plus a refresh raced and could leave an empty screen).
   const go = () => {
-    router.push(next);
-    router.refresh();
+    if (next === pathname) router.refresh();
+    else router.replace(next);
   };
   if (askName) return <NameStep onDone={go} />;
   return (

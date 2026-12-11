@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "../../lib/session";
-import { CheckoutShell } from "../checkout/_components/CheckoutShell";
-import { Card } from "../checkout/_components/parts";
-import { LoginClient } from "./LoginClient";
+import { SignInScreen } from "./SignInScreen";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -26,11 +24,5 @@ export default async function LoginPage({
   const { next } = await searchParams;
   const target = safeNext(next);
   if (await getSession()) redirect(target);
-  return (
-    <CheckoutShell wide={false} header="site">
-      <Card>
-        <LoginClient next={target} />
-      </Card>
-    </CheckoutShell>
-  );
+  return <SignInScreen next={target} />;
 }

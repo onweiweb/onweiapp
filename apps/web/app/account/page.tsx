@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import {
   INDIAN_STATES,
   getAccountSummary,
@@ -14,6 +13,7 @@ import { AccountTabs, type AccountTabId } from "./AccountTabs";
 import { LoadingCard } from "@/_components/LoadingBlocks";
 import { Suspense } from "react";
 import { getSession } from "../../lib/session";
+import { SignInScreen } from "../login/SignInScreen";
 import { ORDER_STATUS_LABELS, rupees } from "../../lib/messages/commerce";
 import { CheckoutShell } from "../checkout/_components/CheckoutShell";
 import { Card } from "../checkout/_components/parts";
@@ -45,10 +45,11 @@ export default async function AccountPage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
+  // Signed out: the sign-in box right here, no redirect (see SignInScreen).
   const session = await getSession();
-  if (!session) redirect("/login?next=/account");
+  if (!session) return <SignInScreen next="/account" />;
   const account = await getAccountSummary(session.customerId);
-  if (!account) redirect("/login?next=/account");
+  if (!account) return <SignInScreen next="/account" />;
   const { tab: tabParam } = await searchParams;
   const tab: AccountTabId = TAB_IDS.find((id) => id === tabParam) ?? "orders";
   const first = account.name?.split(/\s+/)[0];

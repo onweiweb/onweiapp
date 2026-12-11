@@ -1,4 +1,3 @@
-import { SESSION_COOKIE_NAME } from "@onwei/auth";
 import { getSiteSetting } from "@onwei/core";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -126,20 +125,6 @@ export async function proxy(request: NextRequest) {
     // still lands on the waitlist with its UTM values.
     const target = new URL("/ontheway", request.url);
     target.search = request.nextUrl.search;
-    return NextResponse.redirect(target);
-  }
-
-  // Signed out and heading to My Account or an order page: go straight to
-  // sign-in from here. When the page itself redirected, the screen went blank
-  // (only the company line showed) for a moment between the two pages. An
-  // expired cookie still reaches the page, which redirects as before.
-  if (
-    (pathname === "/account" || pathname.startsWith("/account/")) &&
-    !request.cookies.get(SESSION_COOKIE_NAME)?.value
-  ) {
-    const target = new URL("/login", request.url);
-    target.search = "";
-    target.searchParams.set("next", pathname);
     return NextResponse.redirect(target);
   }
 
