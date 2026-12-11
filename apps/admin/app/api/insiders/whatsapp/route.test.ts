@@ -50,7 +50,7 @@ const gupshup = vi.fn(
 );
 
 describe.skipIf(!process.env.DATABASE_URL)(
-  "Insiders WhatsApp send routes",
+  "WhatsApp send routes",
   { timeout: 30000 },
   () => {
     const staffIds: string[] = [];
@@ -108,14 +108,16 @@ describe.skipIf(!process.env.DATABASE_URL)(
       });
     }
 
-    const audience = () => ({ group: "picked", ids: [entryId] });
+    const selection = () => ({ mode: "picked", keys: [phone] });
 
     it("refuses staff who can't manage Insiders", async () => {
       const { POST } = await import("./plan/route");
       const res = await POST(
         request("/api/insiders/whatsapp/plan", plainCookie, {
-          audience: audience(),
+          selection: selection(),
           templateName,
+          category: "UTILITY",
+          fill: [{ kind: "firstName" }],
         }),
       );
       expect(res.status).toBe(403);
@@ -127,10 +129,28 @@ describe.skipIf(!process.env.DATABASE_URL)(
         request("/api/insiders/whatsapp/campaigns", adminCookie, {
           templateId: "no-such-template",
           fill: [{ kind: "firstName" }],
-          audience: audience(),
+          selection: selection(),
         }),
       );
       expect(res.status).toBe(404);
+    });
+
+    it("lists people with filters", async () => {
+      const { POST } = await import("./contacts/route");
+      const res = await POST(
+        request("/api/insiders/whatsapp/contacts", adminCookie, {
+          filter: { group: "insiders", q: phone.slice(-6) },
+        }),
+      );
+      const data = (await res.json()) as {
+        ok: boolean;
+        rows: { key: string; insider: boolean; marketingOk: boolean }[];
+      };
+      expect(data.ok).toBe(true);
+      expect(data.rows.find((r) => r.key === phone)).toMatchObject({
+        insider: true,
+        marketingOk: true,
+      });
     });
 
     it("plans, starts and sends a batch", async () => {
@@ -138,8 +158,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
         await import("./plan/route")
       ).POST(
         request("/api/insiders/whatsapp/plan", adminCookie, {
-          audience: audience(),
+          selection: selection(),
           templateName,
+          category: "UTILITY",
+          fill: [{ kind: "firstName" }],
         }),
       );
       expect(await plan.json()).toMatchObject({ ok: true, willGet: 1 });
@@ -150,20 +172,20 @@ describe.skipIf(!process.env.DATABASE_URL)(
         request("/api/insiders/whatsapp/campaigns", adminCookie, {
           templateId: "tpl-route",
           fill: [{ kind: "firstName" }],
-          audience: audience(),
+          selection: selection(),
         }),
       );
       expect(started.status).toBe(201);
-      const { id, ids } = (await started.json()) as {
+      const { id, keys } = (await started.json()) as {
         id: string;
-        ids: string[];
+        keys: string[];
       };
-      expect(ids).toEqual([entryId]);
+      expect(keys).toEqual([phone]);
 
       const { POST: send } = await import("./campaigns/[id]/send/route");
       const res = await send(
         request(`/api/insiders/whatsapp/campaigns/${id}/send`, adminCookie, {
-          ids,
+          keys,
         }),
         { params: Promise.resolve({ id }) },
       );
@@ -176,7 +198,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
       const missing = await send(
         request("/api/insiders/whatsapp/campaigns/nope/send", adminCookie, {
-          ids,
+          keys,
         }),
         { params: Promise.resolve({ id: "nope" }) },
       );

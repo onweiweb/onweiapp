@@ -107,30 +107,81 @@ export function checkCampaignFill(
   return null;
 }
 
-export const CAMPAIGN_GROUPS = [
+/**
+ * Who a send can go to (owner, 2026-12-11): everyone with a phone number,
+ * Insiders and customers together, one row per number.
+ */
+export const CONTACT_GROUPS = [
   "all",
+  "insiders",
+  "customers",
+  "bought",
+  "notBought",
   "noAddress",
   "addressShared",
-  "joined",
-  "picked",
 ] as const;
-export type CampaignGroup = (typeof CAMPAIGN_GROUPS)[number];
+export type ContactGroup = (typeof CONTACT_GROUPS)[number];
 
-export const CAMPAIGN_GROUP_LABELS: Record<CampaignGroup, string> = {
-  all: "All Insiders",
-  noAddress: "Haven't shared their address",
-  addressShared: "Shared their address",
-  joined: "Joined between two dates",
-  picked: "People I pick",
+export const CONTACT_GROUP_LABELS: Record<ContactGroup, string> = {
+  all: "Everyone",
+  insiders: "Insiders",
+  customers: "Customers (not Insiders)",
+  bought: "Bought something",
+  notBought: "Signed in, not bought yet",
+  noAddress: "Insiders without a card address",
+  addressShared: "Insiders who shared their address",
 };
 
-export interface CampaignAudience {
-  group: CampaignGroup;
-  /** yyyy-mm-dd, India time, for "joined". */
+export interface ContactFilter {
+  group: ContactGroup;
+  /** yyyy-mm-dd, India time: joined on or after / on or before. */
   from?: string;
   to?: string;
-  /** For "picked". */
-  ids?: string[];
+  /** Name or phone number. */
+  q?: string;
+}
+
+/**
+ * Who staff chose: everyone matching a filter (minus a few they unticked),
+ * or only the people they ticked. Keys are phone numbers (E.164).
+ */
+export type ContactSelection =
+  | { mode: "filter"; filter: ContactFilter; except?: string[] }
+  | { mode: "picked"; keys: string[] };
+
+/** One row of the people list in admin. */
+export interface ContactRow {
+  key: string;
+  name: string;
+  phone: string;
+  insider: boolean;
+  customer: boolean;
+  insiderCode: string | null;
+  addressShared: boolean;
+  orders: number;
+  /** Agreed to marketing messages (Insiders count as agreed). */
+  marketingOk: boolean;
+  joinedAt: string;
+}
+
+/** Plain description of a selection, for the send log. */
+export function selectionLabel(selection: ContactSelection): string {
+  if (selection.mode === "picked") {
+    const n = new Set(selection.keys).size;
+    return `${n} picked ${n === 1 ? "person" : "people"}`;
+  }
+  const { filter } = selection;
+  const parts = [CONTACT_GROUP_LABELS[filter.group]];
+  if (filter.from || filter.to) {
+    parts.push(
+      `joined ${[filter.from ? `from ${filter.from}` : "", filter.to ? `to ${filter.to}` : ""].filter(Boolean).join(" ")}`,
+    );
+  }
+  if (filter.q?.trim())
+    parts.push(`matching "${filter.q.trim().slice(0, 40)}"`);
+  const except = new Set(selection.except ?? []).size;
+  if (except) parts.push(`minus ${except} unticked`);
+  return parts.join(", ");
 }
 
 /** Sample params for the preview and the test send. */

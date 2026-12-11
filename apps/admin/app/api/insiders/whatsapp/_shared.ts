@@ -1,12 +1,13 @@
 import {
   CAMPAIGN_FILL_KINDS,
-  CAMPAIGN_GROUPS,
+  CONTACT_GROUPS,
   listGupshupTemplates,
   type GupshupTemplateSummary,
 } from "@onwei/core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { GUPSHUP_LIST_ERRORS } from "../../../whatsapp/_gupshup";
+import { webUrl } from "../_lib/insiderMail";
 
 export const fillSchema = z
   .array(
@@ -17,12 +18,37 @@ export const fillSchema = z
   )
   .max(20);
 
-export const audienceSchema = z.object({
-  group: z.enum(CAMPAIGN_GROUPS),
-  from: z.string().max(10).optional(),
-  to: z.string().max(10).optional(),
-  ids: z.array(z.string().min(1).max(64)).max(500).optional(),
+const day = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a full date.")
+  .optional();
+
+export const contactFilterSchema = z.object({
+  group: z.enum(CONTACT_GROUPS),
+  from: day,
+  to: day,
+  q: z.string().trim().max(100).optional(),
 });
+
+const phoneKey = z.string().min(8).max(20);
+
+/** Everyone in a filter minus a few, or only the people ticked. */
+export const selectionSchema = z.discriminatedUnion("mode", [
+  z.object({
+    mode: z.literal("filter"),
+    filter: contactFilterSchema,
+    except: z.array(phoneKey).max(5000).optional(),
+  }),
+  z.object({
+    mode: z.literal("picked"),
+    keys: z.array(phoneKey).min(1, "Tick at least one person.").max(5000),
+  }),
+]);
+
+/** Values for the blanks (address links need the Insider link secret). */
+export function fillContext() {
+  return { siteUrl: webUrl(), secret: process.env.INSIDER_LINK_SECRET };
+}
 
 export const headerImageSchema = z
   .string()

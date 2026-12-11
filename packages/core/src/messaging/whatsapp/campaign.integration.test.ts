@@ -7,6 +7,7 @@ import {
   sendCampaignBatch,
   undeliverablePhones,
 } from "./campaign";
+import { recordWhatsAppMarketingConsent } from "./marketingConsent";
 import { deliverTemplate } from "./send";
 import { applyGupshupStatus } from "./webhook";
 
@@ -28,6 +29,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
     const templateName = `test_campaign_${tag}`;
     const ids: string[] = [];
     const phones: string[] = [];
+    const customerIds: string[] = [];
     let staffId: string;
 
     async function member(name: string, code: string | null) {
@@ -72,20 +74,30 @@ describe.skipIf(!process.env.DATABASE_URL)(
         where: { phone: { in: phones } },
       });
       await prisma.waitlistEntry.deleteMany({ where: { id: { in: ids } } });
+      await prisma.consentLog.deleteMany({
+        where: { customerId: { in: customerIds } },
+      });
+      await prisma.customer.deleteMany({ where: { id: { in: customerIds } } });
       await prisma.auditLog.deleteMany({ where: { staffUserId: staffId } });
       await prisma.staffUser.delete({ where: { id: staffId } });
     });
 
     it("plans, sends, skips STOP and missing codes, and finds repeats", async () => {
-      const audience = { group: "picked" as const, ids };
+      const selection = { mode: "picked" as const, keys: phones.slice(0, 3) };
+      const fill = [
+        { kind: "firstName" as const },
+        { kind: "insiderCode" as const },
+      ];
       const plan = await planCampaign({
-        audience,
+        selection,
         templateName,
-        needsCode: true,
+        category: "UTILITY",
+        fill,
+        context,
         allowRepeat: false,
       });
-      expect(plan).toMatchObject({ matched: 3, optedOut: 1, missingCode: 1 });
-      expect(plan.ids).toEqual([ids[0]]);
+      expect(plan).toMatchObject({ matched: 3, optedOut: 1, missingValue: 1 });
+      expect(plan.keys).toEqual([phones[0]]);
 
       const campaign = await createCampaign(
         {
@@ -98,28 +110,33 @@ describe.skipIf(!process.env.DATABASE_URL)(
           },
           fill: [{ kind: "firstName" }, { kind: "insiderCode" }],
           headerImageUrl: null,
-          audience,
-          plannedCount: plan.ids.length,
+          selection,
+          plannedCount: plan.keys.length,
         },
         { staffUserId: staffId },
       );
 
       const sentParams: string[] = [];
       // Sends to all three: the batch checks STOP and missing codes again.
-      const result = await sendCampaignBatch(campaign.id, ids, context, {
-        config,
-        fetchImpl: async (_url, init) => {
-          const body = new URLSearchParams(String(init?.body));
-          sentParams.push(body.get("template")!);
-          return new Response(
-            JSON.stringify({
-              status: "submitted",
-              messageId: `m-${crypto.randomUUID()}`,
-            }),
-            { status: 202 },
-          );
+      const result = await sendCampaignBatch(
+        campaign.id,
+        phones.slice(0, 3),
+        context,
+        {
+          config,
+          fetchImpl: async (_url, init) => {
+            const body = new URLSearchParams(String(init?.body));
+            sentParams.push(body.get("template")!);
+            return new Response(
+              JSON.stringify({
+                status: "submitted",
+                messageId: `m-${crypto.randomUUID()}`,
+              }),
+              { status: 202 },
+            );
+          },
         },
-      });
+      );
       expect(result).toEqual({ sent: 1, failed: 0, skipped: 2 });
       expect(JSON.parse(sentParams[0]!)).toEqual({
         id: "tpl-1",
@@ -135,20 +152,44 @@ describe.skipIf(!process.env.DATABASE_URL)(
         waitlistEntryId: ids[0],
       });
 
-      const again = await planCampaign({
-        audience,
+      const base = {
+        selection,
         templateName,
-        needsCode: true,
-        allowRepeat: false,
-      });
-      expect(again).toMatchObject({ alreadyGot: 1, ids: [] });
-      const repeat = await planCampaign({
-        audience,
+        category: "UTILITY",
+        fill,
+        context,
+      };
+      const again = await planCampaign({ ...base, allowRepeat: false });
+      expect(again).toMatchObject({ alreadyGot: 1, keys: [] });
+      const repeat = await planCampaign({ ...base, allowRepeat: true });
+      expect(repeat).toMatchObject({ repeats: 1, keys: [phones[0]] });
+    });
+
+    it("sends marketing to customers only when they agreed", async () => {
+      const make = async (consent: boolean) => {
+        const phone = `+9196${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
+        phones.push(phone);
+        const customer = await prisma.customer.create({
+          data: { phone, name: consent ? "Agreed Buyer" : "Quiet Buyer" },
+        });
+        customerIds.push(customer.id);
+        if (consent) await recordWhatsAppMarketingConsent(customer.id);
+        return phone;
+      };
+      const yes = await make(true);
+      const no = await make(false);
+      const plan = await planCampaign({
+        selection: { mode: "picked", keys: [yes, no] },
         templateName,
-        needsCode: true,
+        category: "MARKETING",
+        fill: [{ kind: "firstName" }],
+        context,
         allowRepeat: true,
       });
-      expect(repeat).toMatchObject({ repeats: 1, ids: [ids[0]] });
+      expect(plan).toMatchObject({ matched: 2, noPermission: 1, keys: [yes] });
+      // Agreeing twice keeps one record.
+      const id = customerIds[customerIds.length - 2]!;
+      expect(await recordWhatsAppMarketingConsent(id)).toBe(false);
     });
     it("counts Insider WhatsApps by status and lists failure reasons", async () => {
       const since = new Date(Date.now() - 1000);
@@ -250,12 +291,14 @@ describe.skipIf(!process.env.DATABASE_URL)(
       });
       expect(await undeliverablePhones([phone])).toEqual(new Set([phone]));
       const plan = await planCampaign({
-        audience: { group: "picked", ids: [ids[1]!] },
+        selection: { mode: "picked", keys: [phone] },
         templateName,
-        needsCode: false,
+        category: "UTILITY",
+        fill: [],
+        context,
         allowRepeat: true,
       });
-      expect(plan).toMatchObject({ undeliverable: 1, ids: [] });
+      expect(plan).toMatchObject({ undeliverable: 1, keys: [] });
       await prisma.whatsAppMessage.create({
         data: { purpose: "CAMPAIGN", phone, status: "DELIVERED" },
       });

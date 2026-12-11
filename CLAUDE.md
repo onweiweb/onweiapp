@@ -513,6 +513,15 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
     (`FORM_FIELD_LABELS`, `FORM_DONE_LABELS` in core `analytics/queries.ts`); Products shows product names.
   - WhatsApp order update templates are drafted in `docs/WHATSAPP_ORDER_TEMPLATES.md` (owner submits to Gupshup as
     Utility).
+  - WhatsApp is its own admin section (Audience > WhatsApp, `/whatsapp`): tabs New message, Sent messages, Automatic
+    messages, Every message, each shown by permission. Old `/insiders?tab=whatsapp` links redirect. New message is a
+    4-step flow (`whatsapp/_send.tsx`); the people list is Insiders and customers merged by phone (core
+    `messaging/whatsapp/contacts.ts`), selected as "everyone in a filter minus unticked" or "only ticked". Rules in one
+    place (`sendAllowed`): marketing only to Insiders (not unsubscribed) and customers who ticked WhatsApp offers;
+    utility only to Insiders and buyers; STOP and not-on-WhatsApp always out; checked again per batch. Campaign
+    batches are keyed by phone number. API paths stayed under `/api/insiders/whatsapp/*`.
+  - Checkout has an optional, unticked "Send me offers and news on WhatsApp" box (hidden once agreed). It saves a
+    `ConsentLog` MARKETING row (`recordWhatsAppMarketingConsent`); replying STOP withdraws it. Privacy text says so.
 
 Rules learned the hard way:
 

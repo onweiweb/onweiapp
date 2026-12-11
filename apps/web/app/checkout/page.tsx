@@ -6,6 +6,7 @@ import {
   getStoreSettings,
   listAddresses,
   getCardAddressForEntry,
+  hasWhatsAppMarketingConsent,
   saveAddress,
 } from "@onwei/core";
 import { getSession } from "../../lib/session";
@@ -26,10 +27,13 @@ export default async function CheckoutPage({
   searchParams: Promise<{ pay?: string }>;
 }) {
   const [session, { pay }] = await Promise.all([getSession(), searchParams]);
-  const [account, addresses, settings] = await Promise.all([
+  const [account, addresses, settings, whatsAppOffers] = await Promise.all([
     session ? getAccountSummary(session.customerId) : Promise.resolve(null),
     session ? listAddresses(session.customerId) : Promise.resolve([]),
     getStoreSettings(),
+    session
+      ? hasWhatsAppMarketingConsent(session.customerId)
+      : Promise.resolve(false),
   ]);
   // No saved address yet: an Insider's card address is saved to their
   // account and shows as their selected address, with Edit (owner,
@@ -92,6 +96,7 @@ export default async function CheckoutPage({
                 // For the address form and Razorpay when they signed in with
                 // email: their phone from the account, else Insider signup.
                 contactPhone: account.phone ?? account.signup?.phone ?? null,
+                whatsAppOffers,
               }
             : null
         }

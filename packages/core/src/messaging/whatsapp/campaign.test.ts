@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  audienceLabel,
-  audienceWhere,
   campaignParams,
   checkCampaignFill,
   cleanFillText,
@@ -9,6 +7,13 @@ import {
   sampleCampaignParams,
   suggestCampaignFill,
 } from "./campaign";
+import { selectionLabel } from "./campaignFill";
+import {
+  contactMatches,
+  marketingAllowed,
+  sendAllowed,
+  type WhatsAppContact,
+} from "./contacts";
 
 const secret = "test-insider-link-secret-at-least-32-chars";
 const member = {
@@ -118,38 +123,124 @@ describe("Insiders WhatsApp send: blanks", () => {
   });
 });
 
-describe("Insiders WhatsApp send: who gets it", () => {
-  it("builds the filter for each group, members only", () => {
-    const members = { status: "APPROVED" };
-    expect(audienceWhere({ group: "all" })).toEqual(members);
-    expect(audienceWhere({ group: "noAddress" })).toEqual({
-      ...members,
-      cardAddress: { is: null },
-    });
-    expect(audienceWhere({ group: "picked", ids: ["a", "a", "b"] })).toEqual({
-      ...members,
-      id: { in: ["a", "b"] },
-    });
-    expect(
-      audienceWhere({ group: "joined", from: "2026-11-01", to: "2026-11-02" }),
-    ).toEqual({
-      ...members,
-      submittedAt: {
-        gte: new Date("2026-10-31T18:30:00Z"),
-        lt: new Date("2026-11-02T18:30:00Z"),
-      },
-    });
+const day = (iso: string) => new Date(iso);
+function contact(over: Partial<WhatsAppContact> = {}): WhatsAppContact {
+  return {
+    key: "+919812345678",
+    name: "Priya Sharma",
+    insider: null,
+    customer: null,
+    ...over,
+  };
+}
+const insiderPart = {
+  id: "w1",
+  code: "WEI4821",
+  joinedAt: day("2026-11-05T06:00:00Z"),
+  addressShared: false,
+  unsubscribed: false,
+};
+const customerPart = {
+  id: "c1",
+  joinedAt: day("2026-12-10T06:00:00Z"),
+  orders: 0,
+  marketingConsent: false,
+};
+
+describe("WhatsApp send: who gets it", () => {
+  it("filters Insiders, customers, buyers and addresses", () => {
+    const insider = contact({ insider: insiderPart });
+    const shopper = contact({ customer: { ...customerPart, orders: 2 } });
+    const browser = contact({ customer: customerPart });
+    const both = contact({ insider: insiderPart, customer: customerPart });
+    const run = (group: Parameters<typeof contactMatches>[1]["group"]) =>
+      [insider, shopper, browser, both].map((c) =>
+        contactMatches(c, { group }),
+      );
+    expect(run("all")).toEqual([true, true, true, true]);
+    expect(run("insiders")).toEqual([true, false, false, true]);
+    expect(run("customers")).toEqual([false, true, true, false]);
+    expect(run("bought")).toEqual([false, true, false, false]);
+    expect(run("notBought")).toEqual([false, false, true, true]);
+    expect(run("noAddress")).toEqual([true, false, false, true]);
+    expect(run("addressShared")).toEqual([false, false, false, false]);
   });
 
-  it("describes the group in plain words", () => {
-    expect(audienceLabel({ group: "noAddress" })).toBe(
-      "Haven't shared their address",
+  it("filters by join date (India time) and by name, number or code", () => {
+    const insider = contact({ insider: insiderPart });
+    expect(contactMatches(insider, { group: "all", from: "2026-11-05" })).toBe(
+      true,
     );
-    expect(audienceLabel({ group: "picked", ids: ["a"] })).toBe(
+    expect(contactMatches(insider, { group: "all", from: "2026-11-06" })).toBe(
+      false,
+    );
+    expect(contactMatches(insider, { group: "all", to: "2026-11-04" })).toBe(
+      false,
+    );
+    expect(contactMatches(insider, { group: "all", q: "priya" })).toBe(true);
+    expect(contactMatches(insider, { group: "all", q: "98123" })).toBe(true);
+    expect(contactMatches(insider, { group: "all", q: "wei4821" })).toBe(true);
+    expect(contactMatches(insider, { group: "all", q: "rahul" })).toBe(false);
+  });
+
+  it("sends marketing only to people who agreed", () => {
+    expect(marketingAllowed(contact({ insider: insiderPart }))).toBe(true);
+    expect(
+      marketingAllowed(
+        contact({ insider: { ...insiderPart, unsubscribed: true } }),
+      ),
+    ).toBe(false);
+    expect(marketingAllowed(contact({ customer: customerPart }))).toBe(false);
+    expect(
+      marketingAllowed(
+        contact({ customer: { ...customerPart, marketingConsent: true } }),
+      ),
+    ).toBe(true);
+  });
+
+  it("sends utility messages to Insiders and buyers only", () => {
+    expect(sendAllowed(contact({ insider: insiderPart }), "UTILITY")).toBe(
+      true,
+    );
+    expect(sendAllowed(contact({ customer: customerPart }), "UTILITY")).toBe(
+      false,
+    );
+    expect(
+      sendAllowed(
+        contact({ customer: { ...customerPart, orders: 1 } }),
+        "UTILITY",
+      ),
+    ).toBe(true);
+  });
+
+  it("leaves a customer out when a blank needs an Insider link", () => {
+    const customer = { id: null, fullName: "Rahul", insiderCode: null };
+    expect(campaignParams([{ kind: "firstName" }], customer, context)).toEqual([
+      "Rahul",
+    ]);
+    expect(campaignParams([{ kind: "addressLink" }], customer, context)).toBe(
+      null,
+    );
+    expect(campaignParams([{ kind: "insiderCode" }], customer, context)).toBe(
+      null,
+    );
+  });
+
+  it("describes the selection in plain words", () => {
+    expect(
+      selectionLabel({ mode: "filter", filter: { group: "bought" } }),
+    ).toBe("Bought something");
+    expect(
+      selectionLabel({
+        mode: "filter",
+        filter: { group: "insiders", from: "2026-11-01", q: "Priya" },
+        except: ["a", "a", "b"],
+      }),
+    ).toBe(
+      'Insiders, joined from 2026-11-01, matching "Priya", minus 2 unticked',
+    );
+    expect(selectionLabel({ mode: "picked", keys: ["a"] })).toBe(
       "1 picked person",
-    );
-    expect(audienceLabel({ group: "joined", from: "2026-11-01" })).toBe(
-      "Joined from 1 Nov 2026",
     );
   });
 });

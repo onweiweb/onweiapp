@@ -3,6 +3,7 @@ import {
   metaAdsFromRequest,
   parseJsonBody,
   placeOrder,
+  recordWhatsAppMarketingConsent,
 } from "@onwei/core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -19,6 +20,8 @@ const bodySchema = z.object({
   paymentMethod: z.enum(["RAZORPAY", "COD"]),
   expectedTotal: z.number().int().nonnegative(),
   email: z.string().trim().max(200).optional(),
+  // "Send me offers and news on WhatsApp", optional and unticked by default.
+  whatsAppOffers: z.boolean().optional(),
   // Where the shopper came from on this visit (sales by source).
   source: z
     .object({
@@ -44,9 +47,10 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
+  const { whatsAppOffers, ...order } = parsed.data;
   const result = await placeOrder({
     customerId,
-    ...parsed.data,
+    ...order,
     // Null when the shopper declined ad cookies: Meta then hears nothing.
     metaAds: metaAdsFromRequest(request, getClientIp(request)),
     razorpay: razorpayConfig(),
@@ -56,6 +60,9 @@ export async function POST(request: Request) {
       { ok: false, reason: result.reason, cart: result.view ?? null },
       { status: result.reason === "PAYMENT_UNAVAILABLE" ? 503 : 409 },
     );
+  }
+  if (whatsAppOffers) {
+    await recordWhatsAppMarketingConsent(customerId, getClientIp(request));
   }
   if (result.paymentMethod === "COD") afterOrderConfirmed(result.orderId);
   return NextResponse.json(result);

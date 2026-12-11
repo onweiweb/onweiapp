@@ -12,16 +12,22 @@ export function ConsentCheckbox({
   checked,
   onChange,
   tone = "blue",
-  links,
-  lead,
+  links = [],
+  lead = "",
+  required = true,
+  children,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   tone?: "blue" | "beige";
   /** Which policies the text links to. */
-  links: ("privacy" | "terms")[];
+  links?: ("privacy" | "terms")[];
   /** Text before the links, e.g. "I agree to the". */
-  lead: string;
+  lead?: string;
+  /** Optional boxes (marketing) must never block the form. */
+  required?: boolean;
+  /** Own wording instead of lead and links. */
+  children?: React.ReactNode;
 }) {
   const id = useId();
   const color = tone === "beige" ? "text-onwei-beige" : "text-onwei-blue";
@@ -44,7 +50,7 @@ export function ConsentCheckbox({
         <input
           id={id}
           type="checkbox"
-          required
+          required={required}
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
           className={`peer size-full cursor-pointer appearance-none rounded-[0.375rem] border-[1.5px] bg-transparent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${box}`}
@@ -65,29 +71,33 @@ export function ConsentCheckbox({
         </svg>
       </span>
       <label htmlFor={id} className="cursor-pointer">
-        {lead}{" "}
-        {links.includes("privacy") && (
-          <a
-            href="/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={linkClass}
-          >
-            Privacy Policy
-          </a>
+        {children ?? (
+          <>
+            {lead}{" "}
+            {links.includes("privacy") && (
+              <a
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={linkClass}
+              >
+                Privacy Policy
+              </a>
+            )}
+            {links.length === 2 && " and "}
+            {links.includes("terms") && (
+              <a
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={linkClass}
+              >
+                Terms
+              </a>
+            )}
+            .
+          </>
         )}
-        {links.length === 2 && " and "}
-        {links.includes("terms") && (
-          <a
-            href="/terms"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={linkClass}
-          >
-            Terms
-          </a>
-        )}
-        .
       </label>
     </div>
   );

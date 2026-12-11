@@ -48,7 +48,7 @@ const PRIVACY: DefaultLegalPage = {
     },
     {
       heading: "Marketing messages",
-      body: "We send marketing emails only if you opted in. Every marketing email has an unsubscribe link. Order and account messages, such as OTPs and delivery updates, are not marketing and will still be sent.",
+      body: "We send marketing emails and WhatsApp messages only if you opted in. Every marketing email has an unsubscribe link, and you can reply STOP to any WhatsApp message to stop them. Order and account messages, such as OTPs and delivery updates, are not marketing and will still be sent.",
     },
     {
       heading: "Cookies",

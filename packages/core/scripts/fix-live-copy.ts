@@ -5,6 +5,7 @@
 // - Terms: the Pre-orders section that still describes the old reserve and
 //   balance, and the "pre-order reserve" gateway fee sentence,
 // - Refunds: square brackets left around numbers ("[2 working days]"),
+// - Privacy: marketing covers WhatsApp offers too, with STOP to opt out,
 // - every shopper-facing admin@onwei.in becomes support@onwei.in (owner,
 //   2026-12-11): legal pages, product text and FAQs. Anything else in the
 //   database that still says admin@ is listed at the end, not changed.
@@ -191,6 +192,11 @@ for (const page of pages) {
   for (const section of page.sections) {
     let body = fixTypos(section.body);
     if (page.slug === "privacy") {
+      // WhatsApp offers ticked at checkout (owner, 2026-12-11).
+      body = body.replace(
+        "We send marketing emails only if you opted in. Every marketing email has an unsubscribe link.",
+        "We send marketing emails and WhatsApp messages only if you opted in. Every marketing email has an unsubscribe link, and you can reply STOP to any WhatsApp message to stop them.",
+      );
       body = body.replace(
         /Our grievance officer is \[Grievance officer name\], reachable at the same address\./,
         "Our Grievance Officer's name and contact details are on our Contact page.",

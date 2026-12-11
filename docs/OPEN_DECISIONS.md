@@ -44,6 +44,7 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 | Static sign-in code     | `OTP_STATIC_CODE` removed from the prod web project; phone sign-in uses MSG91 and Gupshup only         | 2026-12-11 |
 | Shopper contact address | support@onwei.in everywhere shoppers see one, and as the reply-to on shop emails (owner)               | 2026-12-11 |
 | Live copy fix           | Stale Terms/Privacy/Refunds text and sheet typos fixed on prod (`fix-live-copy.ts`)                    | 2026-12-11 |
+| WhatsApp section        | Own menu item; sends to Insiders and customers; marketing only with consent (checkout box)             | 2026-12-11 |
 
 ## Owner set-up in admin (no code needed)
 

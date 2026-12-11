@@ -2,15 +2,15 @@ import { CAMPAIGN_BATCH_SIZE, sendCampaignBatch } from "@onwei/core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { defineAdminRoute } from "../../../../../_lib/defineAdminRoute";
-import { webUrl } from "../../../../_lib/insiderMail";
+import { fillContext } from "../../../_shared";
 
 // One batch of a send. The page calls this until everyone is done, or staff
-// press Stop. Each member is checked again before their message goes.
+// press Stop. Each person is checked again before their message goes.
 const PAUSE_MS = 150;
 export const maxDuration = 60;
 
 const bodySchema = z.object({
-  ids: z.array(z.string().min(1).max(64)).min(1).max(CAMPAIGN_BATCH_SIZE),
+  keys: z.array(z.string().min(8).max(20)).min(1).max(CAMPAIGN_BATCH_SIZE),
 });
 
 export const POST = defineAdminRoute<typeof bodySchema, { id: string }>(
@@ -18,8 +18,8 @@ export const POST = defineAdminRoute<typeof bodySchema, { id: string }>(
   async ({ body, params }) => {
     const result = await sendCampaignBatch(
       params.id,
-      body.ids,
-      { siteUrl: webUrl(), secret: process.env.INSIDER_LINK_SECRET },
+      body.keys,
+      fillContext(),
       { pauseMs: PAUSE_MS },
     );
     if ("error" in result) {

@@ -15,15 +15,21 @@ import { readGupshupConfig, type GupshupConfig } from "./gupshupClient";
 import type { GupshupTemplateSummary } from "./gupshupTemplates";
 import {
   CAMPAIGN_FILL_KINDS,
-  CAMPAIGN_GROUP_LABELS,
   CAMPAIGN_MAX_RECIPIENTS,
   CAMPAIGN_BATCH_SIZE,
   cleanFillText,
   sampleCampaignParams,
-  type CampaignAudience,
+  selectionLabel,
   type CampaignFillKind,
   type CampaignFillSlot,
+  type ContactSelection,
 } from "./campaignFill";
+import {
+  loadContacts,
+  resolveSelection,
+  sendAllowed,
+  type WhatsAppContact,
+} from "./contacts";
 
 import { firstNameOf } from "./purposes";
 import { deliverTemplate } from "./send";
@@ -31,17 +37,26 @@ import { deliverTemplate } from "./send";
 export * from "./campaignFill";
 
 /**
- * Staff sends from Insiders > WhatsApp: any approved Gupshup template, each
- * blank filled from the member (name, code, address link) or with fixed
- * text, to a group of Insiders. The page sends in small batches so staff see
- * progress and can stop. People who replied STOP or unsubscribed are always
- * skipped.
+ * Staff sends from admin WhatsApp: any approved Gupshup template, each blank
+ * filled from the person (name, Insider code, address link) or with fixed
+ * text, to Insiders and customers (contacts.ts). The page sends in small
+ * batches so staff see progress and can stop. People who replied STOP, and
+ * anyone who hasn't agreed to that kind of message, are always skipped.
  */
 
 export interface CampaignMember {
-  id: string;
+  /** The Insider's id, for address links. Null for customers. */
+  id: string | null;
   fullName: string;
   insiderCode: string | null;
+}
+
+export function contactAsMember(contact: WhatsAppContact): CampaignMember {
+  return {
+    id: contact.insider?.id ?? null,
+    fullName: contact.name,
+    insiderCode: contact.insider?.code ?? null,
+  };
 }
 
 export interface FillContext {
@@ -73,10 +88,14 @@ export function campaignParams(
           value = member.insiderCode;
           break;
         case "addressLink":
-          value = insiderAddressUrl(member.id, context.siteUrl, context.secret);
+          value = member.id
+            ? insiderAddressUrl(member.id, context.siteUrl, context.secret)
+            : null;
           break;
         case "addressToken":
-          value = createInsiderLinkToken("address", member.id, context.secret);
+          value = member.id
+            ? createInsiderLinkToken("address", member.id, context.secret)
+            : null;
           break;
         case "text":
           value = cleanFillText(slot.text ?? "") || null;
@@ -93,86 +112,22 @@ export function campaignParams(
 
 // ---------- Who it goes to ----------
 
-function istDayStart(day: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
-  const date = new Date(`${day}T00:00:00+05:30`);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-export function audienceWhere(
-  audience: CampaignAudience,
-): Prisma.WaitlistEntryWhereInput {
-  // Members only: applications waiting for approval are not Insiders yet.
-  return { status: "APPROVED", ...audienceGroupWhere(audience) };
-}
-
-function audienceGroupWhere(
-  audience: CampaignAudience,
-): Prisma.WaitlistEntryWhereInput {
-  switch (audience.group) {
-    case "noAddress":
-      return { cardAddress: { is: null } };
-    case "addressShared":
-      return { cardAddress: { isNot: null } };
-    case "joined": {
-      const from = audience.from ? istDayStart(audience.from) : null;
-      const toStart = audience.to ? istDayStart(audience.to) : null;
-      const to = toStart
-        ? new Date(toStart.getTime() + 24 * 60 * 60 * 1000)
-        : null;
-      return {
-        submittedAt: {
-          ...(from ? { gte: from } : {}),
-          ...(to ? { lt: to } : {}),
-        },
-      };
-    }
-    case "picked":
-      return { id: { in: [...new Set(audience.ids ?? [])] } };
-    default:
-      return {};
-  }
-}
-
-const DAY_LABEL = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Kolkata",
-});
-
-export function audienceLabel(audience: CampaignAudience): string {
-  if (audience.group === "joined") {
-    const from = audience.from ? istDayStart(audience.from) : null;
-    const to = audience.to ? istDayStart(audience.to) : null;
-    const parts = [
-      from ? `from ${DAY_LABEL.format(from)}` : "",
-      to ? `to ${DAY_LABEL.format(to)}` : "",
-    ].filter(Boolean);
-    return parts.length ? `Joined ${parts.join(" ")}` : "All Insiders";
-  }
-  if (audience.group === "picked") {
-    const n = new Set(audience.ids ?? []).size;
-    return `${n} picked ${n === 1 ? "person" : "people"}`;
-  }
-  return CAMPAIGN_GROUP_LABELS[audience.group];
-}
-
 export interface CampaignPlan {
-  /** Matching Insiders before anyone is skipped. */
+  /** People in the selection before anyone is left out. */
   matched: number;
   optedOut: number;
-  unsubscribed: number;
-  /** The message needs an Insider code and they don't have one yet. */
-  missingCode: number;
+  /** Haven't agreed to this kind of message (see contacts.ts). */
+  noPermission: number;
+  /** A blank needs something they don't have (an Insider code, a name). */
+  missingValue: number;
   /** Already got this template (sent, delivered or read). */
   alreadyGot: number;
   /** Failed as "not on WhatsApp" lately, so left out. */
   undeliverable: number;
   /** Already got it, but still included because repeats are allowed. */
   repeats: number;
-  /** Who will get it, oldest signup first. Ids only. */
-  ids: string[];
+  /** Who will get it: phone numbers. */
+  keys: string[];
   /** More matched than one send can take. */
   overLimit: boolean;
 }
@@ -222,59 +177,60 @@ export async function undeliverablePhones(
 
 /** Counts who will get it and why others won't. No names or numbers. */
 export async function planCampaign(input: {
-  audience: CampaignAudience;
+  selection: ContactSelection;
   templateName: string;
-  needsCode: boolean;
+  category: string;
+  fill: CampaignFillSlot[];
+  context: FillContext;
   allowRepeat: boolean;
 }): Promise<CampaignPlan> {
-  const members = await prisma.waitlistEntry.findMany({
-    where: audienceWhere(input.audience),
-    orderBy: { submittedAt: "asc" },
-    take: CAMPAIGN_MAX_RECIPIENTS + 1,
-    select: { id: true, phone: true, insiderCode: true, unsubscribedAt: true },
-  });
-  const overLimit = members.length > CAMPAIGN_MAX_RECIPIENTS;
-  const list = members.slice(0, CAMPAIGN_MAX_RECIPIENTS);
+  const everyone = await resolveSelection(input.selection);
+  const overLimit = everyone.length > CAMPAIGN_MAX_RECIPIENTS;
+  const list = everyone.slice(0, CAMPAIGN_MAX_RECIPIENTS);
+  const phones = list.map((c) => c.key);
 
   const [optOuts, earlier, cantGet] = await Promise.all([
     prisma.whatsAppOptOut.findMany({
-      where: { phone: { in: list.map((m) => m.phone) } },
+      where: { phone: { in: phones } },
       select: { phone: true },
     }),
     prisma.whatsAppMessage.findMany({
       where: {
         templateName: input.templateName,
         status: { not: "FAILED" },
-        waitlistEntryId: { in: list.map((m) => m.id) },
+        phone: { in: phones },
       },
-      distinct: ["waitlistEntryId"],
-      select: { waitlistEntryId: true },
+      distinct: ["phone"],
+      select: { phone: true },
     }),
-    undeliverablePhones(list.map((m) => m.phone)),
+    undeliverablePhones(phones),
   ]);
   const stopped = new Set(optOuts.map((o) => o.phone));
-  const got = new Set(earlier.map((m) => m.waitlistEntryId));
+  const got = new Set(earlier.map((m) => m.phone));
 
   const plan: CampaignPlan = {
     matched: list.length,
     optedOut: 0,
-    unsubscribed: 0,
-    missingCode: 0,
+    noPermission: 0,
+    missingValue: 0,
     alreadyGot: 0,
     undeliverable: 0,
     repeats: 0,
-    ids: [],
+    keys: [],
     overLimit,
   };
-  for (const member of list) {
-    if (stopped.has(member.phone)) plan.optedOut++;
-    else if (member.unsubscribedAt) plan.unsubscribed++;
-    else if (cantGet.has(member.phone)) plan.undeliverable++;
-    else if (input.needsCode && !member.insiderCode) plan.missingCode++;
-    else if (got.has(member.id) && !input.allowRepeat) plan.alreadyGot++;
+  for (const contact of list) {
+    if (stopped.has(contact.key)) plan.optedOut++;
+    else if (!sendAllowed(contact, input.category)) plan.noPermission++;
+    else if (cantGet.has(contact.key)) plan.undeliverable++;
+    else if (
+      !campaignParams(input.fill, contactAsMember(contact), input.context)
+    )
+      plan.missingValue++;
+    else if (got.has(contact.key) && !input.allowRepeat) plan.alreadyGot++;
     else {
-      if (got.has(member.id)) plan.repeats++;
-      plan.ids.push(member.id);
+      if (got.has(contact.key)) plan.repeats++;
+      plan.keys.push(contact.key);
     }
   }
   return plan;
@@ -289,7 +245,7 @@ export interface CreateCampaignInput {
   >;
   fill: CampaignFillSlot[];
   headerImageUrl: string | null;
-  audience: CampaignAudience;
+  selection: ContactSelection;
   plannedCount: number;
 }
 
@@ -312,7 +268,7 @@ export async function createCampaign(
         bodyText: input.template.bodyText,
         fill,
         headerImageUrl: input.headerImageUrl,
-        audienceLabel: audienceLabel(input.audience),
+        audienceLabel: selectionLabel(input.selection),
         plannedCount: input.plannedCount,
         createdById: actor.staffUserId,
       },
@@ -326,7 +282,7 @@ export async function createCampaign(
         entityId: campaign.id,
         afterState: {
           templateName: input.template.name,
-          audience: audienceLabel(input.audience),
+          audience: selectionLabel(input.selection),
           plannedCount: input.plannedCount,
         },
       },
@@ -359,13 +315,14 @@ export interface CampaignBatchResult {
 }
 
 /**
- * Sends one batch of a campaign. Every member is checked again here (STOP,
- * unsubscribed, missing values), so a stale page can't reach the wrong
- * people. Never throws for one person's failure.
+ * Sends one batch of a campaign to these phone numbers. Every person is
+ * checked again here (STOP, permission for this kind of message, missing
+ * values), so a stale page can't reach the wrong people. Never throws for
+ * one person's failure.
  */
 export async function sendCampaignBatch(
   campaignId: string,
-  ids: string[],
+  keys: string[],
   context: FillContext,
   options: {
     config?: GupshupConfig | null;
@@ -382,12 +339,9 @@ export async function sendCampaignBatch(
   if (!campaign) return { error: "NOT_FOUND" };
   const fill = readFill(campaign.fill);
 
-  const unique = [...new Set(ids)].slice(0, CAMPAIGN_BATCH_SIZE);
-  const members = await prisma.waitlistEntry.findMany({
-    where: { id: { in: unique }, unsubscribedAt: null, status: "APPROVED" },
-    select: { id: true, fullName: true, phone: true, insiderCode: true },
-  });
-  const phones = members.map((m) => m.phone);
+  const unique = [...new Set(keys)].slice(0, CAMPAIGN_BATCH_SIZE);
+  const contacts = await loadContacts(unique);
+  const phones = contacts.map((c) => c.key);
   const [optOuts, cantGet] = await Promise.all([
     prisma.whatsAppOptOut.findMany({
       where: { phone: { in: phones } },
@@ -400,12 +354,13 @@ export async function sendCampaignBatch(
   const result: CampaignBatchResult = {
     sent: 0,
     failed: 0,
-    skipped: unique.length - members.length,
+    skipped: unique.length - contacts.length,
   };
-  for (const member of members) {
-    const params = stopped.has(member.phone)
-      ? null
-      : campaignParams(fill, member, context);
+  for (const contact of contacts) {
+    const params =
+      stopped.has(contact.key) || !sendAllowed(contact, campaign.category)
+        ? null
+        : campaignParams(fill, contactAsMember(contact), context);
     if (!params) {
       result.skipped++;
       continue;
@@ -414,12 +369,13 @@ export async function sendCampaignBatch(
       const sent = await deliverTemplate(
         {
           purpose: "CAMPAIGN",
-          phone: member.phone,
+          phone: contact.key,
           templateId: campaign.gupshupTemplateId,
           templateName: campaign.templateName,
           params,
           imageUrl: campaign.headerImageUrl,
-          waitlistEntryId: member.id,
+          waitlistEntryId: contact.insider?.id,
+          customerId: contact.customer?.id,
           campaignId: campaign.id,
         },
         config,

@@ -24,13 +24,11 @@ import {
   EmptyState,
   type StatusTone,
 } from "../_components/ui";
-import { WhatsAppSender } from "./_whatsappSend";
 import { FailedBadge, WhatsAppFailure } from "../_components/WhatsAppFailure";
 
 /**
- * Insiders > WhatsApp: send any approved template to a group of Insiders,
- * see each send and how far every message got, and the automatic Insider
- * messages (welcome, code with the email).
+ * WhatsApp > Sent messages: each send from New message and how far every
+ * message got, with the numbers for Insider and send messages on top.
  */
 
 export const WHATSAPP_RANGES = ["7d", "30d", "all"] as const;
@@ -48,15 +46,6 @@ const RANGE_DAYS: Record<WhatsAppRange, number | null> = {
   all: null,
 };
 
-export const WHATSAPP_VIEWS = ["send", "log", "auto"] as const;
-export type WhatsAppView = (typeof WHATSAPP_VIEWS)[number];
-
-const VIEW_LABELS: Record<WhatsAppView, string> = {
-  send: "New message",
-  log: "Sent messages",
-  auto: "Automatic messages",
-};
-
 const STATUS_INFO: Record<WhatsAppStatus, { label: string; tone: StatusTone }> =
   {
     SENDING: { label: "Sending", tone: "pending" },
@@ -67,26 +56,6 @@ const STATUS_INFO: Record<WhatsAppStatus, { label: string; tone: StatusTone }> =
   };
 
 const STATUSES = Object.keys(STATUS_INFO) as WhatsAppStatus[];
-
-function ViewLinks({ active }: { active: WhatsAppView }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {WHATSAPP_VIEWS.map((view) => (
-        <a
-          key={view}
-          href={`/insiders?tab=whatsapp&view=${view}`}
-          className={`rounded-full px-4 py-2 text-sm ${
-            view === active
-              ? "bg-onwei-blue text-onwei-beige"
-              : "border border-onwei-blue/30 text-onwei-blue hover:border-onwei-blue"
-          }`}
-        >
-          {VIEW_LABELS[view]}
-        </a>
-      ))}
-    </div>
-  );
-}
 
 /** Delivered includes read: a read message was delivered first. */
 function DeliveryBar({ counts }: { counts: CampaignCounts }) {
@@ -185,7 +154,7 @@ function MessageTable({
               {showKind ? (
                 <AdminTableCell>
                   {row.purpose === "CAMPAIGN"
-                    ? (row.templateName ?? "Insiders send")
+                    ? (row.templateName ?? "Sent from New message")
                     : whatsAppPurposeTitle(row.purpose)}
                 </AdminTableCell>
               ) : null}
@@ -288,13 +257,7 @@ const PURPOSE_ROWS: {
   { key: "INSIDER_CODE", label: "Insider code message (automatic)" },
 ];
 
-async function WhatsAppNumbers({
-  range,
-  view,
-}: {
-  range: WhatsAppRange;
-  view: WhatsAppView;
-}) {
+async function WhatsAppNumbers({ range }: { range: WhatsAppRange }) {
   const days = RANGE_DAYS[range];
   const stats = await getInsiderWhatsAppStats({
     days: days ?? undefined,
@@ -307,13 +270,13 @@ async function WhatsAppNumbers({
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold text-onwei-blue">
-            How Insider WhatsApps are doing
+            How these WhatsApps are doing
           </h2>
           <div className="flex flex-wrap gap-2">
             {WHATSAPP_RANGES.map((r) => (
               <a
                 key={r}
-                href={`/insiders?tab=whatsapp&view=${view}&range=${r}`}
+                href={`/whatsapp?tab=sent&range=${r}`}
                 className={`rounded-full px-3 py-1 text-sm ${
                   r === range
                     ? "bg-onwei-blue text-onwei-beige"
@@ -327,7 +290,7 @@ async function WhatsAppNumbers({
         </div>
         {all.total === 0 ? (
           <p className="text-sm text-onwei-blue/70">
-            No Insider WhatsApps in this period yet.
+            No WhatsApps in this period yet.
           </p>
         ) : (
           <>
@@ -464,7 +427,7 @@ async function CampaignList({ page }: { page: number }) {
       {rows.map((row) => (
         <a
           key={row.id}
-          href={`/insiders?tab=whatsapp&view=log&campaign=${row.id}`}
+          href={`/whatsapp?tab=sent&campaign=${row.id}`}
           className="block rounded-[30px] border border-onwei-beige bg-onwei-white p-5 transition hover:border-onwei-blue/40"
         >
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
@@ -501,7 +464,7 @@ async function CampaignList({ page }: { page: number }) {
         pathname="/insiders"
         page={page}
         hasNext={hasNext}
-        params={{ tab: "whatsapp", view: "log" }}
+        params={{ tab: "sent" }}
       />
     </div>
   );
@@ -543,12 +506,12 @@ async function CampaignDetail({
       ? `“${slot.text ?? ""}”`
       : CAMPAIGN_FILL_LABELS[slot.kind],
   );
-  const base = `/insiders?tab=whatsapp&view=log&campaign=${id}`;
+  const base = `/whatsapp?tab=sent&campaign=${id}`;
 
   return (
     <div className="flex flex-col gap-4">
       <a
-        href="/insiders?tab=whatsapp&view=log"
+        href="/whatsapp?tab=sent"
         className="text-sm text-onwei-blue underline"
       >
         Back to sent messages
@@ -596,96 +559,33 @@ async function CampaignDetail({
         pathname="/insiders"
         page={page}
         hasNext={hasNext}
-        params={{ tab: "whatsapp", view: "log", campaign: id, status }}
+        params={{ tab: "sent", campaign: id, status }}
       />
     </div>
   );
 }
 
-async function AutomaticLog({
-  page,
-  status,
-}: {
-  page: number;
-  status: WhatsAppStatus | undefined;
-}) {
-  const { rows, hasNext } = await listWhatsAppMessages({
-    page,
-    pageSize: PAGE_SIZE,
-    purposes: ["WAITLIST_JOINED", "INSIDER_CODE"],
-    status,
-  });
-  return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-onwei-blue/80">
-        Messages Onwei sends on its own: the welcome right after someone joins,
-        and the Insider code sent with the Insider email. Their templates are
-        set up on the WhatsApp page.
-      </p>
-      <StatusFilter base="/insiders?tab=whatsapp&view=auto" status={status} />
-      {rows.length === 0 ? (
-        <EmptyState
-          title="No automatic messages yet"
-          description="They show up here once the welcome or Insider code message is switched on."
-        />
-      ) : (
-        <MessageTable rows={rows} showKind />
-      )}
-      <AdminPager
-        pathname="/insiders"
-        page={page}
-        hasNext={hasNext}
-        params={{ tab: "whatsapp", view: "auto", status }}
-      />
-    </div>
-  );
-}
-
-export function WhatsAppTab({
-  canManage,
-  view,
+export function SentTab({
   page,
   campaign,
   status,
   range = "30d",
 }: {
-  canManage: boolean;
-  range?: WhatsAppRange;
-  view: WhatsAppView;
   page: number;
   campaign?: string;
   status?: string;
+  range?: WhatsAppRange;
 }) {
   const statusFilter =
     status && status in STATUS_INFO ? (status as WhatsAppStatus) : undefined;
   return (
     <div className="flex flex-col gap-5">
-      <ViewLinks active={view} />
-      {view !== "send" && !campaign ? (
-        <WhatsAppNumbers range={range} view={view} />
-      ) : null}
-      {view === "send" ? (
-        canManage ? (
-          <WhatsAppSender canManage={canManage} />
-        ) : (
-          <AdminCard>
-            <p className="text-sm text-onwei-blue">
-              Ask someone who can manage Insiders to send WhatsApp messages. You
-              can still see what was sent under &ldquo;Sent messages&rdquo;.
-            </p>
-          </AdminCard>
-        )
-      ) : null}
-      {view === "log" ? (
-        campaign ? (
-          <CampaignDetail id={campaign} page={page} status={statusFilter} />
-        ) : (
-          <CampaignList page={page} />
-        )
-      ) : null}
-      {view === "auto" ? (
-        <AutomaticLog page={page} status={statusFilter} />
-      ) : null}
+      {campaign ? null : <WhatsAppNumbers range={range} />}
+      {campaign ? (
+        <CampaignDetail id={campaign} page={page} status={statusFilter} />
+      ) : (
+        <CampaignList page={page} />
+      )}
     </div>
   );
 }

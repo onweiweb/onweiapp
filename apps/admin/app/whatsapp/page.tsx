@@ -32,6 +32,7 @@ import {
   PageHeader,
   type StatusTone,
 } from "../_components/ui";
+import { redirect } from "next/navigation";
 import { requirePageSession } from "../_lib/requirePageSession";
 import { PAGE_SIZE, parsePage } from "../_lib/pagination";
 import { MESSAGE_WHEN as WHEN, after } from "../_lib/messageTiming";
@@ -39,6 +40,8 @@ import type { WhatsAppPurpose, WhatsAppStatus } from "@onwei/database";
 import { WhatsAppRowActions, WhatsAppSwitch } from "./_components";
 import { FailedBadge, WhatsAppFailure } from "../_components/WhatsAppFailure";
 import { cachedGupshupTemplates } from "./_gupshup";
+import { WhatsAppSender } from "./_send";
+import { SentTab, WHATSAPP_RANGES, type WhatsAppRange } from "./_sent";
 
 /**
  * Why the saved template can't be used now, by Gupshup's current list, or
@@ -91,10 +94,16 @@ function statusOf(
     : { label: "Off", tone: "pending" };
 }
 
+// One WhatsApp section (owner, 2026-12-11): sends from admin to Insiders and
+// customers, their log, the automatic messages and every message sent.
+// Each tab shows to staff who can use it.
 const TABS = [
-  { id: "messages", label: "Messages" },
-  { id: "log", label: "Log" },
+  { id: "send", label: "New message", permission: "waitlist:view" },
+  { id: "sent", label: "Sent messages", permission: "waitlist:view" },
+  { id: "auto", label: "Automatic messages", permission: "settings:view" },
+  { id: "log", label: "Every message", permission: "settings:view" },
 ] as const;
+type TabId = (typeof TABS)[number]["id"];
 
 const STATUS_INFO: Record<WhatsAppStatus, { label: string; tone: StatusTone }> =
   {
@@ -107,6 +116,8 @@ const STATUS_INFO: Record<WhatsAppStatus, { label: string; tone: StatusTone }> =
 
 type SearchParams = {
   tab?: string;
+  campaign?: string;
+  range?: string;
   page?: string;
   purpose?: string;
   status?: string;
@@ -115,26 +126,55 @@ type SearchParams = {
   to?: string;
 };
 
+const TAB_HELP: Record<TabId, string> = {
+  send: "Send an approved WhatsApp template to Insiders and customers, one step at a time.",
+  sent: "Each message sent from New message, and how far it got.",
+  auto: "Messages Onwei sends on its own (sign-in codes, order updates, Insider welcome). For each one: choose an approved template, send yourself a test, then switch it on.",
+  log: "Every WhatsApp message Onwei sent and how far it got. Numbers are partly hidden.",
+};
+
 export default async function WhatsAppPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const staff = await requirePageSession("settings:view");
+  const staff = await requirePageSession();
   const params = await searchParams;
-  const tab = params.tab === "log" ? "log" : "messages";
-  if (tab === "log") {
-    return (
-      <main className="flex flex-col gap-6">
-        <PageHeader
-          title="WhatsApp"
-          description="Every WhatsApp message Onwei sent and how far it got. Numbers are partly hidden."
+  const tabs = TABS.filter((t) =>
+    hasPermission(staff.permissions, t.permission),
+  );
+  if (tabs.length === 0) redirect("/");
+  // "messages" was the automatic messages tab before the section moved.
+  const asked = params.tab === "messages" ? "auto" : params.tab;
+  const tab: TabId = tabs.find((t) => t.id === asked)?.id ?? tabs[0]!.id;
+  return (
+    <main className="flex flex-col gap-6">
+      <PageHeader title="WhatsApp" description={TAB_HELP[tab]} />
+      <AdminTabLinks basePath="/whatsapp" tabs={tabs} active={tab} />
+      {tab === "send" ? (
+        <WhatsAppSender
+          canManage={hasPermission(staff.permissions, "waitlist:manage")}
         />
-        <AdminTabLinks basePath="/whatsapp" tabs={TABS} active={tab} />
-        <LogTab params={params} />
-      </main>
-    );
-  }
+      ) : null}
+      {tab === "sent" ? (
+        <SentTab
+          page={parsePage(params.page)}
+          campaign={params.campaign?.slice(0, 64)}
+          status={params.status}
+          range={
+            WHATSAPP_RANGES.includes(params.range as WhatsAppRange)
+              ? (params.range as WhatsAppRange)
+              : "30d"
+          }
+        />
+      ) : null}
+      {tab === "auto" ? <AutomaticTab staff={staff} /> : null}
+      {tab === "log" ? <LogTab params={params} /> : null}
+    </main>
+  );
+}
+
+async function AutomaticTab({ staff }: { staff: { permissions: string[] } }) {
   const canManage = hasPermission(staff.permissions, "settings:manage");
   const [templates, stats, optOuts, gupshupList] = await Promise.all([
     listWhatsAppTemplates(),
@@ -146,13 +186,7 @@ export default async function WhatsAppPage({
   const webhookReady = Boolean(process.env.GUPSHUP_WEBHOOK_TOKEN?.trim());
 
   return (
-    <main className="flex flex-col gap-6">
-      <PageHeader
-        title="WhatsApp"
-        description="Messages Onwei sends on WhatsApp through Gupshup. For each one: choose an approved template, send yourself a test, then switch it on."
-      />
-      <AdminTabLinks basePath="/whatsapp" tabs={TABS} active={tab} />
-
+    <div className="flex flex-col gap-6">
       <AdminCard className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4 text-sm text-onwei-blue/80">
         {missing.length === 0 ? (
           <AdminBadge tone="success">Connected</AdminBadge>
@@ -249,7 +283,7 @@ export default async function WhatsAppPage({
           })}
         </tbody>
       </AdminTable>
-    </main>
+    </div>
   );
 }
 

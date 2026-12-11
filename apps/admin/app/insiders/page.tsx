@@ -41,13 +41,6 @@ import { CARD_SHIP_VIEWS, ShipCardsTab, type CardShipView } from "./_shipCards";
 import { MembersTab } from "./_members";
 import { ApplicationsTab } from "./_applications";
 import { RewardsTab } from "./_rewards";
-import {
-  WHATSAPP_RANGES,
-  WHATSAPP_VIEWS,
-  WhatsAppTab,
-  type WhatsAppRange,
-  type WhatsAppView,
-} from "./_whatsapp";
 import { toUpdateRow } from "./_updateRow";
 import { AddUpdateButton, UpdateActions } from "./_updates";
 
@@ -60,7 +53,6 @@ const TABS = [
   { id: "applications", label: "Applications" },
   { id: "rewards", label: "Invite rewards" },
   { id: "email", label: "Email" },
-  { id: "whatsapp", label: "WhatsApp" },
   { id: "cards", label: "Printed cards" },
   { id: "ship", label: "Ship cards" },
   { id: "updates", label: "Page updates" },
@@ -114,6 +106,14 @@ export default async function InsidersPage({
   if (params.tab === "discount") redirect("/coupons?tab=insider");
   // Card addresses became Ship cards.
   if (params.tab === "addresses") redirect("/insiders?tab=ship");
+  // WhatsApp became its own section (owner, 2026-12-11): it reaches
+  // customers too, not only Insiders.
+  if (params.tab === "whatsapp") {
+    const sent = params.view === "log" || params.view === "auto";
+    const query = new URLSearchParams({ tab: sent ? "sent" : "send" });
+    if (params.campaign) query.set("campaign", params.campaign.slice(0, 64));
+    redirect(`/whatsapp?${query.toString()}`);
+  }
   const tab: TabId = TABS.some((t) => t.id === params.tab)
     ? (params.tab as TabId)
     : "overview";
@@ -159,24 +159,6 @@ export default async function InsidersPage({
               : "notSent"
           }
           q={params.q}
-        />
-      ) : null}
-      {tab === "whatsapp" ? (
-        <WhatsAppTab
-          canManage={canManage}
-          view={
-            WHATSAPP_VIEWS.includes(params.view as WhatsAppView)
-              ? (params.view as WhatsAppView)
-              : "send"
-          }
-          page={parsePage(params.page)}
-          campaign={params.campaign?.slice(0, 64)}
-          status={params.status}
-          range={
-            WHATSAPP_RANGES.includes(params.range as WhatsAppRange)
-              ? (params.range as WhatsAppRange)
-              : "30d"
-          }
         />
       ) : null}
       {tab === "cards" ? <PrintedCardsTab canManage={canManage} /> : null}

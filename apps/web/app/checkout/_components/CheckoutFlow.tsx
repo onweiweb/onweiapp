@@ -1,5 +1,6 @@
 "use client";
 
+import { ConsentCheckbox } from "@/_components/ConsentCheckbox";
 import type { AddressView, CartView } from "@onwei/core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -43,6 +44,8 @@ export interface CheckoutAccount {
   contactEmail?: string | null;
   /** Filled into a new address (account phone or Insider signup). */
   contactPhone?: string | null;
+  /** Already agreed to WhatsApp offers: the box doesn't show again. */
+  whatsAppOffers?: boolean;
 }
 
 const PRIMARY =
@@ -231,6 +234,8 @@ export function CheckoutFlow({
   const [view, setView] = useState<CartView | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [placing, setPlacing] = useState(false);
+  // Optional and never ticked for them (DPDP): marketing on WhatsApp.
+  const [offers, setOffers] = useState(false);
   // Phones: the order summary at the bottom starts folded.
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -435,6 +440,7 @@ export function CheckoutFlow({
         email: email.trim(),
         paymentMethod: preorder ? "RAZORPAY" : method,
         expectedTotal: view.pricing.total,
+        whatsAppOffers: offers,
         // This visit's source, for sales by source in admin.
         source: { ...getFirstTouch(), landingPage: getLandingPage() },
       }),
@@ -602,6 +608,18 @@ export function CheckoutFlow({
             >
               Not you? Sign out
             </button>
+            {account?.whatsAppOffers ? null : (
+              <div className="mt-2">
+                <ConsentCheckbox
+                  required={false}
+                  checked={offers}
+                  onChange={setOffers}
+                >
+                  Send me offers and news on WhatsApp. Reply STOP anytime to
+                  stop.
+                </ConsentCheckbox>
+              </div>
+            )}
           </Card>
 
           <Card className="flex flex-col gap-4">

@@ -2,21 +2,25 @@ import { planCampaign } from "@onwei/core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { defineAdminRoute } from "../../../_lib/defineAdminRoute";
-import { audienceSchema } from "../_shared";
+import { fillContext, fillSchema, selectionSchema } from "../_shared";
 
 const bodySchema = z.object({
-  audience: audienceSchema,
+  selection: selectionSchema,
   templateName: z.string().trim().min(1).max(200),
-  needsCode: z.boolean().default(false),
+  category: z.enum(["UTILITY", "MARKETING"]),
+  fill: fillSchema,
   allowRepeat: z.boolean().default(false),
 });
 
 // Counts who a send would reach and why others are left out. Counts only,
-// no names or numbers.
+// no names or numbers. The real send checks the template with Gupshup again.
 export const POST = defineAdminRoute(
   { permission: "waitlist:manage", body: bodySchema },
   async ({ body }) => {
-    const { ids, ...plan } = await planCampaign(body);
-    return NextResponse.json({ ok: true, ...plan, willGet: ids.length });
+    const { keys, ...plan } = await planCampaign({
+      ...body,
+      context: fillContext(),
+    });
+    return NextResponse.json({ ok: true, ...plan, willGet: keys.length });
   },
 );

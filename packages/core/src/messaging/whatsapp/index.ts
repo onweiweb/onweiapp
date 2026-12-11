@@ -54,4 +54,6 @@ export { insiderMessageValues, publicSiteUrl } from "./memberValues";
 export * from "./failures";
 export * from "./messageLog";
 export * from "./campaign";
+export * from "./contacts";
+export * from "./marketingConsent";
 export * from "./orderMessages";
