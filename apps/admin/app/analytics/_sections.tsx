@@ -24,11 +24,15 @@ export function Stat({
   hint?: string;
 }) {
   return (
-    <AdminCard>
-      <p className="text-sm text-onwei-blue/70">{label}</p>
-      <p className="text-3xl font-semibold">{value}</p>
-      {hint ? <p className="mt-1 text-xs text-onwei-blue/70">{hint}</p> : null}
-    </AdminCard>
+    <div className="rounded-[20px] border border-onwei-beige bg-onwei-white px-4 py-3">
+      <p className="text-xs text-onwei-blue/70">{label}</p>
+      <p className="text-2xl font-semibold leading-tight">{value}</p>
+      {hint ? (
+        <p className="mt-0.5 text-[11px] leading-snug text-onwei-blue/60">
+          {hint}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -42,12 +46,12 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex min-w-0 flex-col gap-2">
       <div>
-        <h2 className="font-display text-lg font-semibold uppercase">
+        <h2 className="font-display text-base font-semibold uppercase">
           {title}
         </h2>
-        {help ? <p className="text-sm text-onwei-blue/70">{help}</p> : null}
+        {help ? <p className="text-xs text-onwei-blue/70">{help}</p> : null}
       </div>
       {children}
     </section>
@@ -63,6 +67,33 @@ export function Bar({ fraction }: { fraction: number }) {
       />
     </div>
   );
+}
+
+/** Long lists scroll inside their own box instead of stretching the page. */
+export function ScrollBox({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`max-h-[18rem] overflow-y-auto pr-1 ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+const SHORT_DAY = new Intl.DateTimeFormat("en-IN", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+/** "2026-12-11" as "Fri, 11 Dec". */
+function shortDay(day: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? day : SHORT_DAY.format(date);
 }
 
 function unavailableMessage(error: unknown): string {
@@ -144,7 +175,7 @@ export function VisitorsSection({ scope }: { scope: ReportScope }) {
         const mostViews = Math.max(...traffic.perDay.map((x) => x.views), 1);
         return (
           <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Stat
                 label="Page views"
                 value={formatNumber(traffic.totalViews)}
@@ -162,24 +193,24 @@ export function VisitorsSection({ scope }: { scope: ReportScope }) {
               />
             </div>
             {traffic.perDay.length > 0 ? (
-              <AdminCard>
-                <p className="mb-3 text-sm text-onwei-blue/70">
-                  Page views each day
+              <AdminCard className="p-4!">
+                <p className="mb-2 text-xs text-onwei-blue/70">
+                  Page views each day (newest first)
                 </p>
-                <div className="flex flex-col gap-1.5">
-                  {traffic.perDay.map((d) => (
+                <ScrollBox className="flex flex-col gap-1">
+                  {[...traffic.perDay].reverse().map((d) => (
                     <div
                       key={d.day}
-                      className="grid grid-cols-[5.5rem_1fr_3rem] items-center gap-3 text-sm sm:grid-cols-[6rem_1fr_4rem]"
+                      className="grid grid-cols-[6.5rem_1fr_3rem] items-center gap-3 text-[13px] tabular-nums"
                     >
-                      <span>{d.day}</span>
+                      <span>{shortDay(d.day)}</span>
                       <Bar fraction={d.views / mostViews} />
                       <span className="text-right">
                         {formatNumber(d.views)}
                       </span>
                     </div>
                   ))}
-                </div>
+                </ScrollBox>
               </AdminCard>
             ) : (
               <p className="text-onwei-blue/70">
@@ -219,7 +250,7 @@ export function SourcesSection({ scope }: { scope: ReportScope }) {
                 one page is selected. Pick All pages to see them.
               </p>
             ) : null}
-            <AdminTable>
+            <AdminTable scroll>
               <AdminTableHead>
                 <AdminTableHeaderCell>Source</AdminTableHeaderCell>
                 <AdminTableHeaderCell>Campaign</AdminTableHeaderCell>
@@ -268,7 +299,7 @@ export function DevicesSection({ scope }: { scope: ReportScope }) {
         if (total === 0)
           return <p className="text-onwei-blue/70">No visits yet.</p>;
         return (
-          <AdminCard className="flex flex-col gap-3">
+          <AdminCard className="flex flex-col gap-2 p-4!">
             {(
               [
                 ["Phone", d.phone],
@@ -281,7 +312,7 @@ export function DevicesSection({ scope }: { scope: ReportScope }) {
               .map(([label, n]) => (
                 <div
                   key={label}
-                  className="grid grid-cols-[5rem_1fr_3.5rem] items-center gap-3 text-sm sm:grid-cols-[6rem_1fr_6rem]"
+                  className="grid grid-cols-[5rem_1fr_3.5rem] items-center gap-3 text-[13px] tabular-nums"
                 >
                   <span>{label}</span>
                   <Bar fraction={n / total} />
@@ -303,7 +334,7 @@ export function EngagementSection({ scope }: { scope: ReportScope }) {
       load={() => report.engagement(scope)}
     >
       {(e) => (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           <Stat label="Bounce rate" value={formatPercent(e.bounceRate)} />
           <Stat
             label="Average time on site"
@@ -341,7 +372,7 @@ export function TopPagesSection({ scope }: { scope: ReportScope }) {
         topPages.length === 0 ? (
           <p className="text-onwei-blue/70">No page views yet.</p>
         ) : (
-          <AdminTable>
+          <AdminTable scroll>
             <AdminTableHead>
               <AdminTableHeaderCell>Page</AdminTableHeaderCell>
               <AdminTableHeaderCell>Views</AdminTableHeaderCell>
@@ -387,46 +418,48 @@ export function FormsSection({ scope }: { scope: ReportScope }) {
             No one has started a form in this time range.
           </p>
         ) : (
-          forms.map((form) => (
-            <AdminCard key={form.name} className="flex flex-col gap-4">
-              <p className="font-semibold capitalize">
-                {form.name} form
-                <span className="ml-2 text-sm font-normal text-onwei-blue/70">
-                  {formatNumber(form.started)} started,{" "}
-                  {formatNumber(form.submitted)} finished
-                </span>
-              </p>
-              <div className="flex flex-col gap-1.5">
-                {form.steps.map((step) => (
-                  <div
-                    key={step.label}
-                    className="grid grid-cols-[7rem_1fr_3rem] items-center gap-3 text-sm sm:grid-cols-[12rem_1fr_4rem]"
-                  >
-                    <span>{step.label}</span>
-                    <Bar fraction={step.people / Math.max(form.started, 1)} />
-                    <span className="text-right">
-                      {formatNumber(step.people)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {form.leftAt.length > 0 ? (
-                <div className="text-sm">
-                  <p className="font-medium">
-                    Where people gave up (last field they touched)
-                  </p>
-                  <ul className="mt-1 list-disc pl-5">
-                    {form.leftAt.map((l) => (
-                      <li key={l.field}>
-                        {l.field}: {formatNumber(l.people)}{" "}
-                        {l.people === 1 ? "person" : "people"}
-                      </li>
-                    ))}
-                  </ul>
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+            {forms.map((form) => (
+              <AdminCard key={form.name} className="flex flex-col gap-3 p-4!">
+                <p className="text-sm font-semibold capitalize">
+                  {form.name} form
+                  <span className="ml-2 text-xs font-normal normal-case text-onwei-blue/70">
+                    {formatNumber(form.started)} started,{" "}
+                    {formatNumber(form.submitted)} finished
+                  </span>
+                </p>
+                <div className="flex flex-col gap-1">
+                  {form.steps.map((step) => (
+                    <div
+                      key={step.label}
+                      className="grid grid-cols-[9.5rem_1fr_2.5rem] items-center gap-3 text-[13px] tabular-nums"
+                    >
+                      <span>{step.label}</span>
+                      <Bar fraction={step.people / Math.max(form.started, 1)} />
+                      <span className="text-right">
+                        {formatNumber(step.people)}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              ) : null}
-            </AdminCard>
-          ))
+                {form.leftAt.length > 0 ? (
+                  <div className="text-[13px]">
+                    <p className="font-medium">
+                      Where people gave up (last field they touched)
+                    </p>
+                    <ul className="mt-1 list-disc pl-5">
+                      {form.leftAt.map((l) => (
+                        <li key={l.field}>
+                          {l.field}: {formatNumber(l.people)}{" "}
+                          {l.people === 1 ? "person" : "people"}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </AdminCard>
+            ))}
+          </div>
         )
       }
     </ReportSection>
@@ -455,24 +488,26 @@ export function LocationsSection({ scope }: { scope: ReportScope }) {
                 while one page is selected.
               </p>
             ) : null}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {columns.map(([title, rows]) => (
-                <AdminCard key={title}>
-                  <p className="mb-2 font-semibold">{title}</p>
+                <AdminCard key={title} className="p-4!">
+                  <p className="mb-2 text-sm font-semibold">{title}</p>
                   {rows.length === 0 ? (
                     <p className="text-sm text-onwei-blue/70">Nothing yet.</p>
                   ) : (
-                    <ul className="flex flex-col gap-1 text-sm">
-                      {rows.map((r) => (
-                        <li
-                          key={r.place}
-                          className="flex justify-between gap-4"
-                        >
-                          <span>{r.place}</span>
-                          <span>{formatNumber(r.people)}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <ScrollBox>
+                      <ul className="flex flex-col gap-1 text-[13px] tabular-nums">
+                        {rows.map((r) => (
+                          <li
+                            key={r.place}
+                            className="flex justify-between gap-4"
+                          >
+                            <span>{r.place}</span>
+                            <span>{formatNumber(r.people)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </ScrollBox>
                   )}
                 </AdminCard>
               ))}
@@ -504,9 +539,9 @@ export function BlogSection({ scope }: { scope: ReportScope }) {
             No blog visits in this time range.
           </p>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
             {blog.posts.length > 0 ? (
-              <AdminTable>
+              <AdminTable scroll>
                 <AdminTableHead>
                   <AdminTableHeaderCell>Post</AdminTableHeaderCell>
                   <AdminTableHeaderCell>Views</AdminTableHeaderCell>
@@ -530,11 +565,11 @@ export function BlogSection({ scope }: { scope: ReportScope }) {
               </AdminTable>
             ) : null}
             {blog.clicksBySource.length > 0 ? (
-              <AdminCard className="flex flex-col gap-2">
+              <AdminCard className="flex flex-col gap-2 p-4!">
                 <p className="text-sm font-semibold">
                   Where people clicked into a post
                 </p>
-                <ul className="flex flex-col gap-1 text-sm">
+                <ul className="flex flex-col gap-1 text-[13px]">
                   {blog.clicksBySource.map((c) => (
                     <li key={c.source} className="flex justify-between gap-4">
                       <span>{BLOG_SOURCE_LABELS[c.source] ?? c.source}</span>

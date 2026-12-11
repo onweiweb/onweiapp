@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { prisma } from "@onwei/database";
 import {
   formatInr,
   getProductSales,
@@ -16,7 +17,7 @@ import {
 import * as report from "./_data";
 import type { ReportScope } from "./_data";
 import { formatNumber, formatPercent } from "./_format";
-import { Bar, ReportSection, Section } from "./_sections";
+import { Bar, ReportSection, ScrollBox, Section } from "./_sections";
 import { shopHref } from "./_links";
 
 // The "Shop and journeys" view of Visitors (owner, 2026-12-11): the shop
@@ -32,15 +33,15 @@ const SPLITS = [
 function FunnelCard({ group }: { group: FunnelGroup }) {
   const top = Math.max(group.steps[0]?.visits ?? 0, 1);
   return (
-    <AdminCard className="flex flex-col gap-2">
-      <p className="font-semibold capitalize">{group.group}</p>
+    <AdminCard className="flex flex-col gap-1.5 p-4!">
+      <p className="text-sm font-semibold capitalize">{group.group}</p>
       {group.steps.map((step, index) => {
         const previous = index > 0 ? group.steps[index - 1]!.visits : null;
         const kept = previous && previous > 0 ? step.visits / previous : null;
         return (
           <div
             key={step.label}
-            className="grid grid-cols-[9rem_1fr_3.5rem_5.5rem] items-center gap-3 text-sm"
+            className="grid grid-cols-[9rem_1fr_3rem_5.5rem] items-center gap-3 text-[13px] tabular-nums"
           >
             <span>{step.label}</span>
             <Bar fraction={step.visits / top} />
@@ -78,12 +79,12 @@ export function FunnelSection({
     >
       {(groups) => (
         <div className="flex flex-col gap-3">
-          <nav aria-label="Split the funnel" className="flex flex-wrap gap-2">
+          <nav aria-label="Split the funnel" className="flex flex-wrap gap-1.5">
             {SPLITS.map((option) => (
               <Link
                 key={option.id}
                 href={shopHref(scope.days, option.id)}
-                className={`rounded-[30px] px-4 py-1.5 text-sm ${option.id === split ? "bg-onwei-blue text-onwei-beige" : "border border-onwei-blue/25"}`}
+                className={`rounded-[30px] px-3 py-1 text-[13px] ${option.id === split ? "bg-onwei-blue text-onwei-beige" : "border border-onwei-blue/25"}`}
               >
                 {option.label}
               </Link>
@@ -113,7 +114,7 @@ function PathTable({
 }) {
   if (rows.length === 0) return <p className="text-onwei-blue/70">{empty}</p>;
   return (
-    <AdminTable>
+    <AdminTable scroll>
       <AdminTableHead>
         <AdminTableHeaderCell>Pages, in order</AdminTableHeaderCell>
         <AdminTableHeaderCell>Visits</AdminTableHeaderCell>
@@ -138,28 +139,32 @@ export function JourneysSection({ scope }: { scope: ReportScope }) {
       load={() => report.journeys(scope)}
     >
       {(data) => (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <div className="flex flex-col gap-2">
-            <p className="font-medium">Most common paths</p>
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="text-sm font-medium">Most common paths</p>
             <PathTable
               rows={data.paths}
               empty="No visits in this time range."
             />
           </div>
-          <div className="flex flex-col gap-2">
-            <p className="font-medium">Paths of visits that added to the bag</p>
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="text-sm font-medium">
+              Paths of visits that added to the bag
+            </p>
             <PathTable
               rows={data.shopperPaths}
               empty="No one added to the bag in this time range."
             />
           </div>
           <div className="flex flex-col gap-2 xl:col-span-2">
-            <p className="font-medium">Where visits ended (the last page)</p>
-            <div className="flex flex-col gap-1.5">
+            <p className="text-sm font-medium">
+              Where visits ended (the last page)
+            </p>
+            <ScrollBox className="flex flex-col gap-1">
               {data.exits.map((exit) => (
                 <div
                   key={exit.page}
-                  className="grid grid-cols-[12rem_1fr_4rem] items-center gap-3 text-sm"
+                  className="grid grid-cols-[12rem_1fr_3rem] items-center gap-3 text-[13px] tabular-nums"
                 >
                   <span className="truncate">{exit.page}</span>
                   <Bar
@@ -172,7 +177,7 @@ export function JourneysSection({ scope }: { scope: ReportScope }) {
                   </span>
                 </div>
               ))}
-            </div>
+            </ScrollBox>
           </div>
         </div>
       )}
@@ -181,7 +186,15 @@ export function JourneysSection({ scope }: { scope: ReportScope }) {
 }
 
 export async function ProductsSection({ scope }: { scope: ReportScope }) {
-  const sales = await getProductSales(scope.days).catch(() => []);
+  // Product names for the rows, including products that haven't sold (the
+  // visit numbers only carry the web address name, like "onwei-flow-hot-shot").
+  const [sales, products] = await Promise.all([
+    getProductSales(scope.days).catch(() => []),
+    prisma.product
+      .findMany({ select: { slug: true, name: true } })
+      .catch(() => []),
+  ]);
+  const nameOf = new Map(products.map((p) => [p.slug, p.name]));
   return (
     <ReportSection
       title="Products"
@@ -202,7 +215,7 @@ export async function ProductsSection({ scope }: { scope: ReportScope }) {
             </p>
           );
         return (
-          <AdminTable>
+          <AdminTable scroll>
             <AdminTableHead>
               <AdminTableHeaderCell>Product</AdminTableHeaderCell>
               <AdminTableHeaderCell>Viewed</AdminTableHeaderCell>
@@ -217,7 +230,9 @@ export async function ProductsSection({ scope }: { scope: ReportScope }) {
                 const sold = sales.find((r) => r.slug === slug);
                 return (
                   <AdminTableRow key={slug}>
-                    <AdminTableCell>{sold?.name ?? slug}</AdminTableCell>
+                    <AdminTableCell>
+                      {sold?.name ?? nameOf.get(slug) ?? slug}
+                    </AdminTableCell>
                     <AdminTableCell>
                       {formatNumber(seen?.views ?? 0)}
                     </AdminTableCell>
@@ -271,16 +286,16 @@ export async function SalesBySourceSection({ scope }: { scope: ReportScope }) {
             .filter((v) => v.source.toLowerCase() === source.toLowerCase())
             .reduce((n, v) => n + v.visits, 0);
         return (
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-2">
-              <p className="font-medium">The visit they bought on</p>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-2">
+              <p className="text-sm font-medium">The visit they bought on</p>
               {sales.lastVisit.length === 0 ? (
                 <p className="text-onwei-blue/70">
                   No orders with a recorded source yet. Sources are saved on
                   orders placed from 11 Dec 2026.
                 </p>
               ) : (
-                <AdminTable>
+                <AdminTable scroll>
                   <AdminTableHead>
                     <AdminTableHeaderCell>Source</AdminTableHeaderCell>
                     <AdminTableHeaderCell>Visits</AdminTableHeaderCell>
@@ -326,8 +341,8 @@ export async function SalesBySourceSection({ scope }: { scope: ReportScope }) {
                 </p>
               ) : null}
             </div>
-            <div className="flex flex-col gap-2">
-              <p className="font-medium">
+            <div className="flex min-w-0 flex-col gap-2">
+              <p className="text-sm font-medium">
                 Where Insiders first came from (their signup)
               </p>
               {sales.firstSignup.length === 0 ? (
@@ -335,7 +350,7 @@ export async function SalesBySourceSection({ scope }: { scope: ReportScope }) {
                   No orders from signed-up Insiders in this time range.
                 </p>
               ) : (
-                <AdminTable>
+                <AdminTable scroll>
                   <AdminTableHead>
                     <AdminTableHeaderCell>First came from</AdminTableHeaderCell>
                     <AdminTableHeaderCell>Orders</AdminTableHeaderCell>

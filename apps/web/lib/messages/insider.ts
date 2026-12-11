@@ -16,9 +16,9 @@ export const INSIDER_FIELD_ERRORS = {
 
 export const INSIDER_ERRORS = {
   LINK_INVALID:
-    "This link doesn't look right. Open it again from your Insider email, or write to us at admin@onwei.in.",
+    "This link doesn't look right. Open it again from your Insider email, or write to us at support@onwei.in.",
   LINK_EXPIRED:
-    "This link has expired. Write to us at admin@onwei.in and we'll send you a fresh one.",
+    "This link has expired. Write to us at support@onwei.in and we'll send you a fresh one.",
   RATE_LIMITED: "That was a lot of tries. Wait a few minutes and try again.",
   INVALID_FIELDS: "A few details need a look. Check the highlighted fields.",
   NETWORK: "We couldn't save that. Check your connection and try again.",

@@ -119,7 +119,7 @@ export function ReportArea({ children }: { children: React.ReactNode }) {
   const { pending } = useShell();
   if (!pending) return <>{children}</>;
   return (
-    <div aria-busy="true" className="flex flex-col gap-8">
+    <div aria-busy="true" className="flex flex-col gap-5">
       {SECTION_TITLES.map((title) => (
         <SectionSkeleton key={title} title={title} />
       ))}
@@ -136,12 +136,12 @@ export function RefreshButton() {
         type="button"
         onClick={refresh}
         disabled={pending}
-        className="flex items-center gap-2 rounded-[30px] border border-onwei-blue/25 px-4 py-1.5 text-sm disabled:opacity-60"
+        className="flex items-center gap-2 rounded-[30px] border border-onwei-blue/25 px-3 py-1 text-[13px] disabled:opacity-60"
       >
         {pending ? "Refreshing..." : "Refresh numbers"}
       </button>
       {refreshMessage ? (
-        <span role="alert" className="self-center text-sm text-red-700">
+        <span role="alert" className="self-center text-xs text-red-700">
           {refreshMessage}
         </span>
       ) : null}

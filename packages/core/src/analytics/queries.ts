@@ -412,6 +412,8 @@ export function getFormFunnels(
       byForm.set(form, f);
     }
 
+    // Field names as the storefront tracks them, said the way staff would.
+    const fieldLabel = (field: string) => FORM_FIELD_LABELS[field] ?? field;
     return [...byForm.entries()].map(([name, f]) => ({
       name,
       started: f.started,
@@ -420,14 +422,37 @@ export function getFormFunnels(
         { label: "Started the form", people: f.started },
         ...f.fields
           .sort((a, b) => a.idx - b.idx)
-          .map((x) => ({ label: `Filled in ${x.field}`, people: x.people })),
+          .map((x) => ({
+            label: `Filled in ${fieldLabel(x.field)}`,
+            people: x.people,
+          })),
         { label: "Pressed the button", people: f.attempted },
-        { label: "Joined", people: f.submitted },
+        { label: FORM_DONE_LABELS[name] ?? "Finished", people: f.submitted },
       ],
-      leftAt: f.left.sort((a, b) => b.people - a.people),
+      leftAt: f.left
+        .sort((a, b) => b.people - a.people)
+        .map((l) => ({ ...l, field: fieldLabel(l.field) })),
     }));
   })();
 }
+
+const FORM_FIELD_LABELS: Record<string, string> = {
+  name: "name",
+  fullName: "name",
+  email: "email",
+  phone: "phone number",
+  message: "message",
+  productId: "product",
+  orderNumber: "order number",
+  issue: "what went wrong",
+};
+
+/** The last step of each form, in its own words. */
+const FORM_DONE_LABELS: Record<string, string> = {
+  waitlist: "Joined",
+  contact: "Message sent",
+  warranty: "Claim sent",
+};
 
 // -------------------------------------------------------------- locations
 

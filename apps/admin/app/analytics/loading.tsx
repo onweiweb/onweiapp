@@ -4,7 +4,7 @@ import { SECTION_TITLES, SectionSkeleton } from "./_skeleton";
 // checks their sign-in, so the click is acknowledged straight away.
 export default function AnalyticsLoading() {
   return (
-    <main className="flex flex-col gap-8" aria-busy="true">
+    <main className="flex flex-col gap-5" aria-busy="true">
       <h1 className="font-display text-2xl font-semibold uppercase">
         Visitors and engagement
       </h1>

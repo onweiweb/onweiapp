@@ -101,7 +101,7 @@ export default async function AnalyticsPage({
 
   return (
     <AnalyticsShell>
-      <main className="flex flex-col gap-8">
+      <main className="flex flex-col gap-5">
         <PageHeader
           title="Visitors and engagement"
           description="Who visits the site, where they come from, and what they do."
@@ -135,26 +135,45 @@ export default async function AnalyticsPage({
           ))}
         </nav>
 
-        <div className="flex flex-col gap-3">
-          <nav aria-label="Time range" className="flex flex-wrap gap-2">
-            {RANGES.map((r) => (
-              <FilterLink
-                key={r.days}
-                href={
-                  shopView
-                    ? shopHref(r.days, split)
-                    : hrefFor(r.days, activeType)
-                }
-                current={r.days === days}
-                className={`flex items-center gap-2 rounded-[30px] px-4 py-1.5 text-sm ${r.days === days ? "bg-onwei-blue text-onwei-beige" : "border border-onwei-blue/25"}`}
-              >
-                {r.label}
-              </FilterLink>
-            ))}
-          </nav>
+        {/* Filters: time range and Refresh on one line, pages below. */}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <nav aria-label="Time range" className="flex flex-wrap gap-1.5">
+              {RANGES.map((r) => (
+                <FilterLink
+                  key={r.days}
+                  href={
+                    shopView
+                      ? shopHref(r.days, split)
+                      : hrefFor(r.days, activeType)
+                  }
+                  current={r.days === days}
+                  className={`flex items-center gap-2 rounded-[30px] px-3 py-1 text-[13px] ${r.days === days ? "bg-onwei-blue text-onwei-beige" : "border border-onwei-blue/25"}`}
+                >
+                  {r.label}
+                </FilterLink>
+              ))}
+            </nav>
+            <span
+              className="text-xs text-onwei-blue/60"
+              data-testid="analytics-showing"
+            >
+              Showing{" "}
+              {shopView
+                ? "the shop"
+                : page.kind === "path"
+                  ? page.value
+                  : (PAGE_TYPES.find((p) => p.value === activeType)?.label ??
+                    "all pages")}
+              , last {days} days. Page loaded at {timeNow()}.
+            </span>
+            <div className="ml-auto flex items-center gap-2">
+              <RefreshButton />
+            </div>
+          </div>
           <nav
             aria-label="Which pages"
-            className={`flex flex-wrap gap-2 ${shopView ? "hidden" : ""}`}
+            className={`flex flex-wrap gap-1.5 ${shopView ? "hidden" : ""}`}
           >
             {[{ value: undefined, label: "All pages" }, ...PAGE_TYPES].map(
               (p) => {
@@ -164,39 +183,26 @@ export default async function AnalyticsPage({
                     key={p.value ?? "all"}
                     href={hrefFor(days, p.value)}
                     current={active}
-                    className={`flex items-center gap-2 rounded-[30px] px-4 py-1.5 text-sm ${active ? "bg-onwei-purple text-onwei-white" : "border border-onwei-blue/25"}`}
+                    className={`flex items-center gap-2 rounded-[30px] px-3 py-1 text-[13px] ${active ? "bg-onwei-purple text-onwei-white" : "border border-onwei-blue/25"}`}
                   >
                     {p.label}
                   </FilterLink>
                 );
               },
             )}
-            <RefreshButton />
             {page.kind === "path" ? (
-              <span className="rounded-[30px] bg-onwei-purple px-4 py-1.5 text-sm text-onwei-white">
+              <span className="rounded-[30px] px-3 py-1 text-[13px] bg-onwei-purple text-onwei-white">
                 Only {page.value}
               </span>
             ) : null}
           </nav>
         </div>
 
-        <p
-          className="text-sm text-onwei-blue/70"
-          data-testid="analytics-showing"
-        >
-          Showing{" "}
-          {page.kind === "path"
-            ? page.value
-            : (PAGE_TYPES.find((p) => p.value === activeType)?.label ??
-              "all pages")}
-          , last {days} days. Page loaded at {timeNow()}.
-        </p>
-
         <ReportArea>
           {/* The key is on this wrapper, not on each Suspense: keyed boundaries
               left the previous filter's sections on screen next to the new ones. */}
           {shopView ? (
-            <div key={`${scopeKey}-${split}`} className="flex flex-col gap-8">
+            <div key={`${scopeKey}-${split}`} className="flex flex-col gap-6">
               <Suspense fallback={<SectionSkeleton title="Shop funnel" />}>
                 <FunnelSection scope={scope} split={split} />
               </Suspense>
@@ -211,39 +217,64 @@ export default async function AnalyticsPage({
               </Suspense>
             </div>
           ) : (
-            <div key={scopeKey} className="flex flex-col gap-8">
-              <Suspense fallback={<SectionSkeleton title="Visitors" />}>
-                <VisitorsSection scope={scope} />
-              </Suspense>
-              <Suspense
-                fallback={<SectionSkeleton title="Where visitors came from" />}
-              >
-                <SourcesSection scope={scope} />
-              </Suspense>
-              <Suspense
-                fallback={<SectionSkeleton title="Phone or computer" />}
-              >
-                <DevicesSection scope={scope} />
-              </Suspense>
-              <Suspense
-                fallback={<SectionSkeleton title="How people use the site" />}
-              >
-                <EngagementSection scope={scope} />
-              </Suspense>
-              <Suspense
-                fallback={<SectionSkeleton title="Most visited pages" />}
-              >
-                <TopPagesSection scope={scope} />
-              </Suspense>
-              <Suspense fallback={<SectionSkeleton title="Blog posts" />}>
-                <BlogSection scope={scope} />
-              </Suspense>
-              <Suspense fallback={<SectionSkeleton title="Forms" />}>
-                <FormsSection scope={scope} />
-              </Suspense>
-              <Suspense fallback={<SectionSkeleton title="Where people are" />}>
-                <LocationsSection scope={scope} />
-              </Suspense>
+            // Two columns on wide screens: the long reports span both, the
+            // shorter ones sit side by side.
+            <div
+              key={scopeKey}
+              className="grid grid-cols-1 gap-x-5 gap-y-6 xl:grid-cols-2"
+            >
+              <div className="min-w-0 xl:col-span-2">
+                <Suspense fallback={<SectionSkeleton title="Visitors" />}>
+                  <VisitorsSection scope={scope} />
+                </Suspense>
+              </div>
+              <div className="min-w-0">
+                <Suspense
+                  fallback={
+                    <SectionSkeleton title="Where visitors came from" />
+                  }
+                >
+                  <SourcesSection scope={scope} />
+                </Suspense>
+              </div>
+              <div className="min-w-0">
+                <Suspense
+                  fallback={<SectionSkeleton title="Phone or computer" />}
+                >
+                  <DevicesSection scope={scope} />
+                </Suspense>
+              </div>
+              <div className="min-w-0 xl:col-span-2">
+                <Suspense
+                  fallback={<SectionSkeleton title="How people use the site" />}
+                >
+                  <EngagementSection scope={scope} />
+                </Suspense>
+              </div>
+              <div className="min-w-0">
+                <Suspense
+                  fallback={<SectionSkeleton title="Most visited pages" />}
+                >
+                  <TopPagesSection scope={scope} />
+                </Suspense>
+              </div>
+              <div className="min-w-0">
+                <Suspense fallback={<SectionSkeleton title="Blog posts" />}>
+                  <BlogSection scope={scope} />
+                </Suspense>
+              </div>
+              <div className="min-w-0 xl:col-span-2">
+                <Suspense fallback={<SectionSkeleton title="Forms" />}>
+                  <FormsSection scope={scope} />
+                </Suspense>
+              </div>
+              <div className="min-w-0 xl:col-span-2">
+                <Suspense
+                  fallback={<SectionSkeleton title="Where people are" />}
+                >
+                  <LocationsSection scope={scope} />
+                </Suspense>
+              </div>
             </div>
           )}
         </ReportArea>

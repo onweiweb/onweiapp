@@ -10,6 +10,7 @@ import {
 } from "@onwei/core";
 import { ProductImage } from "@/_components/ProductImage";
 import { InsiderCard } from "./InsiderCard";
+import { AccountTabs, type AccountTabId } from "./AccountTabs";
 import { LoadingCard } from "@/_components/LoadingBlocks";
 import { Suspense } from "react";
 import { getSession } from "../../lib/session";
@@ -30,11 +31,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 // No Figma frame: built in the checkout frames' style (approved 2026-11-09).
-const TABS = [
-  { id: "orders", label: "Orders" },
-  { id: "profile", label: "Profile" },
-  { id: "addresses", label: "Addresses" },
-] as const;
+const TAB_IDS: readonly AccountTabId[] = ["orders", "profile", "addresses"];
 
 const DATE = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
@@ -53,7 +50,7 @@ export default async function AccountPage({
   const account = await getAccountSummary(session.customerId);
   if (!account) redirect("/login?next=/account");
   const { tab: tabParam } = await searchParams;
-  const tab = TABS.some((t) => t.id === tabParam) ? tabParam! : "orders";
+  const tab: AccountTabId = TAB_IDS.find((id) => id === tabParam) ?? "orders";
   const first = account.name?.split(/\s+/)[0];
   const identity = {
     email: account.emailVerified
@@ -97,96 +94,88 @@ export default async function AccountPage({
           </Suspense>
         ) : null}
 
-        <nav aria-label="Account sections" className="flex gap-2">
-          {TABS.map((t) => (
-            <Link
-              key={t.id}
-              href={`/account?tab=${t.id}`}
-              aria-current={t.id === tab ? "page" : undefined}
-              className={`ui-btn rounded-full px-5 py-2 font-grotesk text-[length:max(0.75rem,11px)] uppercase ${t.id === tab ? "bg-onwei-blue text-onwei-beige" : "border border-onwei-blue"}`}
-            >
-              {t.label}
-            </Link>
-          ))}
-        </nav>
-
-        {tab === "orders" ? (
-          <Suspense fallback={<LoadingCard squiggle lines={3} />}>
-            <Orders customerId={session.customerId} />
-          </Suspense>
-        ) : null}
-        {tab === "profile" ? (
-          <Card className="flex max-w-[40rem] flex-col gap-6">
-            <div className="flex flex-col gap-2">
-              <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
-                Name
-              </p>
-              <NameEditor initial={account.name} />
-            </div>
-            <div className="flex flex-col gap-2">
-              <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
-                Email
-              </p>
-              {account.email && account.emailVerified ? (
-                <p className="font-grotesk">
-                  {account.email}{" "}
-                  <span className="text-[0.75rem]">✓ verified</span>
-                </p>
-              ) : (
-                <>
-                  {account.signup?.email ? (
+        <AccountTabs
+          initial={tab}
+          panels={{
+            orders: (
+              <Suspense fallback={<LoadingCard squiggle lines={3} />}>
+                <Orders customerId={session.customerId} />
+              </Suspense>
+            ),
+            profile: (
+              <Card className="flex max-w-[40rem] flex-col gap-6">
+                <div className="flex flex-col gap-2">
+                  <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
+                    Name
+                  </p>
+                  <NameEditor initial={account.name} />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
+                    Email
+                  </p>
+                  {account.email && account.emailVerified ? (
                     <p className="font-grotesk">
-                      {account.signup.email}{" "}
-                      <span className="text-[0.75rem]">
-                        from your Insider signup, not verified yet
-                      </span>
+                      {account.email}{" "}
+                      <span className="text-[0.75rem]">✓ verified</span>
                     </p>
-                  ) : null}
-                  <AddContact kind="email" />
-                </>
-              )}
-            </div>
-            <div className="flex flex-col gap-2">
-              <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
-                Mobile number
-              </p>
-              {account.phone && account.phoneVerified ? (
-                <p className="font-grotesk">
-                  {account.phone}{" "}
-                  <span className="text-[0.75rem]">✓ verified</span>
-                </p>
-              ) : (
-                <>
-                  {account.signup?.phone ? (
+                  ) : (
+                    <>
+                      {account.signup?.email ? (
+                        <p className="font-grotesk">
+                          {account.signup.email}{" "}
+                          <span className="text-[0.75rem]">
+                            from your Insider signup, not verified yet
+                          </span>
+                        </p>
+                      ) : null}
+                      <AddContact kind="email" />
+                    </>
+                  )}
+                </div>
+                <div className="flex flex-col gap-2">
+                  <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
+                    Mobile number
+                  </p>
+                  {account.phone && account.phoneVerified ? (
                     <p className="font-grotesk">
-                      {account.signup.phone}{" "}
-                      <span className="text-[0.75rem]">
-                        from your Insider signup, not verified yet
-                      </span>
+                      {account.phone}{" "}
+                      <span className="text-[0.75rem]">✓ verified</span>
                     </p>
-                  ) : null}
-                  <AddContact kind="phone" />
-                </>
-              )}
-            </div>
-            <p className="font-grotesk text-[length:max(0.75rem,11px)]">
-              Want a copy of your data or your account deleted? Write to{" "}
-              <a className="underline" href="mailto:admin@onwei.in">
-                admin@onwei.in
-              </a>
-              .
-            </p>
-          </Card>
-        ) : null}
-        {tab === "addresses" ? (
-          <Suspense
-            fallback={
-              <LoadingCard squiggle lines={3} className="max-w-[48rem]" />
-            }
-          >
-            <Addresses customerId={session.customerId} />
-          </Suspense>
-        ) : null}
+                  ) : (
+                    <>
+                      {account.signup?.phone ? (
+                        <p className="font-grotesk">
+                          {account.signup.phone}{" "}
+                          <span className="text-[0.75rem]">
+                            from your Insider signup, not verified yet
+                          </span>
+                        </p>
+                      ) : null}
+                      <AddContact kind="phone" />
+                    </>
+                  )}
+                </div>
+                <p className="font-grotesk text-[length:max(0.75rem,11px)]">
+                  Want a copy of your data or your account deleted? Write to{" "}
+                  <a className="underline" href="mailto:support@onwei.in">
+                    support@onwei.in
+                  </a>
+                  .
+                </p>
+              </Card>
+            ),
+            addresses: (
+              <Suspense
+                fallback={
+                  <LoadingCard squiggle lines={3} className="max-w-[48rem]" />
+                }
+              >
+                <Addresses customerId={session.customerId} />
+              </Suspense>
+            ),
+          }}
+        />
       </div>
     </CheckoutShell>
   );

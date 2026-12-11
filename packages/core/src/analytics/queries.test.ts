@@ -211,6 +211,23 @@ describe("posthog queries", () => {
     expect(form!.leftAt[0]).toEqual({ field: "email", people: 25 });
   });
 
+  it("names fields and the last step in plain words", async () => {
+    const fetchImpl = mockFetch([
+      ["warranty", "form_started", null, 0, 4],
+      ["warranty", "field_completed", "orderNumber", 0, 3],
+      ["warranty", "submit_success", null, 0, 2],
+      ["warranty", "form_abandoned", "fullName", 0, 1],
+    ]);
+    const [form] = await getFormFunnels({ days: 7, config, fetchImpl });
+    expect(form!.steps.map((s) => s.label)).toEqual([
+      "Started the form",
+      "Filled in order number",
+      "Pressed the button",
+      "Claim sent",
+    ]);
+    expect(form!.leftAt[0]).toEqual({ field: "name", people: 1 });
+  });
+
   it("builds the blog report from post views and card clicks", async () => {
     const fetchImpl = mockFetch(
       [["/journal/a-post", 20, 12, 3, 6]],

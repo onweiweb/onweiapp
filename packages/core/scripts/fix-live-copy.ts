@@ -4,7 +4,10 @@
 // - Privacy: the "[Grievance officer name]" blank,
 // - Terms: the Pre-orders section that still describes the old reserve and
 //   balance, and the "pre-order reserve" gateway fee sentence,
-// - Refunds: square brackets left around numbers ("[2 working days]").
+// - Refunds: square brackets left around numbers ("[2 working days]"),
+// - every shopper-facing admin@onwei.in becomes support@onwei.in (owner,
+//   2026-12-11): legal pages, product text and FAQs. Anything else in the
+//   database that still says admin@ is listed at the end, not changed.
 // Run from packages/core. Without --apply it only lists what it would change:
 //
 //   DIRECT_URL="<db>" npx tsx scripts/fix-live-copy.ts
@@ -60,6 +63,7 @@ const TYPOS: [RegExp, string][] = [
   [/\bRubberr\b/g, "Rubber"],
   [/\bDoesnt\b/g, "Doesn't"],
   [/\bdoesnt\b/g, "doesn't"],
+  [/\badmin@onwei\.in\b/g, "support@onwei.in"],
 ];
 const fixTypos = (text: string) =>
   TYPOS.reduce((t, [find, put]) => t.replace(find, put), text);
@@ -175,13 +179,17 @@ if (!defaultTermsPreorders)
 
 const pages = await prisma.legalPage.findMany({ include: { sections: true } });
 for (const page of pages) {
-  // Keep the contact address this page already uses (prod says support@).
-  const pageEmail =
-    page.sections
-      .map((s) => s.body.match(/\b[a-z]+@onwei\.in\b/)?.[0])
-      .find(Boolean) ?? "admin@onwei.in";
+  if (page.intro && fixTypos(page.intro) !== page.intro) {
+    show(`${page.title}: intro`, page.intro, fixTypos(page.intro));
+    if (apply) {
+      await prisma.legalPage.update({
+        where: { id: page.id },
+        data: { intro: fixTypos(page.intro) },
+      });
+    }
+  }
   for (const section of page.sections) {
-    let body = section.body;
+    let body = fixTypos(section.body);
     if (page.slug === "privacy") {
       body = body.replace(
         /Our grievance officer is \[Grievance officer name\], reachable at the same address\./,
@@ -190,7 +198,7 @@ for (const page of pages) {
     }
     if (page.slug === "terms") {
       if (section.heading === "Pre-orders" && /reserve|balance/i.test(body)) {
-        body = defaultTermsPreorders.replaceAll("admin@onwei.in", pageEmail);
+        body = defaultTermsPreorders;
       }
       body = body.replace(
         / ?Cash refunds of a pre-order reserve exclude the payment gateway fee\./,
@@ -215,6 +223,28 @@ for (const page of pages) {
         `  Note, still a blank to fill in admin: ${page.title} > ${section.heading}: ${left.join(", ")}`,
       );
     }
+  }
+}
+
+// Report anything else that still shows admin@ (settings, content blocks,
+// message templates), so it can be changed in admin. Old orders, logs and
+// staff accounts are left out.
+const columns = await prisma.$queryRawUnsafe<
+  { table_name: string; column_name: string }[]
+>(
+  `select table_name, column_name from information_schema.columns
+   where table_schema = 'public' and data_type in ('text', 'character varying', 'jsonb', 'ARRAY')
+   and table_name not in ('_prisma_migrations', 'StaffUser', 'AuditLog', 'Order', 'OrderStatusHistory',
+     'EmailLog', 'WhatsAppMessage', 'SmsMessage', 'NewsletterDelivery', 'Customer', 'WaitlistEntry')`,
+);
+for (const { table_name, column_name } of columns) {
+  const rows = await prisma.$queryRawUnsafe<{ n: number }[]>(
+    `select count(*)::int as n from "${table_name}" where "${column_name}"::text ilike '%admin@onwei.in%'`,
+  );
+  if (rows[0] && rows[0].n > 0) {
+    console.log(
+      `  Still says admin@onwei.in: ${table_name}.${column_name} (${rows[0].n} row(s)). Change it in admin if shoppers see it.`,
+    );
   }
 }
 

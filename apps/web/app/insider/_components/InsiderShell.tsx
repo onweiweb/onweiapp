@@ -23,7 +23,7 @@ export function InsiderShell({ children }: { children: ReactNode }) {
             />
           </Link>
           <a
-            href="mailto:admin@onwei.in"
+            href="mailto:support@onwei.in"
             className="font-grotesk text-[length:max(0.8125rem,11px)] underline underline-offset-2"
           >
             Need help? Write to us

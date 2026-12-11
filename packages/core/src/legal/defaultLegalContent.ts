@@ -44,7 +44,7 @@ const PRIVACY: DefaultLegalPage = {
     },
     {
       heading: "Your consent",
-      body: "When you join the Insiders list or create an account, you agree to us using your details as described here. You can withdraw that consent at any time by writing to admin@onwei.in. Withdrawing consent will not affect anything we did before you withdrew, and some features may stop working.",
+      body: "When you join the Insiders list or create an account, you agree to us using your details as described here. You can withdraw that consent at any time by writing to support@onwei.in. Withdrawing consent will not affect anything we did before you withdrew, and some features may stop working.",
     },
     {
       heading: "Marketing messages",
@@ -68,11 +68,11 @@ const PRIVACY: DefaultLegalPage = {
     },
     {
       heading: "Your rights",
-      body: "Under the Digital Personal Data Protection Act, 2023, you can:\n- Ask what personal information we hold about you.\n- Ask us to correct or complete it.\n- Ask us to erase it.\n- Nominate someone to exercise these rights for you.\n- Raise a complaint about how we handle your data.\nTo do any of this, email admin@onwei.in. We will respond within a reasonable time.",
+      body: "Under the Digital Personal Data Protection Act, 2023, you can:\n- Ask what personal information we hold about you.\n- Ask us to correct or complete it.\n- Ask us to erase it.\n- Nominate someone to exercise these rights for you.\n- Raise a complaint about how we handle your data.\nTo do any of this, email support@onwei.in. We will respond within a reasonable time.",
     },
     {
       heading: "Children",
-      body: "Onwei is not meant for children under 18. We do not knowingly collect information from children. If you think a child has given us their information, email admin@onwei.in and we will delete it.",
+      body: "Onwei is not meant for children under 18. We do not knowingly collect information from children. If you think a child has given us their information, email support@onwei.in and we will delete it.",
     },
     {
       heading: "Changes to this policy",
@@ -80,7 +80,7 @@ const PRIVACY: DefaultLegalPage = {
     },
     {
       heading: "Contact and complaints",
-      body: "Questions or complaints about your privacy? Email admin@onwei.in. Our Grievance Officer's name and contact details are on our Contact page.",
+      body: "Questions or complaints about your privacy? Email support@onwei.in. Our Grievance Officer's name and contact details are on our Contact page.",
     },
   ],
 };
@@ -97,7 +97,7 @@ const TERMS: DefaultLegalPage = {
     },
     {
       heading: "Your account",
-      body: "You log in with a one-time password sent to your phone or email. Keep your login details to yourself and tell us straight away at admin@onwei.in if you think someone else has used your account. You must give accurate information and be at least 18 years old, or use the site with a parent or guardian.",
+      body: "You log in with a one-time password sent to your phone or email. Keep your login details to yourself and tell us straight away at support@onwei.in if you think someone else has used your account. You must give accurate information and be at least 18 years old, or use the site with a parent or guardian.",
     },
     {
       heading: "Products and prices",
@@ -109,7 +109,7 @@ const TERMS: DefaultLegalPage = {
     },
     {
       heading: "Pre-orders",
-      body: "- The first pre-order lap (Insider week) is open to Onwei Insiders only; the laps after it are open to everyone, and Insiders get their extra discount on top. A pre-order is paid in full when you order, and the price, discount and any gifts are shown in your bag and at checkout before you pay.\n- The pre-order discount and gifts live when you pay are locked in for that order.\n- We ship your pre-order as soon as it is ready. The expected date shown is an estimate.\n- You can cancel a pre-order any time before it ships, from My Account or by writing to us at admin@onwei.in. We refund the amount you paid to your original payment method.",
+      body: "- The first pre-order lap (Insider week) is open to Onwei Insiders only; the laps after it are open to everyone, and Insiders get their extra discount on top. A pre-order is paid in full when you order, and the price, discount and any gifts are shown in your bag and at checkout before you pay.\n- The pre-order discount and gifts live when you pay are locked in for that order.\n- We ship your pre-order as soon as it is ready. The expected date shown is an estimate.\n- You can cancel a pre-order any time before it ships, from My Account or by writing to us at support@onwei.in. We refund the amount you paid to your original payment method.",
     },
     {
       heading: "Shipping and delivery",
@@ -117,7 +117,7 @@ const TERMS: DefaultLegalPage = {
     },
     {
       heading: "Returns and refunds",
-      body: "If something is wrong with your order, tell us at admin@onwei.in within 10 days of delivery. To be eligible for a return, the item must be unused and in its original packaging. Once we approve a return, we refund the amount you paid to your original payment method.",
+      body: "If something is wrong with your order, tell us at support@onwei.in within 10 days of delivery. To be eligible for a return, the item must be unused and in its original packaging. Once we approve a return, we refund the amount you paid to your original payment method.",
     },
     {
       heading: "Coupons and offers",
@@ -153,7 +153,7 @@ const TERMS: DefaultLegalPage = {
     },
     {
       heading: "Contact us",
-      body: "Questions about these terms? Email admin@onwei.in.",
+      body: "Questions about these terms? Email support@onwei.in.",
     },
   ],
 };
@@ -220,7 +220,7 @@ const REFUNDS: DefaultLegalPage = {
     },
     {
       heading: "Complaints",
-      body: "Not happy with something? Write to us at admin@onwei.in or to our Grievance Officer (details below). We acknowledge every complaint within 48 hours and resolve it within one month of receiving it.",
+      body: "Not happy with something? Write to us at support@onwei.in or to our Grievance Officer (details below). We acknowledge every complaint within 48 hours and resolve it within one month of receiving it.",
     },
   ],
 };
