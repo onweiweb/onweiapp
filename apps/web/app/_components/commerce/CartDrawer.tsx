@@ -13,53 +13,9 @@ import { QuickAddButton } from "./QuickAddButton";
 
 // Figma "Cart Drawer" (TgMpkXMC2QpghHlH6N63oV, 1217:3338 with items,
 // 1217:3486 empty). Desktop 580px from the right; full width on phones (no
-// mobile frame, approved to adapt in the same style). The free-delivery bar
-// keeps the Figma look with one milestone (owner: the other milestones are
-// not real offers). Totals sit above the button so no fee is a surprise.
-
-function FreeShippingBar({
-  remaining,
-  threshold,
-}: {
-  remaining: number;
-  threshold: number;
-}) {
-  const progress =
-    threshold > 0 ? Math.min(1, (threshold - remaining) / threshold) : 1;
-  const unlocked = remaining === 0;
-  return (
-    <div className="flex flex-col gap-3 bg-onwei-purple px-6 py-5 text-onwei-beige desk:px-8">
-      <p className="text-center font-display text-[length:max(1rem,13px)] font-semibold uppercase">
-        {unlocked
-          ? "Congrats! You have unlocked free shipping"
-          : `Add ${rupees(remaining)} more for free shipping`}
-      </p>
-      <div
-        className="relative h-1.5 w-full rounded-full bg-onwei-beige/50"
-        aria-hidden
-      >
-        <div
-          className="absolute inset-y-0 left-0 rounded-full bg-onwei-green transition-[width] duration-500"
-          style={{ width: `${progress * 100}%` }}
-        />
-        <span
-          className={`absolute right-0 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded-full ${unlocked ? "bg-onwei-green text-onwei-blue" : "bg-onwei-beige"}`}
-        >
-          {unlocked ? (
-            <svg viewBox="0 0 16 16" className="size-3 fill-current">
-              <path d="M6.2 11.6 2.6 8l1.1-1.1 2.5 2.5 6.1-6.1 1.1 1.1z" />
-            </svg>
-          ) : null}
-        </span>
-      </div>
-      <p className="text-right font-grotesk text-[length:max(0.75rem,11px)]">
-        {rupees(threshold)}
-        <br />
-        Free shipping
-      </p>
-    </div>
-  );
-}
+// mobile frame, approved to adapt in the same style). The free-shipping
+// progress bar was removed (owner, 2026-12-11). Totals sit above the button so
+// no fee is a surprise.
 
 function Line({ line }: { line: CartLineView }) {
   const { setQuantity, busy } = useCart();
@@ -540,10 +496,6 @@ export function CartDrawer() {
         ) : (
           <>
             <div className="flex-1 overflow-y-auto">
-              <FreeShippingBar
-                remaining={cart.pricing.freeShippingRemaining}
-                threshold={cart.freeShippingThreshold}
-              />
               <div className="flex flex-col gap-6 px-6 py-6 desk:px-8">
                 <ul className="flex flex-col gap-3">
                   {cart.lines.map((line) => (

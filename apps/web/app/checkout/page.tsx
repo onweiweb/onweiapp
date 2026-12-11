@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import {
   INDIAN_STATES,
   getAccountSummary,
+  lastOrderEmail,
   getStoreSettings,
   listAddresses,
   getCardAddressForEntry,
@@ -36,6 +37,14 @@ export default async function CheckoutPage({
     session && addresses.length === 0 && account?.insider
       ? await getCardAddressForEntry(account.insider.waitlistEntryId)
       : null;
+  // Email for the order: the account's, else their signup's, else the one
+  // on their last order (owner, 2026-12-11: phone and WEI sign-ins were asked
+  // again).
+  const contactEmail = account
+    ? (account.email ??
+      account.signup?.email ??
+      (await lastOrderEmail(account.id)))
+    : null;
   if (session && card?.address) {
     const saved = await saveAddress(session.customerId, {
       fullName: card.address.fullName,
@@ -59,9 +68,8 @@ export default async function CheckoutPage({
             ? {
                 name: account.name,
                 email: account.emailVerified ? account.email : null,
-                // Filled in at checkout, editable: the account's email, else
-                // the one from their Insider signup.
-                contactEmail: account.email ?? account.signup?.email ?? null,
+                // Filled in at checkout, editable.
+                contactEmail,
                 phone: account.phoneVerified ? account.phone : null,
                 // For the address form and Razorpay when they signed in with
                 // email: their phone from the account, else Insider signup.

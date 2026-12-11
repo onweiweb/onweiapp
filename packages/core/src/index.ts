@@ -521,6 +521,7 @@ export {
 } from "./commerce/orders";
 export {
   getAccountSummary,
+  lastOrderEmail,
   updateCustomerName,
   linkVerifiedContact,
   listAddresses,

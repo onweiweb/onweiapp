@@ -81,6 +81,22 @@ export async function getAccountSummary(
   };
 }
 
+/**
+ * The email on their latest order, for checkout when the account has none
+ * and no signup matches (for example the email already belongs to another
+ * account of theirs, so it couldn't be saved on this one).
+ */
+export async function lastOrderEmail(
+  customerId: string,
+): Promise<string | null> {
+  const order = await prisma.order.findFirst({
+    where: { customerId, contactEmail: { not: null }, deletedAt: null },
+    orderBy: [{ placedAt: "desc" }, { id: "desc" }],
+    select: { contactEmail: true },
+  });
+  return order?.contactEmail ?? null;
+}
+
 /** Their waitlist or Insider signup, matched by a verified email or phone. */
 async function findSignupEntry(identity: {
   email: string | null;
