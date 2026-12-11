@@ -24,7 +24,7 @@ export default async function NewsletterIssuePage({
     <main className="flex flex-col gap-6">
       <PageHeader
         title={issue ? issue.subject : "Write a newsletter"}
-        description="Write it, send yourself a test, then send it. People get it in batches; the free email plan allows 100 emails a day, so a long list goes out over a few days. Press Send again each day until it's done."
+        description="Write it, send yourself a test, then send it. It goes out in small batches while this page is open. If you close the page midway, press Send again and it carries on where it stopped."
         back={{ href: "/newsletter", label: "Newsletter" }}
       />
       <NewsletterEditor

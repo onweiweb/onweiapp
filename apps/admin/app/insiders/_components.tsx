@@ -391,9 +391,8 @@ export function MakeMoreCardsForm({
  * progress as it goes; stopping the page midway is safe (nobody is emailed
  * twice, the rest go out on the next press).
  */
-// Resend's free plan allows 100 emails a day, so a big list goes out over
-// a few days: send up to the day's number, then press again tomorrow.
-const DAILY_DEFAULT = 100;
+// Resend Pro (2026-12-11): 50,000 emails a month, no daily cap, so the
+// default is everyone waiting.
 
 export function EmailSender({ toEmail }: { toEmail: number }) {
   const router = useRouter();
@@ -401,7 +400,7 @@ export function EmailSender({ toEmail }: { toEmail: number }) {
   const toast = useToast();
   const [testing, setTesting] = useState(false);
   const [sending, setSending] = useState(false);
-  const [limit, setLimit] = useState(String(Math.min(DAILY_DEFAULT, toEmail)));
+  const [limit, setLimit] = useState(String(toEmail));
   const [progress, setProgress] = useState<{
     sent: number;
     failed: number;
@@ -482,7 +481,7 @@ export function EmailSender({ toEmail }: { toEmail: number }) {
         <ChooseInsidersButton disabled={testing || sending} />
         <Field
           label="How many to send now"
-          hint="100 a day on the free email plan. Sign-in codes count too."
+          hint="Starts with everyone waiting. Lower it to send in smaller groups."
           className="w-56"
         >
           <AdminInput

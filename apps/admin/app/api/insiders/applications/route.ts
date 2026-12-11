@@ -13,8 +13,8 @@ import { webUrl } from "../_lib/insiderMail";
 export const maxDuration = 60;
 
 // The welcome email (Insider code) goes out at once for up to this many
-// approvals; the rest wait in Insiders > Email, so a big batch stays inside
-// Resend's daily limit and nobody is lost.
+// approvals; the rest wait in Insiders > Email, so a big batch finishes
+// inside the page's time limit and nobody is lost.
 const WELCOME_NOW = 20;
 
 const bodySchema = z.object({

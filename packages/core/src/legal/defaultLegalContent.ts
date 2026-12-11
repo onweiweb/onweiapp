@@ -80,7 +80,7 @@ const PRIVACY: DefaultLegalPage = {
     },
     {
       heading: "Contact and complaints",
-      body: "Questions or complaints about your privacy? Email admin@onwei.in. Our grievance officer is [Grievance officer name], reachable at the same address.",
+      body: "Questions or complaints about your privacy? Email admin@onwei.in. Our Grievance Officer's name and contact details are on our Contact page.",
     },
   ],
 };
@@ -109,7 +109,7 @@ const TERMS: DefaultLegalPage = {
     },
     {
       heading: "Pre-orders",
-      body: "- The first pre-order lap (Insider week) is open to Onwei Insiders only; the laps after it are open to everyone, and Insiders get their extra discount on top. A pre-order is paid in full when you order, and the price, discount and any gifts are shown in your bag and at checkout before you pay.\n- The pre-order discount and gifts live when you pay are locked in for that order.\n- We ship your pre-order as soon as it is ready. The expected date shown is an estimate.\n- To cancel a pre-order before it ships, write to us at admin@onwei.in. We refund the amount you paid to your original payment method.",
+      body: "- The first pre-order lap (Insider week) is open to Onwei Insiders only; the laps after it are open to everyone, and Insiders get their extra discount on top. A pre-order is paid in full when you order, and the price, discount and any gifts are shown in your bag and at checkout before you pay.\n- The pre-order discount and gifts live when you pay are locked in for that order.\n- We ship your pre-order as soon as it is ready. The expected date shown is an estimate.\n- You can cancel a pre-order any time before it ships, from My Account or by writing to us at admin@onwei.in. We refund the amount you paid to your original payment method.",
     },
     {
       heading: "Shipping and delivery",
@@ -117,7 +117,7 @@ const TERMS: DefaultLegalPage = {
     },
     {
       heading: "Returns and refunds",
-      body: "If something is wrong with your order, tell us at admin@onwei.in within [number of days] days of delivery. To be eligible for a return, the item must be unused and in its original packaging. Once we approve a return, we refund the amount you paid to your original payment method.",
+      body: "If something is wrong with your order, tell us at admin@onwei.in within 10 days of delivery. To be eligible for a return, the item must be unused and in its original packaging. Once we approve a return, we refund the amount you paid to your original payment method.",
     },
     {
       heading: "Coupons and offers",
@@ -200,7 +200,7 @@ const REFUNDS: DefaultLegalPage = {
   sections: [
     {
       heading: "Shipping and delivery",
-      body: "- We deliver across India through our courier partner. Delivery charges, if any, are shown in your bag and at checkout before you pay.\n- In-stock orders are usually dispatched within [2 working days] and delivered within [3 to 7 working days] of dispatch, depending on your PIN code.\n- Pre-orders show their expected delivery date on the product page and at checkout. We keep you posted by email at every step.\n- You get a tracking link by email once your order ships.",
+      body: "- We deliver across India through our courier partner. Delivery charges, if any, are shown in your bag and at checkout before you pay.\n- In-stock orders are usually dispatched within 2 working days and delivered within 3 to 7 working days of dispatch, depending on your PIN code.\n- Pre-orders show their expected delivery date on the product page and at checkout. We keep you posted by email at every step.\n- You get a tracking link by email once your order ships.",
     },
     {
       heading: "Payment",
@@ -212,11 +212,11 @@ const REFUNDS: DefaultLegalPage = {
     },
     {
       heading: "Returns",
-      body: "- Arrived damaged or defective? Tell us within 10 days of delivery, with your order number and a few photos, and we replace it or refund you.\n- Other returns: products marked returnable can be returned within [7] days of delivery, unused, with tags and in the original packaging. Start a return from your account, or write to us.\n- We arrange the pickup from your address.",
+      body: "- Arrived damaged or defective? Tell us within 10 days of delivery, with your order number and a few photos, and we replace it or refund you.\n- Other returns: products marked returnable can be returned within 7 days of delivery, unused, with tags and in the original packaging. Start a return from your account, or write to us.\n- We arrange the pickup from your address.",
     },
     {
       heading: "Refunds",
-      body: "Once we receive and check a returned item, or cancel an order, we refund the amount you paid to your original payment method within [5 to 7 working days]. Your bank may take a few more days to show it. Free gifts that came with an order are returned with it.",
+      body: "Once we receive and check a returned item, or cancel an order, we refund the amount you paid to your original payment method within 5 to 7 working days. Your bank may take a few more days to show it. Free gifts that came with an order are returned with it.",
     },
     {
       heading: "Complaints",

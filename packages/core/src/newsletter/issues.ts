@@ -17,7 +17,7 @@ import {
  * with a recorded opt-in; people added by staff or before consent was
  * recorded only when the issue says so (docs/SECURITY_AND_DPDP.md). Every
  * email has an unsubscribe link and the one-click headers. Sends go in small
- * batches (Resend's free plan allows 100 emails a day); a delivery row per
+ * batches (Resend allows a few requests a second); a delivery row per
  * person is claimed first, so nobody gets the same issue twice.
  */
 

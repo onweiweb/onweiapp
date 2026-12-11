@@ -23,7 +23,7 @@ const PAUSE_MS = 600;
 export const maxDuration = 60;
 
 // `max`: how many this batch may send at most, so the page can stop at the
-// day's limit (Resend's free plan allows 100 emails a day).
+// number staff chose.
 const bodySchema = z.object({
   max: z.number().int().min(1).max(BATCH_SIZE).default(BATCH_SIZE),
 });

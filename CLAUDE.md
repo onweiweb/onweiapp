@@ -240,7 +240,7 @@ attribution on signups, the admin `/analytics` page reads reports back. Full pri
 - Vitest + React Testing Library (unit/integration), Playwright (e2e)
 - Payments: Razorpay (live, Standard Checkout, server capture, webhook). Sign-in codes: email via Resend, SMS via
   MSG91, WhatsApp via Gupshup (all real on prod). The static `OTP_STATIC_CODE` is only a fallback when neither phone
-  provider is ready, and is refused on live prod
+  provider is ready, and is refused on live prod (removed from the prod web project 2026-12-11, never add it back)
 - Delivery: iThink Logistics (orders and Insider cards, webhook for status)
 - Hosting: Vercel; Vercel Postgres for data, Vercel Blob for images/uploads, confirmed
 - Amazon reviews: paid third-party aggregation service (confirmed route; vendor not yet picked)
@@ -298,8 +298,8 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 
 ## Current phase
 
-**Status (updated 2026-12-10).** Everything below is pushed and live; prod is migrated (latest migration
-`20261215100000_shop_all_find_your_wei`). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
+**Status (updated 2026-12-11).** Everything below is pushed and live; prod is migrated (latest migration
+`20261217100000_order_source_and_meta`; dev was unreachable that day, apply it there too). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
 takes real pre-orders. **Every open item lives in
 `docs/OPEN_DECISIONS.md`** (owner set-up, waiting on outside services, decisions, design gaps, loose ends). Keep it
 current instead of adding pending lists here.
@@ -330,10 +330,9 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
   to connect it and enable Order Details. Section 19.
 - Admin photo uploads shrink in the browser first (`apps/admin/app/_lib/imageUpload.ts`, 75f94cd): Vercel refuses
   request bodies over 4.5MB, the server limit is 4MB.
-- Built 2026-11-28, committed locally (24c5d6e to efa469c), NOT pushed, and needs 4 prod migrations first: refund
-  email, failed deliveries (NDR), return pickups, COD money page, newsletter sending with one-click unsubscribe, PIN
-  autofill, test fixes, Insiders tabs reordered (Overview first). Go-live steps: `docs/OPEN_DECISIONS.md`, "Built
-  2026-11-28, waiting to go live".
+- Round 2026-11-28 (24c5d6e to efa469c, live): refund email, failed deliveries (NDR), return pickups, COD money page,
+  newsletter sending with one-click unsubscribe, PIN autofill, Insiders tabs reordered (Overview first). First real
+  checks are listed in `docs/OPEN_DECISIONS.md`.
 
 - Meta pixel (2026-11-30): PageView on every page and Lead on each new waitlist or Insider signup, sent from the
   browser (`apps/web/app/_components/MetaPixel.tsx`) and from the server (Conversions API,
@@ -408,7 +407,7 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   (core `adminOrders.ts`) shares the staff cancel (courier booking first, stock back, coupons released, full online
   refund), sends the refund email and Cancelled/Refund WhatsApps, and staff get an alert email. Audit rows are SYSTEM
   with the customer named.
-- Launch-day round (2026-12-10, `1ed7f95` to `790eb7d`):
+- Launch-day round (2026-12-10, `1ed7f95` to `d324755`):
   - Checkout is one page (address, payment and Pay under the summary); pre-orders go straight to Razorpay. Razorpay gets
     the checkout email, name, phone and order number on every payment. Signed in by email, the phone fills from the
     Insider signup.
@@ -427,6 +426,16 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   - Printed Insider cards: "Make more cards" (Insiders > Printed cards, `fillInsiderCodePool({ addCount })`, route
     `printed-cards/batch`) adds a numbered batch on top of the pool, members without a card first; each batch downloads
     on its own (`export?from=&to=`, batches read from the audit log by `listCardBatches`).
+  - Loading (owner: page changes felt frozen, then abrupt): `NavigationLoader` (root layout) shows `SquiggleLoader` (the
+    squiggle draws itself) over a lightly faded page from a tap until the next page arrives (120ms delay, 15s give-up,
+    `data-no-loader` opts a link out). `loading.tsx` placeholders (`LoadingBlocks`) for My Account, order page, checkout
+    and search; account orders, addresses and invites load in their own Suspense. Product photos still loading fade in.
+    Reduce-motion pulses instead.
+  - The pre-order banner is server-rendered (`SiteHeader` passes `cachedPreorderStatus()` as `initial`), so it no longer
+    pops in and pushes the page down. The launch pop-up fades and rises in (`.popup-backdrop-in` / `.popup-panel-in`).
+  - Find your wei table on phones: pinned names sit on a solid strip, columns snap to them; desktop label 20.9375rem so
+    three columns fit. Trust strip points stay on one line. Homepage shop tiles use the new paddle and mat photos
+    (pickleball words at the top, 35% overlay).
 - Site photos (owner, 2026-12-10): about 16 storefront photos (homepage banners, About photo, shop tiles, video covers,
   review wall photos, Shop all promos and video cover, Our story team photos, plank photo, contact photo) are replaced in
   admin Website content > Site photos. The list of spots is `SITE_PHOTO_SLOTS` (core `content/sitePhotos.ts`); each keeps
@@ -442,6 +451,46 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   can join" switch says Open. Sign-in: email gets the code by email; a phone number or WEI code gets it by WhatsApp or
   SMS (shopper picks), a WEI code to that Insider's phone, never email.
 
+- Round 2026-12-11 (owner feedback from real shoppers, all live):
+  - Interaction feedback is global CSS in `apps/web/app/globals.css` (base layer, zero-specificity `:where`): hand cursor,
+    buttons tint with their own text colour on hover, text links underline, buttons shrink a touch when pressed (photo
+    cards only dim: shrinking them broke swipes on Android), focus ring in `currentColor`. Classes: `ui-btn` (pill links,
+    in `CTA_PILL`), `ui-icon` (footer socials), `ui-icon-box` (header search/account/bag: 44px tap boxes side by side).
+  - Sideways rows: `DragScroll` (root layout) lets a mouse drag any overflow-x row; photos in links can't be dragged
+    out. `ScrollArrows` (phones only) sits under every row (inside `ScrollCarousel`, or `targetId` for rows drawn in a
+    page) and moves to the next cut-off card; it looks through `display: contents` wrappers (collection `SortedItems`).
+  - Panels: one round chevron tab, `EdgeTab`. The bag summary folds with it (on the divider), checkout on phones pins
+    the order summary and Pay to the bottom (folded by default), phone pop-ups close with it (`SheetHandle`).
+  - Pre-order banner and pop-up follow the owner's own references (2026-12-11), not Figma: a slim navy ribbon (offer,
+    "+N% extra for Insiders" in laps open to everyone from `PreorderPublicStatus.insiderPercent`, dates, laps as dots via
+    `LapSteps`) and a one-screen pop-up (Site photo `preorder.popup`, offer card, "Ends in", laps, Pre-order now).
+    Onwei fonts, no green dot. "Worth ₹X" is read from the lap's gift text (`giftParts`). The pop-up is centred on every
+    screen (no bottom sheet), keeps the Figma confetti on the dimmed page, headline "You're invited to our launch!"
+    (sentence case, owner's pick), "PS - these savings won't come around again.", sticker "INSIDERS ONLY +N% EXTRA
+    DISCOUNT". Match the owner's reference wording and capitals exactly; fix only real grammar (reference "INSIDER ONLY"
+    became "INSIDERS ONLY"). The photo is replaceable in admin (Site photos > Pre-orders); the figure is fixed art
+    (`/images/preorder/player.svg`) until the owner sends the mat illustration.
+  - Checkout: `CheckoutFlow` is keyed by account id, so signing in on the checkout page starts the form over with the
+    shopper's email and address (it kept the empty values). Email falls back to the last order's (`lastOrderEmail`).
+    Applied Insider ID shows small in the order summary, not as a box. Delivery date line sits in the summary.
+  - Speed: phones saw 30 to 50s page changes that a refresh fixed (cause not found; server, DB region, DNS ruled out).
+    `NavigationLoader` loads the page fully if a tapped page hasn't arrived in 6s. Speed tracker events (only slow cases):
+    `slow_navigation`, `slow_request` (bag and session calls), `web_vital` (poor only). Phone videos tap to play.
+  - Admin Orders (Shopify/Amazon/Shiprocket style): tabs To ship, Pre-orders (paid, before the campaign's
+    `expectedShipDate`; then they move to To ship), In transit, Delivered, Returns & refunds, Cancelled, Unpaid
+    checkouts, All. Separate Payment and Delivery labels, rules and tab filters in core `commerce/orderBoard.ts`
+    (`orderViewWhere`, `REAL_ORDER_WHERE`, `formatInr`). Unpaid checkouts (`UNPAID_CHECKOUT_WHERE`) never show in other
+    tabs. `/orders/abandoned` redirects to that tab. Admin filter dropdowns and dates apply instantly
+    (`FilterAutoSubmit` in the kit); shared `AdminStat` card.
+  - Customers: tabs Bought (default), Signed in not bought yet, All; orders, spend, last order, first source, Insider.
+  - Analytics: Meta shop events (ViewContent, AddToCart, InitiateCheckout, AddPaymentInfo, Purchase) from the browser;
+    Purchase also from our server in `afterOrderConfirmed` (`sendMetaPurchase`, event id `purchase-ONW1021`, skipped when
+    the shopper declined ad cookies). Orders save the buying visit's source (`utmSource`, `referrerHost`,
+    `landingPage`...) and Meta details (`metaAds`). Admin Visitors has a "Shop and journeys" tab: funnel (PostHog events
+    incl. new `payment_opened`, `purchase_completed`), journeys, products, sales by source (`salesReports.ts`).
+  - Script `packages/core/scripts/sign-in-speed.ts` (read only) times WhatsApp and SMS sign-in codes;
+    `copy-card-addresses.ts` copies Insider card addresses into existing accounts.
+
 Rules learned the hard way:
 
 - Any new `SiteSetting` (and `StoreSetting`, categories) column must be migrated on prod before the push:
@@ -451,12 +500,32 @@ Rules learned the hard way:
   or the tap falls through to whatever is underneath (the menu "blinked" shut and open).
 - Never wrap a `w-full` child in a width-less div inside a flex row: the wrapper shrinks to fit and the child collapses
   to 0 (the Pilates promo photo vanished on phones). Put order or layout classes on the child itself.
+- No `app/template.tsx` page fade: it re-mounts the whole page, header included, so every page change flashed blank.
+  Animate only what arrives late (photos, pop-ups, placeholders).
+- `next/link` always calls `preventDefault` on its own clicks, so a global click listener can't use `defaultPrevented`
+  to tell real navigations apart: `NavigationLoader` listens in the capture phase and links that may stay put carry
+  `data-no-loader`.
+- Prisma validates both halves of an `upsert`, so a create that needs a field the update omits fails even when the row
+  exists. Use findUnique, then create or update (see `saveSitePhoto`).
+- A client component whose data the page waits on (fetched in `useEffect`) pops in late and shifts the layout. If it
+  sits above the fold, pass the server's answer in as `initial` (the pre-order banner pattern).
 - A "use client" module's functions can't be called from a server component (prod-only crash, fixed 813a9de). Shared
   defaults belong in a plain module.
 - React error #441 in the browser is the generic "server component failed"; read the Vercel runtime logs
   (`/v1/projects/<id>/deployments/<dpl>/runtime-logs`, streams live only, token `VERCEL_TOKEN` in `.env`).
 
+- A `div.contents` wrapper has no box (width 0): code that measures a row's children must look through it.
+- Lightning CSS turns `color-mix(... currentColor ...)` into a solid `currentColor` fallback for old browsers. Put
+  color-mix in a custom property (`--ui-tint`) so old browsers drop it instead of painting a solid block.
+- Prettier skips `_*.ts(x)` files when given a folder; pass them by path.
+
 Dev and testing gotchas:
+
+- Browser tests on the storefront must close the launch pop-up first: it's a plain div (`.popup-backdrop-in`), not a
+  `<dialog>`, and appears a few seconds after load, swallowing taps. Automated drags never start the browser's real
+  picture drag, and emulated touch never applies `:active`, so test those on a real device.
+- When the dev DB is unreachable, an additive migration can be hand-written in Prisma's format (see
+  `20261217100000_order_source_and_meta`); run `prisma generate` and `prisma validate`.
 
 - Dev has the real WhatsApp SIGN_IN_CODE template ON: asking for a phone code in dev sends a real WhatsApp, and
   approving an Insider application sends a real welcome. Never use made-up numbers in browser tests; create the
@@ -465,5 +534,7 @@ Dev and testing gotchas:
   read in packages/database/src/client.ts); DB integration tests need minutes-long timeouts. DB tests skip without
   `DATABASE_URL`; to run one from a package: `node --env-file=../database/.env ../../node_modules/vitest/vitest.mjs run
 <file> --testTimeout=180000` (the root `.env` isn't shell-sourceable).
-- Restart `npm run dev` after any migration (stale Prisma client gives 500s).
+- Restart `npm run dev` after any migration (stale Prisma client gives 500s, or `prisma.<newModel>` is undefined).
+- Local admin has no `BLOB_READ_WRITE_TOKEN`, so every photo upload (products, Instagram, Site photos) fails locally with
+  "No blob credentials". Test the rest by writing rows to the dev DB; real uploads are checked on prod.
 - Local test data: dev waitlist entry and Insider code WEI6615 for the owner's own email; test orders ONW1001 to ONW1006.

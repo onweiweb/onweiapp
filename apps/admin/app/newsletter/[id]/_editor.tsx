@@ -50,7 +50,9 @@ async function call(
   }
 }
 
-const DAILY_DEFAULT = 100;
+// Resend Pro (2026-12-11): 50,000 emails a month, no daily cap. One press
+// sends to at most this many; press again for the rest.
+const MAX_PER_SEND = 5000;
 
 export function NewsletterEditor({
   issue,
@@ -75,7 +77,9 @@ export function NewsletterEditor({
   const [values, setValues] = useState(start);
   const [baseline, setBaseline] = useState(() => JSON.stringify(start));
   const [busy, setBusy] = useState(false);
-  const [limit, setLimit] = useState(String(DAILY_DEFAULT));
+  const [limit, setLimit] = useState(
+    String(Math.min(Math.max(remaining, 1), MAX_PER_SEND)),
+  );
   const [progress, setProgress] = useState<string | null>(null);
   const stop = useRef(false);
   const editable = canManage && (!issue || issue.status === "DRAFT");
@@ -132,7 +136,10 @@ export function NewsletterEditor({
 
   async function send() {
     if (!issue) return;
-    const max = Math.max(1, Math.min(Number(limit) || DAILY_DEFAULT, 1000));
+    const max = Math.max(
+      1,
+      Math.min(Number(limit) || MAX_PER_SEND, MAX_PER_SEND),
+    );
     const ok = await confirm({
       title: `Send "${issue.subject}"?`,
       message: `It goes to up to ${Math.min(max, remaining)} of the ${remaining} people still waiting for it now. You can't edit it after this.`,
@@ -289,8 +296,8 @@ export function NewsletterEditor({
           </p>
           <div className="flex flex-wrap items-end gap-2">
             <Field
-              label="Send to at most (today)"
-              hint="Sign-in codes and order emails count towards the same daily limit."
+              label="Send to at most"
+              hint="Starts with everyone waiting. Our email plan sends up to 50,000 a month, sign-in codes and order emails included."
             >
               <AdminInput
                 value={limit}

@@ -40,6 +40,8 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 | PIN autofill            | Empty city and state filled from iThink's PIN data in every address form                               | 2026-11-28 |
 | Meta pixel              | PageView on every page, Lead on each new signup from browser and server, counted once                  | 2026-11-30 |
 | Meta pixel consent      | On unless the visitor taps Decline (opt-in hid about 88% of ad visits from Meta); revisit for DPDP     | 2026-12-04 |
+| Resend plan             | Pro (50,000 emails a month, no daily cap); admin email senders default to everyone waiting             | 2026-12-11 |
+| Static sign-in code     | `OTP_STATIC_CODE` removed from the prod web project; phone sign-in uses MSG91 and Gupshup only         | 2026-12-11 |
 
 ## Owner set-up in admin (no code needed)
 
@@ -47,59 +49,54 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   opens. Check Homepage, a collection page and a product page right after: those pages are prebuilt.
 - **Shop all "Find your wei" box:** off (owner, 2026-12-10). Switch it on under Website content, Homepage sections,
   "Reviews number and videos" once the quiz exists (the Start quiz button links nowhere yet).
-- **Design approval:** the header search box and the Insider card on My Account (2026-12-10) have no Figma frame; built
-  at the owner's request, get the designer's OK.
+- **Design approval:** built at the owner's request with no Figma frame (2026-12-10), get the designer's OK: the header
+  search box, the Insider card on My Account, the product photo viewer (zoom, swipe dots, magnifier badge), the squiggle
+  page loader and loading placeholders, and the Site photos admin "keep in view" crops.
+- **Site photos, first real upload:** replace one photo in admin Website content > Site photos on prod and check it on
+  the site (uploads can't run locally). Back to original undoes it.
+- **Printed cards, next run:** the client wants 200 more cards: Insiders > Printed cards > Make more cards (200), then
+  "Download this batch" for the printer and ask for a proof first.
 - **Pre-order laps (owner, 2026-12-10, code live, prod migrated):** in Coupons and discounts > Pre-order, set Lap 1
   "Insider week" (tick "Insiders only", 20%, days as wanted), then the public laps with their own % and days. Switch
-  off the "launch price" automatic offer (owner is doing it), or it stacks on every lap. The prod Terms "Pre-orders"
-  text still says Insiders only: update it in admin (new default in `defaultLegalContent.ts`).
-- **Pre-orders (paid in full, from 2026-12-09):** create the campaign and gift-only products, enter stock
-  in Inventory (pre-orders sell only what's in stock), replace the "Pre-orders" section of the Terms on prod (Legal
-  pages; prod text still describes the reserve, the new default is in `defaultLegalContent.ts`) and drop the reserve
-  sentence from "Returns and refunds", then set site mode to PREORDERS. Send each paid pre-order to iThink from its
-  order page when the stock is ready.
-- **Insiders:** invite reward rules, flip the join mode to invite-only, Insider tiers (none set), send the Insider email
-  (Resend free plan: 100 a day).
+  off the "launch price" automatic offer (owner is doing it), or it stacks on every lap.
+- **Live copy fix (2026-12-11, owner runs it on prod):** `packages/core/scripts/fix-live-copy.ts` (dry run unless
+  `--apply`, already applied on dev) fixes what the live site still shows: Terms "Pre-orders" and "Returns and refunds"
+  still describe the old reserve and balance, Privacy says "[Grievance officer name]", Refunds has brackets around its
+  numbers, and the product typos (cushioining, betterr, rubberr, Doesnt).
+- **Pre-orders:** send each paid pre-order to iThink from its order page when the stock is ready.
+- **Insiders:** invite reward rules, flip the join mode to invite-only, Insider tiers (none set), send the Insider email.
 - **Shop:** GST rate and HSN per product; shop rules (free delivery threshold, delivery fee, return window); cash on delivery
-  on or off, its fee and limits are on the COD money page (client wants it off for now, 2026-12-09); marquee text (still says ₹1500); give a role the refund permission.
-- **Content:** remove the placeholder photo rows on prod products (then delete the old `placeholder-*.png` files from
-  the repo); movers number, and the video links (Website content, Homepage sections, "Reviews number and videos": homepage
+  on or off, its fee and limits are on the COD money page (client wants it off for now, 2026-12-09); give a role the refund permission.
+- **Content:** movers number, and the video links (Website content, Homepage sections, "Reviews number and videos": homepage
   and Shop all, wide and Short). The video posters are still the old stock photos.
+- **WhatsApp order updates:** the seven order messages are built and off. Submit the drafts in
+  `docs/WHATSAPP_ORDER_TEMPLATES.md` to Gupshup as Utility, then pick and switch each on in admin WhatsApp templates.
 - **WhatsApp:** in admin WhatsApp, check every message that is On points at an approved template. Rejected for
   "Incorrect Category" (as of 2026-11-26): `onwei_insider_code`, `onwei_insidersv2`, `insider_nudge_2`,
   `insider_nudge_4`, `insider_message_5`, `insider_message_113`.
 
-- **Real catalog (owner, 2026-12-10, done on prod):** the three Pilates mats and three Pickleball paddles from the
-  client's sheets are the only products (`packages/core/scripts/import-product-sheets.ts`, dry run unless `--apply`).
-  When photos, stock and the campaign are ready, run it once more with `--live --remove-others --apply` to make them live
-  and soft delete every other non-gift product (or do both in admin). Price = the sheet's MRP; discounts come from
-  Coupons and discounts and the pre-order laps. Each sport's trust strip comes from its sheet.
+- **Real catalog (done on prod, checked on the live site 2026-12-11):** only the three Pilates mats and three
+  Pickleball paddles are listed, all with real photos and in stock. Price = the sheet's MRP; discounts come from Coupons
+  and discounts and the pre-order laps.
 - **Shipping (done on prod 2026-12-10):** Pilates box 66 x 15.2 x 15.2 cm, Pickleball box 63.5 x 43.2 x 10.2 cm, empty
   box 300 g each, product weights from the sheets (`packages/core/scripts/set-shipping.ts`).
 - **Warranty (live 2026-12-10):** claim form and admin Warranty claims are live; Blob is connected to the web project
   (OIDC, `BLOB_STORE_ID`). If not done yet, run `scripts/reset-legal-page.ts warranty --apply` (packages/core) to put the
   new policy text on prod. The policy says "paddle" in two places although mats are sold too; edit in admin if wanted.
-- **Still open from the client's sheets:** the mats' Construction and Thickness rows have [placeholders]; typos
-  (cushioining, betterr, rubberr, Doesnt); Pose-itive's FAQ describes a ribbed top and pod base that don't match its
-  specs; product photos.
-- **Legal details (2026-12-10):** prod migration `20261212100000_legal_details` before the push (SiteSetting is read on
-  every request). Then in admin: Settings > "Company and grievance details" (company name, CIN, registered address,
-  Grievance Officer name, designation, email, phone) and the support phone and email; each product's Country of origin;
-  Legal pages > "Shipping, cancellation and refunds" (fill the [bracketed] numbers). Annual Return on the site is due
-  only after 31 December 2027. Not built: GSTIN display (add if the client wants it).
+- **Still open from the client's sheets:** the mats' Construction and Thickness rows have [placeholders] (for example
+  Sweat-heart "PU [heat-bonded?] to rubber"); Pose-itive's FAQ describes a ribbed top and pod base that don't match its
+  specs. Typos are handled by the live copy fix above.
+- **Legal details (live, checked 2026-12-11):** company name, CIN, registered address and Grievance Officer show on
+  the site. Annual Return on the site is due only after 31 December 2027. Not built: GSTIN display (add if the client
+  wants it).
 - **Clean-up migration after launch:** drop `SiteSetting.trustHeading` / `trustPoints` (unused since 2026-12-10).
 
-## Built 2026-11-28, waiting to go live
+## Live since the 2026-11-28 round, first real checks still to do
 
-- **Prod migrations, before the push** (owner, `DIRECT_URL="<prod>" npx prisma migrate deploy` from `packages/database`):
-  `20261128120000_ndr_failed_delivery`, `20261128130000_return_pickups`, `20261128140000_cod_remittances`,
-  `20261128150000_newsletter_issues`. All additive.
-- **Vercel (admin):** optional `NEWSLETTER_EMAIL_FROM` (e.g. `Onwei <news@mail.onwei.in>`, falls back to `EMAIL_FROM`).
-  `INSIDER_LINK_SECRET` must be set on admin and web: it signs newsletter unsubscribe links too.
-- **First real checks on prod:** book one return pickup (iThink's docs disagree on which couriers do reverse pickups),
-  press "Update from iThink" on COD money, send the first newsletter as a test to staff, upload one large product photo.
-- **iThink webhook:** no pushes seen in a 30-minute watch of the live logs (2026-11-27). Check the runtime logs after
-  the next real pickup or delivery.
+- Book one return pickup (iThink's docs disagree on which couriers do reverse pickups), press "Update from iThink" on
+  COD money (if COD is on), send the first newsletter as a test to staff.
+- Optional on the admin Vercel project: `EMAIL_FROM` (and `NEWSLETTER_EMAIL_FROM`). Without them, emails sent from admin
+  (shipped, refunds, newsletter) go from `Onwei <hello@onwei.in>`.
 
 ## Waiting on outside services
 
@@ -111,9 +108,12 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 ## Needs a decision or a plan (don't build without one)
 
-- **Meta pixel follow-ups:** shop events (ViewContent, AddToCart, InitiateCheckout, Purchase) once prod is LIVE. The
-  pixel is on unless the visitor declines (2026-12-04); prod's privacy text needs the matching update. Also verify a
-  test Lead in Events Manager (Browser and Server, deduplicated) after a signup.
+- **Meta follow-ups:** shop events are live (2026-12-11, browser for all steps, server for Purchase). Still to do:
+  check them in Events Manager (Test events, set `META_TEST_EVENT_CODE` on the web project for a day), the product
+  catalog feed for Meta and Google (analytics Step 2, not built; owner makes the catalog in Commerce Manager), Google
+  Ads purchase tracking (needs the owner's conversion ID). Prod's privacy text already covers the pixel.
+- **Phone page stalls:** shoppers saw 30 to 50s page changes on phones (2026-12-11), cause unknown. A 6s full-reload
+  fallback is live; read `slow_navigation`, `slow_request` and `web_vital` in PostHog to find the cause.
 - **GST invoicing:** parked (owner, 2026-12-10). Rates given: yoga mats 18%, pickleball 5%. Wanted: an invoice emailed
   when an order is delivered and downloadable from the order page. A plan was drafted (Invoice table with a frozen copy
   and yearly number series, CGST+SGST or IGST by state, PDF on request, credit notes on refunds) but not approved. Open:
@@ -133,6 +133,11 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   grows (every event is a Vercel request today).
 
 ## Storefront design gaps (need an approved layout first, ground rule 8)
+
+- **Launch pop-up figure:** the owner's reference shows a figure doing the splits on a mat; the pop-up uses the existing
+  player drawing until that illustration is sent (PNG, SVG or Figma node).
+- **Lap names:** the banner shows lap names as set in admin; the reference writes "Insider week" (small w). Rename the
+  lap in admin if wanted.
 
 - **Login, journal article and 404** have no Figma frame.
 - **Mobile Homepage** hides the "Designed to Move." heading, "at your pace" note and marquee because the mobile frame

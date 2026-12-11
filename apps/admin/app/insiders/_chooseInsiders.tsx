@@ -118,7 +118,7 @@ function Picker({ onDone }: { onDone: () => void }) {
     <div className="flex flex-col gap-4">
       <Field
         label="Find Insiders"
-        hint="Type a name, email or Insider code. Pick up to 10. These count towards the 100 emails a day."
+        hint="Type a name, email or Insider code. Pick up to 10."
       >
         <AdminInput
           value={query}

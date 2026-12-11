@@ -156,7 +156,7 @@ export function ApplicationsList({
         ? [
             `${data.approved ?? 0} approved`,
             data.welcomeLater
-              ? `${data.welcomeLater} will get the welcome email from Insiders > Email (daily email limit)`
+              ? `${data.welcomeLater} still need the welcome email: send it from Insiders > Email`
               : "",
           ]
         : [`${data.rejected ?? 0} rejected`];
