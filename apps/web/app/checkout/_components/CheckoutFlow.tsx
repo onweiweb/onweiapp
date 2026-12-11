@@ -43,44 +43,26 @@ export interface CheckoutAccount {
 const PRIMARY =
   "flex h-12 w-full items-center justify-center rounded-full bg-onwei-blue px-6 font-grotesk text-[length:max(0.875rem,12px)] uppercase tracking-[0.04em] text-onwei-beige disabled:opacity-60";
 
+/** The Insider discount is on this order (the summary says so in small type). */
+function insiderApplied(view: CartView | null): boolean {
+  return Boolean(view?.insider && (view.insider.lap || view.insider.applied));
+}
+
 function Summary({ view, method }: { view: CartView; method: Method }) {
   const p = view.pricing;
-  // Phones: folded to one line by default, opened with the round tab
-  // (owner, 2026-12-11). Computers always show it in full.
-  const [open, setOpen] = useState(false);
   const row =
     "flex justify-between gap-3 font-grotesk text-[length:max(0.8125rem,11px)]";
-  const fold = open ? "" : "max-desk:hidden";
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-[length:max(1.125rem,14px)] font-bold">
           Order summary
-          <span
-            className={`font-grotesk font-normal desk:hidden ${open ? "hidden" : ""}`}
-          >
-            {" "}
-            · {view.lines.reduce((n, line) => n + line.quantity, 0)} item
-            {view.lines.reduce((n, line) => n + line.quantity, 0) === 1
-              ? ""
-              : "s"}
-          </span>
         </h2>
-        <span
-          className={`rounded-full bg-onwei-green px-3 py-0.5 font-grotesk text-[length:max(0.6875rem,10px)] uppercase ${open ? "" : "max-desk:hidden"}`}
-        >
+        <span className="rounded-full bg-onwei-green px-3 py-0.5 font-grotesk text-[length:max(0.6875rem,10px)] uppercase">
           {view.preorder ? "Pre-order" : "In your bag"}
         </span>
-        <EdgeTab
-          pointing={open ? "up" : "down"}
-          label={open ? "Hide order summary" : "Show order summary"}
-          aria-expanded={open}
-          swipe={false}
-          onActivate={() => setOpen((value) => !value)}
-          className="shrink-0 desk:hidden"
-        />
       </div>
-      <ul className={`flex flex-col gap-3 ${fold}`}>
+      <ul className="flex flex-col gap-3">
         {view.lines.map((line) => (
           <li key={line.variantId} className="flex items-center gap-3">
             <SummaryThumb
@@ -132,12 +114,10 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
           </li>
         ))}
       </ul>
-      <div className={`border-t border-onwei-blue pt-3 ${fold}`}>
+      <div className="border-t border-onwei-blue pt-3">
         <CodeBox />
       </div>
-      <dl
-        className={`flex flex-col gap-1.5 border-t border-onwei-blue pt-3 ${fold}`}
-      >
+      <dl className="flex flex-col gap-1.5 border-t border-onwei-blue pt-3">
         <div className={row}>
           <dt>Subtotal</dt>
           <dd>{rupees(p.subtotal)}</dd>
@@ -150,6 +130,16 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
               <dd>−{rupees(d.amount)}</dd>
             </div>
           ))}
+        {/* The Insider ID in small type, instead of its own box (owner,
+            2026-12-11). */}
+        {insiderApplied(view) ? (
+          <div className="-mt-1 font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/70">
+            <dt className="sr-only">Insider ID</dt>
+            <dd>
+              Insider ID {view.insider!.code} <span aria-hidden>✓</span> applied
+            </dd>
+          </div>
+        ) : null}
         <div className={row}>
           <dt>Shipping</dt>
           <dd>{p.shippingFee === 0 ? "Free" : rupees(p.shippingFee)}</dd>
@@ -179,6 +169,11 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
           order.
         </p>
       ) : null}
+      {/* When it arrives sits with the order, not the address (owner,
+          2026-12-11). */}
+      <p className="font-grotesk text-[length:max(0.75rem,11px)]">
+        {deliveryLine(view.preorder ?? null)}
+      </p>
     </Card>
   );
 }
@@ -231,6 +226,8 @@ export function CheckoutFlow({
   const [view, setView] = useState<CartView | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [placing, setPlacing] = useState(false);
+  // Phones: the order summary at the bottom starts folded.
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Cash on delivery off for the chosen PIN (iThink's couriers don't take it).
   const [codOffForPin, setCodOffForPin] = useState(false);
@@ -677,9 +674,6 @@ export function CheckoutFlow({
                 + Add a new address
               </button>
             )}
-            <p className="font-grotesk text-[length:max(0.75rem,11px)]">
-              {deliveryLine(view?.preorder ?? null)}
-            </p>
           </Card>
 
           {/* Pre-orders are online only, so there's nothing to choose. */}
@@ -732,22 +726,42 @@ export function CheckoutFlow({
             </fieldset>
           )}
 
-          <InsiderBox />
+          {/* Only when there's something to do (sign in, switch it on, a
+              clash with a code); an applied Insider ID shows in the summary. */}
+          {insiderApplied(view) ? null : <InsiderBox />}
         </>
       </div>
 
-      <div className="flex flex-col desk:sticky desk:top-6 desk:self-start">
-        {view ? (
-          <Summary view={view} method={preorder ? "RAZORPAY" : method} />
-        ) : (
-          <Card>
-            <p className="font-grotesk">Loading your bag...</p>
-          </Card>
-        )}
+      {/* Computers: the summary and Pay sit in the right column. Phones:
+          both are pinned to the bottom like the bag, the summary folded
+          under a round tab until opened (owner, 2026-12-11). */}
+      <div className="relative flex flex-col desk:sticky desk:top-6 desk:self-start max-desk:fixed max-desk:inset-x-0 max-desk:bottom-0 max-desk:z-30 max-desk:border-t max-desk:border-onwei-blue max-desk:bg-onwei-green max-desk:px-4 max-desk:pt-5 max-desk:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <EdgeTab
+          pointing={summaryOpen ? "down" : "up"}
+          label={summaryOpen ? "Hide order summary" : "Show order summary"}
+          aria-expanded={summaryOpen}
+          onActivate={() => setSummaryOpen((open) => !open)}
+          className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 desk:hidden"
+        />
+        <div
+          className={
+            summaryOpen
+              ? "max-desk:max-h-[55dvh] max-desk:overflow-y-auto"
+              : "max-desk:hidden"
+          }
+        >
+          {view ? (
+            <Summary view={view} method={preorder ? "RAZORPAY" : method} />
+          ) : (
+            <Card>
+              <p className="font-grotesk">Loading your bag...</p>
+            </Card>
+          )}
+        </div>
         {/* Pay sits right under the order summary on computers (owner,
             2026-12-10) and in a bar pinned to the bottom on phones, so it is
             always in reach (owner, 2026-12-11). */}
-        <div className="mt-4 flex flex-col gap-3 max-desk:fixed max-desk:inset-x-0 max-desk:bottom-0 max-desk:z-30 max-desk:mt-0 max-desk:gap-2 max-desk:border-t max-desk:border-onwei-blue max-desk:bg-onwei-green max-desk:px-4 max-desk:pt-3 max-desk:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="mt-4 flex flex-col gap-3 max-desk:gap-2">
           <button
             type="button"
             disabled={

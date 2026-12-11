@@ -54,9 +54,6 @@ export function InsiderBox() {
               Applied
             </span>
           </div>
-          <p>
-            {`${insider.lap.label}: your Insider price, ${insider.lap.percent}% off, is on this order${gift ? `, plus a free ${gift.itemLabel}` : ""}.`}
-          </p>
         </div>
       );
     }
