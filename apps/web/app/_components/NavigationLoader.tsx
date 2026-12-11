@@ -11,8 +11,11 @@ import { SLOW_MS, connectionType } from "../../lib/analytics/speed";
 // screen (owner, 2026-12-10: page changes felt frozen, then abrupt). Waits
 // 120ms before showing, so fast, prefetched pages never flash it.
 const SHOW_AFTER_MS = 120;
-// Never leave it up if a page change silently fails.
-const GIVE_UP_MS = 15000;
+// A tapped page that hasn't arrived by now is loaded the plain way (a full
+// page load), which always works: on some phones and mobile networks the
+// in-app page change stalled for 30 to 50 seconds while a refresh was
+// instant (owner, 2026-12-11).
+const GIVE_UP_MS = 6000;
 
 // Runs in the capture phase, before next/link's own handler (which always
 // cancels the browser's navigation to do its own), so defaultPrevented can't
@@ -46,7 +49,13 @@ export function NavigationLoader() {
   const showTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const giveUpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // When the tap happened and where it was going, for the speed report.
-  const pending = useRef<{ at: number; from: string; to: string } | null>(null);
+  const pending = useRef<{
+    at: number;
+    from: string;
+    to: string;
+    /** The full link, for the fallback page load. Empty for searches. */
+    href: string;
+  } | null>(null);
 
   function clear() {
     if (showTimer.current) clearTimeout(showTimer.current);
@@ -80,12 +89,13 @@ export function NavigationLoader() {
   }, [url]);
 
   useEffect(() => {
-    function start(to: string) {
+    function start(to: string, href = "") {
       clear();
       pending.current = {
         at: performance.now(),
         from: window.location.pathname,
         to,
+        href,
       };
       showTimer.current = setTimeout(() => setVisible(true), SHOW_AFTER_MS);
       giveUpTimer.current = setTimeout(() => {
@@ -93,20 +103,30 @@ export function NavigationLoader() {
         setVisible(false);
         const tap = pending.current;
         pending.current = null;
-        if (tap)
-          track("slow_navigation", {
-            from_path: tap.from,
-            to_path: tap.to,
-            ms: GIVE_UP_MS,
-            gave_up: true,
-            connection: connectionType(),
-          });
+        if (!tap) return;
+        track("slow_navigation", {
+          from_path: tap.from,
+          to_path: tap.to,
+          ms: GIVE_UP_MS,
+          gave_up: true,
+          connection: connectionType(),
+        });
+        if (tap.href) {
+          // Keep the loader up and give the report a moment to go out.
+          setVisible(true);
+          setTimeout(() => {
+            // Unless the page change finished in the meantime.
+            if (window.location.pathname === tap.from)
+              window.location.assign(tap.href);
+          }, 300);
+        }
       }, GIVE_UP_MS);
     }
     function onClick(event: MouseEvent) {
       if (!isInternalNavigation(event)) return;
       const link = (event.target as Element).closest("a");
-      start(link ? new URL(link.href).pathname : "");
+      if (!link) return;
+      start(new URL(link.href).pathname, link.href);
     }
     function onSubmit(event: SubmitEvent) {
       const form = event.target as HTMLFormElement | null;
