@@ -1,5 +1,19 @@
 import { prisma } from "@onwei/database";
-import { REAL_ORDER_WHERE } from "../../commerce/orderBoard";
+import { REAL_ORDER_WHERE, formatInr } from "../../commerce/orderBoard";
+
+/** An order's status as it reads in a message: "Your order is ...". */
+const ORDER_STATUS_WORDS: Record<string, string> = {
+  RESERVED: "reserved",
+  CONFIRMED: "confirmed",
+  PACKED: "packed",
+  SHIPPED: "shipped",
+  OUT_FOR_DELIVERY: "out for delivery",
+  DELIVERED: "delivered",
+  CANCELLED: "cancelled",
+  RETURN_REQUESTED: "being returned",
+  RETURNED: "returned",
+  REFUNDED: "refunded",
+};
 import type {
   ContactFilter,
   ContactRow,
@@ -31,8 +45,20 @@ export interface WhatsAppContact {
     id: string;
     joinedAt: Date;
     orders: number;
+    /** Paid pre-orders (any time). */
+    preorders: number;
     marketingConsent: boolean;
+    /** Their latest paid order, for order values in a send by hand. */
+    latestOrder: ContactOrder | null;
   } | null;
+}
+
+export interface ContactOrder {
+  number: string;
+  status: string;
+  /** Rupees, as on the order. */
+  total: string;
+  items: string;
 }
 
 export async function loadContacts(
@@ -61,10 +87,10 @@ export async function loadContacts(
     }),
   ]);
   const customerIds = customers.map((c) => c.id);
-  const [orders, consents] = customerIds.length
+  const [orders, consents, latest] = customerIds.length
     ? await Promise.all([
         prisma.order.groupBy({
-          by: ["customerId"],
+          by: ["customerId", "kind"],
           where: { ...REAL_ORDER_WHERE, customerId: { in: customerIds } },
           _count: { _all: true },
         }),
@@ -73,10 +99,44 @@ export async function loadContacts(
           distinct: ["customerId"],
           select: { customerId: true },
         }),
+        prisma.order.findMany({
+          where: { ...REAL_ORDER_WHERE, customerId: { in: customerIds } },
+          orderBy: [{ placedAt: "desc" }, { id: "desc" }],
+          distinct: ["customerId"],
+          select: {
+            customerId: true,
+            orderNumber: true,
+            status: true,
+            total: true,
+            items: {
+              select: { productName: true, quantity: true, isFree: true },
+            },
+          },
+        }),
       ])
-    : [[], []];
-  const orderCount = new Map(
-    orders.map((o) => [o.customerId, o._count._all] as const),
+    : [[], [], []];
+  const orderCount = new Map<string, number>();
+  const preorderCount = new Map<string, number>();
+  for (const o of orders) {
+    orderCount.set(
+      o.customerId,
+      (orderCount.get(o.customerId) ?? 0) + o._count._all,
+    );
+    if (o.kind === "PREORDER") preorderCount.set(o.customerId, o._count._all);
+  }
+  const latestOrder = new Map(
+    latest.map((o) => [
+      o.customerId,
+      {
+        number: o.orderNumber,
+        status: ORDER_STATUS_WORDS[o.status] ?? o.status.toLowerCase(),
+        total: formatInr(o.total),
+        items: o.items
+          .filter((item) => !item.isFree)
+          .map((item) => `${item.productName} x ${item.quantity}`)
+          .join(", "),
+      } satisfies ContactOrder,
+    ]),
   );
   const agreed = new Set(consents.map((c) => c.customerId));
 
@@ -101,7 +161,9 @@ export async function loadContacts(
       id: row.id,
       joinedAt: row.createdAt,
       orders: orderCount.get(row.id) ?? 0,
+      preorders: preorderCount.get(row.id) ?? 0,
       marketingConsent: agreed.has(row.id),
+      latestOrder: latestOrder.get(row.id) ?? null,
     };
     const existing = byPhone.get(row.phone);
     if (existing) {
@@ -156,6 +218,9 @@ export function contactMatches(
     case "notBought":
       if (!contact.customer || orders > 0) return false;
       break;
+    case "preorder":
+      if (!contact.customer?.preorders) return false;
+      break;
     case "noAddress":
       if (!contact.insider || contact.insider.addressShared) return false;
       break;
@@ -201,6 +266,7 @@ export function toContactRow(contact: WhatsAppContact): ContactRow {
     insiderCode: contact.insider?.code ?? null,
     addressShared: contact.insider?.addressShared ?? false,
     orders: contact.customer?.orders ?? 0,
+    latestOrder: contact.customer?.latestOrder?.number ?? null,
     marketingOk: marketingAllowed(contact),
     joinedAt: contactJoinedAt(contact).toISOString(),
   };

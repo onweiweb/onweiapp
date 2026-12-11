@@ -13,6 +13,11 @@ export const CAMPAIGN_FILL_KINDS = [
   "insiderCode",
   "addressLink",
   "addressToken",
+  "orderNumber",
+  "orderStatus",
+  "orderItems",
+  "orderTotal",
+  "orderLink",
   "text",
 ] as const;
 export type CampaignFillKind = (typeof CAMPAIGN_FILL_KINDS)[number];
@@ -24,26 +29,53 @@ export interface CampaignFillSlot {
 }
 
 type MemberKind = Exclude<CampaignFillKind, "text">;
-const MEMBER_KINDS: MemberKind[] = [
+const PERSON_KINDS = [
   "firstName",
   "fullName",
   "insiderCode",
   "addressLink",
   "addressToken",
-];
+] as const satisfies readonly MemberKind[];
 
-// Labels and samples come from the one list of WhatsApp values (values.ts).
+/**
+ * Filled from each person's latest paid order (owner, 2026-12-11: order
+ * updates by hand too, beside the automatic ones). People without an order
+ * are left out of a send that uses them.
+ */
+export const ORDER_FILL_KINDS = [
+  "orderNumber",
+  "orderStatus",
+  "orderItems",
+  "orderTotal",
+  "orderLink",
+] as const satisfies readonly MemberKind[];
+
+// Person labels and samples come from the one list of WhatsApp values
+// (values.ts); the order ones say "latest order" so staff know which.
 export const CAMPAIGN_FILL_LABELS = {
   ...Object.fromEntries(
-    MEMBER_KINDS.map((kind) => [kind, whatsAppValue(kind)!.label]),
+    PERSON_KINDS.map((kind) => [kind, whatsAppValue(kind)!.label]),
   ),
+  orderNumber:
+    "Latest order: number (also the end of a View or Track order link)",
+  orderStatus: "Latest order: status in words (e.g. confirmed, shipped)",
+  orderItems: "Latest order: what they ordered",
+  orderTotal: "Latest order: total",
+  orderLink: "Latest order: order page link (full link)",
   text: "Same text for everyone",
 } as Record<CampaignFillKind, string>;
 
 /** Sample values for the preview and the test send. */
-export const CAMPAIGN_SAMPLE = Object.fromEntries(
-  MEMBER_KINDS.map((kind) => [kind, whatsAppValue(kind)!.sample]),
-) as Record<MemberKind, string>;
+export const CAMPAIGN_SAMPLE = {
+  ...Object.fromEntries(
+    PERSON_KINDS.map((kind) => [kind, whatsAppValue(kind)!.sample]),
+  ),
+  orderNumber: whatsAppValue("orderNumber")!.sample,
+  orderStatus: "confirmed",
+  orderItems: whatsAppValue("orderItems")!.sample,
+  orderTotal: whatsAppValue("orderTotal")!.sample,
+  orderLink: whatsAppValue("orderLink")!.sample,
+} as Record<MemberKind, string>;
 
 /** Most people a single send can go to. Meta's daily limits are lower. */
 export const CAMPAIGN_MAX_RECIPIENTS = 5000;
@@ -117,6 +149,7 @@ export const CONTACT_GROUPS = [
   "customers",
   "bought",
   "notBought",
+  "preorder",
   "noAddress",
   "addressShared",
 ] as const;
@@ -128,6 +161,7 @@ export const CONTACT_GROUP_LABELS: Record<ContactGroup, string> = {
   customers: "Customers (not Insiders)",
   bought: "Bought something",
   notBought: "Signed in, not bought yet",
+  preorder: "Has a pre-order",
   noAddress: "Insiders without a card address",
   addressShared: "Insiders who shared their address",
 };
@@ -159,6 +193,8 @@ export interface ContactRow {
   insiderCode: string | null;
   addressShared: boolean;
   orders: number;
+  /** Their latest paid order's number, if any. */
+  latestOrder: string | null;
   /** Agreed to marketing messages (Insiders count as agreed). */
   marketingOk: boolean;
   joinedAt: string;

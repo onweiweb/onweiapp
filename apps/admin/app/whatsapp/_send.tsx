@@ -6,6 +6,7 @@ import {
   CAMPAIGN_FILL_LABELS,
   CONTACT_GROUP_LABELS,
   CONTACT_GROUPS,
+  ORDER_FILL_KINDS,
   checkCampaignFill,
   sampleCampaignParams,
   selectionLabel,
@@ -78,10 +79,16 @@ const BODY_KINDS: CampaignFillKind[] = [
   "fullName",
   "insiderCode",
   "addressLink",
+  "orderNumber",
+  "orderStatus",
+  "orderItems",
+  "orderTotal",
+  "orderLink",
   "text",
 ];
 const BUTTON_KINDS: CampaignFillKind[] = [
   "addressToken",
+  "orderNumber",
   "insiderCode",
   "text",
 ];
@@ -348,10 +355,20 @@ function FillEditor({
       })}
       {isButtonHint(template) ? (
         <p className="text-xs text-onwei-blue/70">
-          For a button that opens the address form, the button&apos;s link in
-          Gupshup should be https://www.onwei.in/insider/address?t={"{{1}}"} and
-          this blank set to &ldquo;Address form link (end of button
-          link)&rdquo;.
+          Button links: for a View or Track order button whose Gupshup link ends
+          in /account/orders/{"{{1}}"}, pick &ldquo;Latest order: number&rdquo;.
+          For the address form (https://www.onwei.in/insider/address?t={"{{1}}"}
+          ), pick &ldquo;Address form link (end of the button link)&rdquo;.
+        </p>
+      ) : null}
+      {fill.some((slot) =>
+        (ORDER_FILL_KINDS as readonly string[]).includes(slot.kind),
+      ) ? (
+        <p className="rounded-2xl bg-onwei-beige/60 px-4 py-3 text-xs text-onwei-blue">
+          Order values come from each person&apos;s latest paid order. People
+          without an order are left out, and the count in the next step says how
+          many. Tip: pick &ldquo;Has a pre-order&rdquo; or &ldquo;Bought
+          something&rdquo; there.
         </p>
       ) : null}
 
@@ -617,6 +634,7 @@ function PeopleStep({
               <AdminTableHeaderCell>Phone</AdminTableHeaderCell>
               <AdminTableHeaderCell>Who</AdminTableHeaderCell>
               <AdminTableHeaderCell>Orders</AdminTableHeaderCell>
+              <AdminTableHeaderCell>Latest order</AdminTableHeaderCell>
               <AdminTableHeaderCell>Offers OK</AdminTableHeaderCell>
               <AdminTableHeaderCell>Joined</AdminTableHeaderCell>
             </AdminTableHead>
@@ -652,6 +670,7 @@ function PeopleStep({
                     </span>
                   </AdminTableCell>
                   <AdminTableCell>{row.orders || "-"}</AdminTableCell>
+                  <AdminTableCell>{row.latestOrder ?? "-"}</AdminTableCell>
                   <AdminTableCell>
                     {row.marketingOk ? "Yes" : "No"}
                   </AdminTableCell>
@@ -723,7 +742,7 @@ function PlanSummary({
         ? `${people(plan.noPermission)} ${one(plan.noPermission, "hasn't", "haven't")} agreed to offers on WhatsApp`
         : `${people(plan.noPermission)} ${one(plan.noPermission, "isn't an Insider and hasn't", "aren't Insiders and haven't")} bought yet`),
     plan.missingValue > 0 &&
-      `${people(plan.missingValue)} ${one(plan.missingValue, "doesn't", "don't")} have something a blank needs (an Insider code, address link or name)`,
+      `${people(plan.missingValue)} ${one(plan.missingValue, "doesn't", "don't")} have something a blank needs (an order, Insider code, address link or name)`,
     plan.alreadyGot > 0 &&
       `${people(plan.alreadyGot)} already got this template`,
     plan.undeliverable > 0 &&

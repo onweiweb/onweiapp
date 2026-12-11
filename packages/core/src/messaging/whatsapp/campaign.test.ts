@@ -144,7 +144,9 @@ const customerPart = {
   id: "c1",
   joinedAt: day("2026-12-10T06:00:00Z"),
   orders: 0,
+  preorders: 0,
   marketingConsent: false,
+  latestOrder: null,
 };
 
 describe("WhatsApp send: who gets it", () => {
@@ -162,6 +164,13 @@ describe("WhatsApp send: who gets it", () => {
     expect(run("customers")).toEqual([false, true, true, false]);
     expect(run("bought")).toEqual([false, true, false, false]);
     expect(run("notBought")).toEqual([false, false, true, true]);
+    expect(run("preorder")).toEqual([false, false, false, false]);
+    expect(
+      contactMatches(
+        contact({ customer: { ...customerPart, orders: 1, preorders: 1 } }),
+        { group: "preorder" },
+      ),
+    ).toBe(true);
     expect(run("noAddress")).toEqual([true, false, false, true]);
     expect(run("addressShared")).toEqual([false, false, false, false]);
   });
@@ -224,6 +233,49 @@ describe("WhatsApp send: who gets it", () => {
     expect(campaignParams([{ kind: "insiderCode" }], customer, context)).toBe(
       null,
     );
+  });
+
+  it("fills order values from their latest order, or leaves them out", () => {
+    const order = {
+      number: "ONW1021",
+      status: "confirmed",
+      total: "₹4,150",
+      items: "OnWei Flow Hot-shot x 1",
+    };
+    const buyer = {
+      id: null,
+      fullName: "Rahul Verma",
+      insiderCode: null,
+      order,
+    };
+    expect(
+      campaignParams(
+        [
+          { kind: "firstName" },
+          { kind: "orderNumber" },
+          { kind: "orderStatus" },
+          { kind: "orderItems" },
+          { kind: "orderTotal" },
+          { kind: "orderLink" },
+        ],
+        buyer,
+        context,
+      ),
+    ).toEqual([
+      "Rahul",
+      "ONW1021",
+      "confirmed",
+      "OnWei Flow Hot-shot x 1",
+      "₹4,150",
+      "https://www.onwei.in/account/orders/ONW1021",
+    ]);
+    expect(
+      campaignParams(
+        [{ kind: "orderNumber" }],
+        { ...buyer, order: null },
+        context,
+      ),
+    ).toBe(null);
   });
 
   it("describes the selection in plain words", () => {

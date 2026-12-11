@@ -25,6 +25,7 @@ import {
   type ContactSelection,
 } from "./campaignFill";
 import {
+  type ContactOrder,
   loadContacts,
   resolveSelection,
   sendAllowed,
@@ -49,6 +50,8 @@ export interface CampaignMember {
   id: string | null;
   fullName: string;
   insiderCode: string | null;
+  /** Their latest paid order, for order values. */
+  order?: ContactOrder | null;
 }
 
 export function contactAsMember(contact: WhatsAppContact): CampaignMember {
@@ -56,6 +59,7 @@ export function contactAsMember(contact: WhatsAppContact): CampaignMember {
     id: contact.insider?.id ?? null,
     fullName: contact.name,
     insiderCode: contact.insider?.code ?? null,
+    order: contact.customer?.latestOrder ?? null,
   };
 }
 
@@ -95,6 +99,23 @@ export function campaignParams(
         case "addressToken":
           value = member.id
             ? createInsiderLinkToken("address", member.id, context.secret)
+            : null;
+          break;
+        case "orderNumber":
+          value = member.order?.number ?? null;
+          break;
+        case "orderStatus":
+          value = member.order?.status ?? null;
+          break;
+        case "orderItems":
+          value = cleanFillText(member.order?.items ?? "") || null;
+          break;
+        case "orderTotal":
+          value = member.order?.total ?? null;
+          break;
+        case "orderLink":
+          value = member.order
+            ? `${context.siteUrl.replace(/\/$/, "")}/account/orders/${member.order.number}`
             : null;
           break;
         case "text":
