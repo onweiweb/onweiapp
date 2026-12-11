@@ -56,7 +56,7 @@ export function NewsletterForm() {
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         placeholder="EMAIL ADDRESS"
-        className="h-11 w-full rounded-[31.25rem] border border-onwei-beige bg-transparent px-5 font-cta text-[0.75rem] uppercase desk:h-12 desk:text-cta text-onwei-beige placeholder:text-onwei-beige placeholder:opacity-100 focus:outline-none"
+        className="h-11 w-full rounded-[31.25rem] border border-onwei-beige bg-transparent px-5 font-cta text-[0.75rem] uppercase desk:h-12 desk:text-cta text-onwei-beige placeholder:text-onwei-beige placeholder:opacity-100 focus:outline-none focus:shadow-[inset_0_0_0_1px_currentColor] hover:shadow-[inset_0_0_0_1px_currentColor]"
       />
       <ConsentCheckbox
         checked={consent}

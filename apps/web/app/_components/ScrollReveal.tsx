@@ -11,10 +11,10 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 // Offsets are rem so the travel scales with the fluid root size.
 const VARIANTS = {
-  "fade-up": { opacity: 0, y: "1.5rem" },
+  "fade-up": { opacity: 0, y: "0.75rem" },
   fade: { opacity: 0 },
   "scale-in": { opacity: 0, scale: 0.96, y: "0.75rem" },
-  "slide-in": { opacity: 0, x: "4rem" },
+  "slide-in": { opacity: 0, x: "1.5rem" },
 } as const;
 
 // Shared reveal-on-scroll wrapper so this isn't hand-rolled in every section
@@ -49,8 +49,16 @@ export function ScrollReveal({
       className={className}
       initial={reduceMotion ? false : VARIANTS[variant]}
       whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-      viewport={{ once: true, amount: 0.15, margin: "0px 0px -8% 0px" }}
-      transition={{ duration: 0.7, ease: EASE, delay }}
+      // Starts just before the section scrolls into view and runs quickly,
+      // so content is already there when you arrive (owner, 2026-12-11: the
+      // 0.7s reveals with stagger delays made the site feel sluggish).
+      // Stagger delays are kept but halved and capped.
+      viewport={{ once: true, amount: 0, margin: "0px 0px 15% 0px" }}
+      transition={{
+        duration: 0.35,
+        ease: EASE,
+        delay: Math.min(delay / 2, 0.08),
+      }}
     >
       {children}
     </MotionTag>

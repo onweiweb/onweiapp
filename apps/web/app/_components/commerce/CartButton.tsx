@@ -19,7 +19,7 @@ export function CartButton({
       type="button"
       onClick={() => setOpen(true)}
       aria-label={count ? `Bag, ${count} item${count === 1 ? "" : "s"}` : "Bag"}
-      className={className}
+      className={`ui-icon ${className ?? ""}`}
     >
       {children}
       {count > 0 ? (

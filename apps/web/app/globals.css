@@ -205,3 +205,124 @@ body {
     animation: none;
   }
 }
+
+/*
+ * Interaction feedback (owner, 2026-12-11: links and buttons didn't look
+ * clickable and taps felt sluggish). In the base layer with zero-specificity
+ * :where(), so any component's own utilities still win. Hover effects only
+ * run on devices with a mouse; phones get the press effect.
+ *   - Hand cursor on everything clickable (Tailwind v4 gives buttons the arrow).
+ *   - Buttons and pill links: a light wash of their own text colour on hover,
+ *     so it works on navy, beige and outline buttons alike.
+ *   - Text links: underline on hover. Photo links (product cards): the photo
+ *     zooms in slightly.
+ *   - Press: buttons, pills and cards shrink a touch; text links dim.
+ *   - Keyboard focus: a ring in the element's own text colour.
+ */
+@layer base {
+  :where(
+    button:not(:disabled),
+    [role="button"],
+    summary,
+    select,
+    label[for],
+    input[type="checkbox"],
+    input[type="radio"],
+    input[type="file"]
+  ) {
+    cursor: pointer;
+  }
+  :where(button, select, input):disabled {
+    cursor: not-allowed;
+  }
+
+  :where(a[href], button, [role="button"], summary, .ui-btn) {
+    transition:
+      box-shadow 150ms ease-out,
+      opacity 150ms ease-out,
+      scale 120ms ease-out,
+      text-decoration-color 150ms ease-out;
+  }
+  :where(a[href]) :where(img) {
+    transition: scale 300ms ease-out;
+  }
+
+  @media (hover: hover) {
+    /* The tint sits in a custom property so a browser without color-mix
+       drops the whole shadow (no tint) instead of painting it solid. */
+    :where(
+      button:not(:disabled):not([class~="underline"]):not(.ui-icon),
+      [role="button"],
+      summary,
+      select,
+      .ui-btn
+    ) {
+      --ui-tint: color-mix(in srgb, currentColor 16%, transparent);
+    }
+    :where(
+      button:not(:disabled):not([class~="underline"]):not(.ui-icon),
+      [role="button"],
+      summary,
+      select,
+      .ui-btn
+    ):hover {
+      box-shadow: inset 0 0 0 100vmax var(--ui-tint);
+    }
+    /* Text links, and buttons drawn as underlined text: an underline
+       appears, or a thicker one when it's already underlined. */
+    :where(
+      a[href]:not(.ui-btn):not(:has(img, svg, picture, video)),
+      button[class~="underline"]:not(:disabled)
+    ):hover {
+      text-decoration-line: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.2em;
+    }
+    :where(a[href]:not(.ui-btn):has(img, svg, picture)):hover {
+      opacity: 0.85;
+    }
+    :where(a[href]:has(img)):hover :where(img) {
+      scale: 1.03;
+    }
+    /* Icon buttons and icon links (search, account, bag, socials) grow a
+       little instead of a tint box. */
+    :where(.ui-icon:not(:disabled)):hover {
+      scale: 1.12;
+      opacity: 1;
+    }
+  }
+
+  :where(
+    button:not(:disabled),
+    [role="button"],
+    summary,
+    .ui-btn,
+    a[href]:has(img, svg),
+    .ui-icon
+  ):active {
+    scale: 0.97;
+  }
+  :where(a[href]:not(.ui-btn):not(:has(img, svg))):active {
+    opacity: 0.6;
+  }
+
+  :where(
+    a[href],
+    button,
+    [role="button"],
+    summary,
+    select,
+    input,
+    textarea
+  ):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(a[href], button, [role="button"], summary, .ui-btn):active,
+    :where(a[href]:has(img)):hover :where(img) {
+      scale: none;
+    }
+  }
+}

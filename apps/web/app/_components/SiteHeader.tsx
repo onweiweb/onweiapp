@@ -99,7 +99,7 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
             <Link
               href="/account"
               aria-label="Account"
-              className="relative block h-[0.875rem] w-[0.875rem] after:absolute after:-inset-3.5 after:content-['']"
+              className="ui-icon relative block h-[0.875rem] w-[0.875rem] after:absolute after:-inset-3.5 after:content-['']"
             >
               <Image
                 src={`${dir}/icon-user-1.svg`}
@@ -163,7 +163,7 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
               <Link
                 href="/account"
                 aria-label="Account"
-                className="relative block h-[1.125rem] w-[1.125rem]"
+                className="ui-icon relative block h-[1.125rem] w-[1.125rem]"
               >
                 <Image
                   src={`${dir}/icon-user-1.svg`}

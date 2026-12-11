@@ -487,7 +487,7 @@ export default async function AboutPage() {
                   ? "/ontheway#join-onwei-insiders"
                   : "/collection/all"
               }
-              className="rounded-[1.875rem] bg-onwei-blue px-6 py-3 font-grotesk text-body uppercase text-onwei-beige"
+              className="ui-btn rounded-[1.875rem] bg-onwei-blue px-6 py-3 font-grotesk text-body uppercase text-onwei-beige"
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.97 }}
             >

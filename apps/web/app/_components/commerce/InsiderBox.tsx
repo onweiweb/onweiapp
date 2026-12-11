@@ -10,7 +10,7 @@ import { looksLikeInsiderId, looksLikePhone, SignInPanel } from "./SignInPanel";
 const BOX =
   "flex flex-col gap-2 rounded-[0.75rem] border border-onwei-blue px-3 py-2.5 font-grotesk text-[length:max(0.8125rem,11px)] text-onwei-blue";
 const INPUT =
-  "h-10 min-w-0 flex-1 rounded-full border border-onwei-blue bg-onwei-white px-4 font-grotesk text-[length:max(0.875rem,16px)] text-onwei-blue placeholder:text-onwei-blue/50";
+  "h-10 w-full min-w-0 rounded-full desk:flex-1 border border-onwei-blue bg-onwei-white px-4 font-grotesk text-[length:max(0.875rem,16px)] text-onwei-blue placeholder:text-onwei-blue/50";
 const BUTTON =
   "h-10 shrink-0 rounded-full bg-onwei-blue px-5 font-grotesk text-[length:max(0.75rem,11px)] uppercase text-onwei-beige disabled:opacity-60";
 
@@ -139,7 +139,9 @@ export function InsiderBox() {
             <span className="font-bold">Insider?</span> Log in for your
             exclusive offers.
           </label>
-          <div className="flex gap-2">
+          {/* Field on its own line on phones so the whole hint shows
+              (owner, 2026-12-11: "mobile or email" was cut off). */}
+          <div className="flex flex-col gap-2 desk:flex-row">
             <input
               id={inputId}
               value={id}

@@ -14,6 +14,8 @@ import {
   type ReactNode,
 } from "react";
 import { CART_ERRORS, codeMessage } from "../../../lib/messages/commerce";
+import { track } from "../../../lib/analytics/track";
+import { SLOW_MS, connectionType } from "../../../lib/analytics/speed";
 
 /** A product card's "add to cart" when the product has several options. */
 export interface QuickChoice {
@@ -58,10 +60,15 @@ const CartContext = createContext<CartState | null>(null);
 // Pages that never show the bag (waitlist mode pages, private links).
 const QUIET_PREFIXES = ["/ontheway", "/insider"];
 
+// Whether the shopper is signed in, for the speed report.
+let signedInNow = false;
+
 async function call<T>(
   url: string,
   init?: RequestInit,
 ): Promise<(T & { ok: boolean; reason?: string }) | null> {
+  const started = performance.now();
+  let failed = true;
   try {
     const response = await fetch(url, {
       ...init,
@@ -69,9 +76,24 @@ async function call<T>(
     });
     if (!response.headers.get("content-type")?.includes("application/json"))
       return null;
-    return (await response.json()) as T & { ok: boolean; reason?: string };
+    const data = (await response.json()) as T & {
+      ok: boolean;
+      reason?: string;
+    };
+    failed = false;
+    return data;
   } catch {
     return null;
+  } finally {
+    const ms = Math.round(performance.now() - started);
+    if (failed || ms > SLOW_MS)
+      track("slow_request", {
+        path: new URL(url, window.location.href).pathname,
+        ms,
+        failed,
+        signed_in: signedInNow,
+        connection: connectionType(),
+      });
   }
 }
 
@@ -122,6 +144,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setSession(next);
     return next;
   }, []);
+
+  useEffect(() => {
+    signedInNow = Boolean(session?.signedIn);
+  }, [session]);
 
   useEffect(() => {
     if (quiet) return;

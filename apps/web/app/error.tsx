@@ -33,7 +33,7 @@ export default function Error({
         </button>
         <Link
           href="/"
-          className="rounded-[1.875rem] border border-onwei-blue px-6 py-3 font-grotesk text-label uppercase text-onwei-blue"
+          className="ui-btn rounded-[1.875rem] border border-onwei-blue px-6 py-3 font-grotesk text-label uppercase text-onwei-blue"
         >
           Go home
         </Link>

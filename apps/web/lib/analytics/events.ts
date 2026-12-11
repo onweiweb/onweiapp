@@ -19,6 +19,31 @@ export interface AnalyticsEvents {
   submit_failed: { form_name: string; error: string };
   form_abandoned: { form_name: string; last_field: string };
 
+  // Speed (lib/analytics/speed.ts). Only slow cases are sent.
+  /** A tap on a link took over 3s to show the next page, or never did. */
+  slow_navigation: {
+    from_path: string;
+    to_path: string;
+    ms: number;
+    gave_up: boolean;
+    connection: string;
+  };
+  /** A bag or sign-in call took over 3s, or failed. */
+  slow_request: {
+    path: string;
+    ms: number;
+    failed: boolean;
+    signed_in: boolean;
+    connection: string;
+  };
+  /** Page speed numbers (Core Web Vitals), only when rated poor. */
+  web_vital: {
+    name: string;
+    value: number;
+    page_path: string;
+    connection: string;
+  };
+
   // Shop events. Defined now, sent by the pages that exist today.
   product_viewed: {
     product_id: string;

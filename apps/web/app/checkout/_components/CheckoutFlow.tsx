@@ -292,7 +292,7 @@ export function CheckoutFlow({
         </p>
         <Link
           href="/insiders"
-          className="rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
+          className="ui-btn rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
         >
           Become an Insider
         </Link>
@@ -311,7 +311,7 @@ export function CheckoutFlow({
         </p>
         <Link
           href="/collection/all"
-          className="rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
+          className="ui-btn rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
         >
           See what&apos;s on pre-order
         </Link>
@@ -330,7 +330,7 @@ export function CheckoutFlow({
         </p>
         <Link
           href="/collection/all"
-          className="rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
+          className="ui-btn rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
         >
           Shop all
         </Link>

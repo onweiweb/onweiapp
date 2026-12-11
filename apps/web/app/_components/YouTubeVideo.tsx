@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Image from "@/_components/ScaledImage";
 
 /**
- * Poster first. The video starts by itself, muted and looping, once it
- * scrolls near the screen (owner, 2026-12-11; browsers only allow muted
- * autoplay), so nothing from YouTube loads for visitors who never get there.
+ * Poster first. On computers the video starts by itself, muted and looping,
+ * once it scrolls near the screen (owner, 2026-12-11; browsers only allow
+ * muted autoplay), so nothing from YouTube loads for visitors who never get
+ * there. Phones keep the play button, to save mobile data.
  * Visitors who ask for less motion get the play button instead. `embedUrl` is
  * built on the server from the link in admin (youtubeEmbedUrl in core); null
  * shows the poster alone, with no play button.
@@ -49,6 +50,9 @@ export function YouTubeVideo({
     const element = box.current;
     if (!embedUrl || !element || playing) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Computers only: on phones a looping video used about 4MB of mobile
+    // data in its first seconds (owner, 2026-12-11), so phones tap to play.
+    if (!window.matchMedia("(min-width: 48rem)").matches) return;
     // A copy hidden at this width (desktop or phone version) never
     // intersects, so only the visible one loads.
     const observer = new IntersectionObserver(

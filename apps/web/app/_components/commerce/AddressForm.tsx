@@ -13,7 +13,7 @@ type Field =
   "fullName" | "phone" | "line1" | "line2" | "city" | "state" | "postalCode";
 
 const INPUT =
-  "h-12 w-full rounded-full border bg-onwei-white px-5 font-grotesk text-[length:max(0.9375rem,16px)] text-onwei-blue placeholder:text-onwei-blue/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-onwei-blue";
+  "h-12 w-full rounded-full border bg-onwei-white px-5 font-grotesk text-[length:max(0.9375rem,16px)] text-onwei-blue placeholder:text-onwei-blue/50 focus:outline-none focus:shadow-[inset_0_0_0_1px_currentColor] hover:shadow-[inset_0_0_0_1px_currentColor] focus-visible:ring-2 focus-visible:ring-onwei-blue";
 const LABEL =
   "font-grotesk text-[length:max(0.75rem,11px)] uppercase tracking-[0.04em]";
 

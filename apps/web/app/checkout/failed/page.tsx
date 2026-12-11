@@ -127,7 +127,7 @@ export default async function CheckoutFailedPage({
           ) : (
             <Link
               href={preorder ? "/collection/all" : "/checkout"}
-              className="flex h-12 w-fit items-center justify-center rounded-full bg-onwei-blue px-7 font-grotesk text-[length:max(0.8125rem,11px)] uppercase tracking-[0.04em] text-onwei-beige"
+              className="ui-btn flex h-12 w-fit items-center justify-center rounded-full bg-onwei-blue px-7 font-grotesk text-[length:max(0.8125rem,11px)] uppercase tracking-[0.04em] text-onwei-beige"
             >
               Start again
             </Link>

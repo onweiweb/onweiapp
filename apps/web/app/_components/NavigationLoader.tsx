@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { SquiggleLoader } from "./SquiggleLoader";
+import { track } from "../../lib/analytics/track";
+import { SLOW_MS, connectionType } from "../../lib/analytics/speed";
 
 // Shows the squiggle loader over a lightly faded page from the moment a
 // shopper taps a link (or submits a search) until the next page is on
@@ -43,6 +45,8 @@ export function NavigationLoader() {
   const [visible, setVisible] = useState(false);
   const showTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const giveUpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // When the tap happened and where it was going, for the speed report.
+  const pending = useRef<{ at: number; from: string; to: string } | null>(null);
 
   function clear() {
     if (showTimer.current) clearTimeout(showTimer.current);
@@ -58,19 +62,51 @@ export function NavigationLoader() {
     setLastUrl(url);
     setVisible(false);
   }
-  useEffect(() => clear, [url]);
+  useEffect(() => {
+    const tap = pending.current;
+    pending.current = null;
+    if (tap) {
+      const ms = Math.round(performance.now() - tap.at);
+      if (ms > SLOW_MS)
+        track("slow_navigation", {
+          from_path: tap.from,
+          to_path: tap.to,
+          ms,
+          gave_up: false,
+          connection: connectionType(),
+        });
+    }
+    return clear;
+  }, [url]);
 
   useEffect(() => {
-    function start() {
+    function start(to: string) {
       clear();
+      pending.current = {
+        at: performance.now(),
+        from: window.location.pathname,
+        to,
+      };
       showTimer.current = setTimeout(() => setVisible(true), SHOW_AFTER_MS);
       giveUpTimer.current = setTimeout(() => {
         clear();
         setVisible(false);
+        const tap = pending.current;
+        pending.current = null;
+        if (tap)
+          track("slow_navigation", {
+            from_path: tap.from,
+            to_path: tap.to,
+            ms: GIVE_UP_MS,
+            gave_up: true,
+            connection: connectionType(),
+          });
       }, GIVE_UP_MS);
     }
     function onClick(event: MouseEvent) {
-      if (isInternalNavigation(event)) start();
+      if (!isInternalNavigation(event)) return;
+      const link = (event.target as Element).closest("a");
+      start(link ? new URL(link.href).pathname : "");
     }
     function onSubmit(event: SubmitEvent) {
       const form = event.target as HTMLFormElement | null;
@@ -78,11 +114,12 @@ export function NavigationLoader() {
       // handled in the page show their own progress.
       if (event.defaultPrevented || !form) return;
       if ((form.method || "get").toLowerCase() !== "get") return;
-      start();
+      start(new URL(form.action || window.location.href).pathname);
     }
     // A page restored from the back/forward cache must not keep it up.
     function onPageShow() {
       clear();
+      pending.current = null;
       setVisible(false);
     }
     document.addEventListener("click", onClick, true);

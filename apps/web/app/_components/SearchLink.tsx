@@ -55,7 +55,7 @@ export function SearchLink({ className = "" }: { className?: string }) {
           );
           setOpen((value) => !value);
         }}
-        className={`relative z-30 block after:absolute after:-inset-3 after:content-[''] ${className}`}
+        className={`ui-icon relative z-30 block after:absolute after:-inset-3 after:content-[''] ${className}`}
       >
         <svg
           viewBox="0 0 24 24"

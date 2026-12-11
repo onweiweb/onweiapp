@@ -32,7 +32,7 @@ export function HelpCard({ title, body }: { title: string; body: string }) {
       </div>
       <Link
         href="/contact"
-        className="shrink-0 rounded-full border border-onwei-beige px-5 py-2 font-grotesk text-[length:max(0.75rem,11px)] uppercase"
+        className="ui-btn shrink-0 rounded-full border border-onwei-beige px-5 py-2 font-grotesk text-[length:max(0.75rem,11px)] uppercase"
       >
         Contact us
       </Link>

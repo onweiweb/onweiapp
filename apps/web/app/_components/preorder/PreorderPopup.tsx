@@ -326,7 +326,7 @@ function Body({
     <Link
       href="/collection/all"
       onClick={onClose}
-      className={`flex items-center justify-center rounded-full bg-onwei-blue font-display font-medium uppercase text-onwei-white ${mobile ? "w-full px-6 py-4 text-[length:max(0.9375rem,13px)] tracking-[0.06em]" : "w-[21.25rem] px-10 py-5 text-[length:max(1rem,13px)] tracking-[0.06em]"}`}
+      className={`ui-btn flex items-center justify-center rounded-full bg-onwei-blue font-display font-medium uppercase text-onwei-white ${mobile ? "w-full px-6 py-4 text-[length:max(0.9375rem,13px)] tracking-[0.06em]" : "w-[21.25rem] px-10 py-5 text-[length:max(1rem,13px)] tracking-[0.06em]"}`}
     >
       Pre-order now
     </Link>

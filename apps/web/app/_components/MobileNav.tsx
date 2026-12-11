@@ -75,7 +75,7 @@ export function MobileNav({
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={open ? "Close menu" : "Open menu"}
-        className={`relative z-30 -ml-2 flex size-11 items-center justify-center ${inverted ? "text-onwei-green" : "text-onwei-blue"}`}
+        className={`ui-icon relative z-30 -ml-2 flex size-11 items-center justify-center ${inverted ? "text-onwei-green" : "text-onwei-blue"}`}
       >
         {/* Hamburger, an X while open (owner, 2026-12-10). */}
         <svg
@@ -168,7 +168,7 @@ export function MobileNav({
                       role="menuitem"
                       href={item.href}
                       onClick={close}
-                      className={`flex min-h-[2.75rem] items-center justify-center rounded-full border px-3 font-grotesk text-[length:max(0.75rem,11px)] uppercase tracking-[0.04em] ${
+                      className={`ui-btn flex min-h-[2.75rem] items-center justify-center rounded-full border px-3 font-grotesk text-[length:max(0.75rem,11px)] uppercase tracking-[0.04em] ${
                         inverted
                           ? "border-onwei-blue text-onwei-blue"
                           : "border-onwei-beige/40 text-onwei-beige"

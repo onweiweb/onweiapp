@@ -109,13 +109,13 @@ export default async function CheckoutSuccessPage({
           <div className="flex flex-wrap gap-3">
             <Link
               href="/collection/all"
-              className="flex h-12 items-center rounded-full bg-onwei-blue px-7 font-grotesk text-[length:max(0.8125rem,11px)] uppercase tracking-[0.04em] text-onwei-beige"
+              className="ui-btn flex h-12 items-center rounded-full bg-onwei-blue px-7 font-grotesk text-[length:max(0.8125rem,11px)] uppercase tracking-[0.04em] text-onwei-beige"
             >
               Continue shopping
             </Link>
             <Link
               href={`/account/orders/${order.orderNumber}`}
-              className="flex h-12 items-center rounded-full border border-onwei-blue px-7 font-grotesk text-[length:max(0.8125rem,11px)] uppercase tracking-[0.04em]"
+              className="ui-btn flex h-12 items-center rounded-full border border-onwei-blue px-7 font-grotesk text-[length:max(0.8125rem,11px)] uppercase tracking-[0.04em]"
             >
               Track your order
             </Link>

@@ -103,7 +103,7 @@ export default async function AccountPage({
               key={t.id}
               href={`/account?tab=${t.id}`}
               aria-current={t.id === tab ? "page" : undefined}
-              className={`rounded-full px-5 py-2 font-grotesk text-[length:max(0.75rem,11px)] uppercase ${t.id === tab ? "bg-onwei-blue text-onwei-beige" : "border border-onwei-blue"}`}
+              className={`ui-btn rounded-full px-5 py-2 font-grotesk text-[length:max(0.75rem,11px)] uppercase ${t.id === tab ? "bg-onwei-blue text-onwei-beige" : "border border-onwei-blue"}`}
             >
               {t.label}
             </Link>
@@ -225,7 +225,7 @@ async function Orders({ customerId }: { customerId: string }) {
         </p>
         <Link
           href="/collection/all"
-          className="rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
+          className="ui-btn rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
         >
           Start shopping
         </Link>
@@ -345,7 +345,7 @@ function InviteCard({
         href={`https://wa.me/?text=${encodeURIComponent(message)}`}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex h-12 w-fit items-center justify-center rounded-full bg-onwei-blue px-7 font-grotesk text-[length:max(0.8125rem,11px)] uppercase tracking-[0.04em] text-onwei-beige"
+        className="ui-btn flex h-12 w-fit items-center justify-center rounded-full bg-onwei-blue px-7 font-grotesk text-[length:max(0.8125rem,11px)] uppercase tracking-[0.04em] text-onwei-beige"
       >
         Share on WhatsApp
       </a>

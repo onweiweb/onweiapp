@@ -154,7 +154,7 @@ function Line({ line }: { line: CartLineView }) {
             aria-label={`Remove ${line.productName}`}
             disabled={busy}
             onClick={() => setQuantity(line.variantId, 0)}
-            className="flex size-9 items-center justify-center text-onwei-blue/70 hover:text-onwei-blue"
+            className="flex h-9 items-center gap-1 rounded-full px-2 font-grotesk text-[length:max(0.75rem,11px)] uppercase text-onwei-blue"
           >
             <svg
               viewBox="0 0 24 24"
@@ -166,6 +166,7 @@ function Line({ line }: { line: CartLineView }) {
             >
               <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
             </svg>
+            Remove
           </button>
         </div>
       </div>
@@ -400,7 +401,7 @@ function EmptyCart({
         <Link
           href="/collection/all"
           onClick={onClose}
-          className="rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
+          className="ui-btn rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
         >
           See what&apos;s on pre-order
         </Link>
@@ -425,7 +426,7 @@ function EmptyCart({
       <Link
         href="/collection/pickleball"
         onClick={onClose}
-        className="rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
+        className="ui-btn rounded-full bg-onwei-blue px-6 py-3 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-beige"
       >
         Shop pickleball
       </Link>
@@ -434,15 +435,7 @@ function EmptyCart({
 }
 
 export function CartDrawer() {
-  const {
-    cart,
-    open,
-    setOpen,
-    notice,
-    clearNotice,
-    freeShippingThreshold,
-    updating,
-  } = useCart();
+  const { cart, open, setOpen, notice, clearNotice, updating } = useCart();
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
 
@@ -506,6 +499,17 @@ export function CartDrawer() {
           >
             Cart
           </h2>
+          {/* Owner, 2026-12-11: shoppers couldn't tell how to go back and
+              add something else. */}
+          {!empty ? (
+            <Link
+              href="/collection/all"
+              onClick={close}
+              className="ml-auto mr-2 font-grotesk text-[length:max(0.8125rem,11px)] uppercase text-onwei-blue underline underline-offset-4"
+            >
+              Keep shopping
+            </Link>
+          ) : null}
           <button
             type="button"
             onClick={close}
@@ -602,10 +606,6 @@ export function CartDrawer() {
                   Remove the items marked above to check out.
                 </p>
               )}
-              <p className="text-center font-grotesk text-[length:max(0.75rem,11px)] uppercase text-onwei-blue">
-                Free shipping on orders over{" "}
-                {rupees(freeShippingThreshold ?? cart.freeShippingThreshold)}
-              </p>
             </div>
           </>
         )}

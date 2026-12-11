@@ -83,7 +83,7 @@ export default async function JournalArticlePage({
               event: "blog_nav_clicked",
               props: { target: "back_to_blogs", source: "post" },
             }}
-            className="group inline-flex w-fit items-center gap-2 rounded-[1.875rem] border border-onwei-blue px-4 py-2 font-grotesk text-[length:max(0.75rem,11px)] uppercase leading-none text-onwei-blue transition-colors hover:bg-onwei-blue hover:text-onwei-beige desk:px-5 desk:py-2.5"
+            className="ui-btn group inline-flex w-fit items-center gap-2 rounded-[1.875rem] border border-onwei-blue px-4 py-2 font-grotesk text-[length:max(0.75rem,11px)] uppercase leading-none text-onwei-blue transition-colors hover:bg-onwei-blue hover:text-onwei-beige desk:px-5 desk:py-2.5"
           >
             <svg
               width="16"

@@ -249,6 +249,7 @@ export async function SiteFooter({
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label="Onwei on Instagram"
+                          className="ui-icon block"
                         >
                           <InstagramIcon />
                         </a>
@@ -259,6 +260,7 @@ export async function SiteFooter({
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label="Onwei on LinkedIn"
+                          className="ui-icon block"
                         >
                           <LinkedInIcon />
                         </a>
@@ -269,6 +271,7 @@ export async function SiteFooter({
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label="Onwei on Facebook"
+                          className="ui-icon block"
                         >
                           <FacebookIcon />
                         </a>
@@ -279,6 +282,7 @@ export async function SiteFooter({
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label="Onwei on YouTube"
+                          className="ui-icon block"
                         >
                           <YouTubeIcon />
                         </a>
@@ -289,6 +293,7 @@ export async function SiteFooter({
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label="Onwei on Spotify"
+                          className="ui-icon block"
                         >
                           <SpotifyIcon />
                         </a>
