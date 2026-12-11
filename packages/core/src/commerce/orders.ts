@@ -25,6 +25,7 @@ import { variantLabelOf } from "./variantLabel";
 import { leadImageInclude, leadImageUrl } from "./leadImage";
 import { isValidEmail } from "../validation/email";
 import { getCustomerIdentity } from "./customerIdentity";
+import type { MetaAdsContext } from "../analytics/metaPurchase";
 import { codAllowedFor, getStoreSettings } from "./storeSettings";
 
 /**
@@ -139,6 +140,32 @@ export async function supersedePendingOrders(
   }
 }
 
+/** Where the shopper came from on the visit they bought in. */
+export interface OrderSource {
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
+  utmContent?: string | null;
+  referrerHost?: string | null;
+  landingPage?: string | null;
+}
+
+/** Trimmed and capped, empty values left out. */
+export function cleanOrderSource(
+  source: OrderSource | null | undefined,
+): Record<keyof OrderSource, string | null> {
+  const clean = (value: string | null | undefined, max = 200) =>
+    value?.trim().slice(0, max) || null;
+  return {
+    utmSource: clean(source?.utmSource),
+    utmMedium: clean(source?.utmMedium),
+    utmCampaign: clean(source?.utmCampaign),
+    utmContent: clean(source?.utmContent),
+    referrerHost: clean(source?.referrerHost),
+    landingPage: clean(source?.landingPage, 500),
+  };
+}
+
 export async function placeOrder(input: {
   customerId: string;
   addressId: string;
@@ -151,6 +178,10 @@ export async function placeOrder(input: {
    * in at checkout and editable; required when the account has no email.
    */
   email?: string | null;
+  /** Where the shopper came from on this visit (sales by source). */
+  source?: OrderSource | null;
+  /** Browser details for Meta's Conversions API; null when declined. */
+  metaAds?: MetaAdsContext | null;
 }): Promise<PlaceOrderResult> {
   // Only orders that never reached Razorpay; the clean-up job checks the
   // rest with Razorpay first (no slow calls here, at checkout).
@@ -386,6 +417,12 @@ export async function placeOrder(input: {
                 snapshot as unknown as Prisma.InputJsonValue,
               contactEmail,
               contactPhone: identity.phone ?? (address.phone || null),
+              ...cleanOrderSource(input.source),
+              ...(input.metaAds
+                ? {
+                    metaAds: input.metaAds as unknown as Prisma.InputJsonValue,
+                  }
+                : {}),
               couponCode: couponDiscounts.map((d) => d.code).join(", ") || null,
               reservationExpiresAt: isCod ? null : holdUntil,
               items: {

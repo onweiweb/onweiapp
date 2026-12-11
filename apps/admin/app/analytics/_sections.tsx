@@ -54,7 +54,7 @@ export function Section({
   );
 }
 
-function Bar({ fraction }: { fraction: number }) {
+export function Bar({ fraction }: { fraction: number }) {
   return (
     <div className="h-2 w-full rounded-full bg-onwei-beige">
       <div
@@ -97,7 +97,7 @@ function fetchedAtLabel(at: number) {
  * Loads one report and shows it, or a plain-language message if PostHog is
  * down, so one failing report never takes the rest of the page with it.
  */
-async function ReportSection<T>({
+export async function ReportSection<T>({
   title,
   help,
   load,

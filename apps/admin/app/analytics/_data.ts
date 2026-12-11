@@ -3,6 +3,10 @@ import { cache } from "react";
 import {
   getBlogReport,
   getDeviceSplit,
+  getJourneys,
+  getProductInterest,
+  getShopFunnel,
+  getVisitsBySource,
   getEngagement,
   getFormFunnels,
   getLocations,
@@ -87,3 +91,23 @@ export const topPages = cachedReport("top-pages", getTopPages);
 export const forms = cachedReport("forms", getFormFunnels);
 export const locations = cachedReport("locations", getLocations);
 export const blog = cachedReport("blog", getBlogReport);
+
+// Shop and journeys view (owner, 2026-12-11).
+export const funnelAll = cachedReport("funnel-all", (o) =>
+  getShopFunnel({ ...o, split: "none" }),
+);
+export const funnelDevice = cachedReport("funnel-device", (o) =>
+  getShopFunnel({ ...o, split: "device" }),
+);
+export const funnelSource = cachedReport("funnel-source", (o) =>
+  getShopFunnel({ ...o, split: "source" }),
+);
+export const journeys = cachedReport("journeys", getJourneys);
+export const productInterest = cachedReport(
+  "product-interest",
+  getProductInterest,
+);
+export const visitsBySource = cachedReport(
+  "visits-by-source",
+  getVisitsBySource,
+);

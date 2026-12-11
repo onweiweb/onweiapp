@@ -2,7 +2,11 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { getFirstTouch, getVisitId } from "../../lib/analytics/attribution";
+import {
+  getFirstTouch,
+  getLandingPage,
+  getVisitId,
+} from "../../lib/analytics/attribution";
 import { pageTypeFromPath } from "../../lib/analytics/pageType";
 import { markAnalyticsReady, track } from "../../lib/analytics/track";
 
@@ -65,6 +69,7 @@ export function AnalyticsProvider() {
   useEffect(() => {
     // Remember where this visit came from even when analytics itself is off,
     // so a signup can still be tagged with it.
+    getLandingPage();
     getFirstTouch();
     const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
     if (!key) return;

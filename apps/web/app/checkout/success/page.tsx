@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { formatIstDate, getAccountSummary } from "@onwei/core";
+import { formatIstDate, getAccountSummary, purchaseEventId } from "@onwei/core";
+import { PurchaseBeacon } from "../_components/PurchaseBeacon";
 import { CheckoutShell, HelpCard } from "../_components/CheckoutShell";
 import { loadResultOrder } from "../_components/loadOrder";
 import {
@@ -103,6 +104,14 @@ export default async function CheckoutSuccessPage({
               We&apos;re packing your order now and you&apos;ll get tracking
               details as soon as it ships.
             </p>
+          )}
+          {confirming || paidLate ? null : (
+            <PurchaseBeacon
+              orderNumber={order.orderNumber}
+              eventId={purchaseEventId(order.orderNumber)}
+              total={order.total}
+              paymentMethod={order.paymentMethod === "COD" ? "COD" : "RAZORPAY"}
+            />
           )}
           <OrderProgress status={order.status} />
           <OrderDetailsCard order={order} />

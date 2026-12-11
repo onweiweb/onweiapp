@@ -1,4 +1,9 @@
-import { parseJsonBody, placeOrder } from "@onwei/core";
+import {
+  getClientIp,
+  metaAdsFromRequest,
+  parseJsonBody,
+  placeOrder,
+} from "@onwei/core";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { invalidInput } from "../../_lib/invalidInput";
@@ -14,6 +19,17 @@ const bodySchema = z.object({
   paymentMethod: z.enum(["RAZORPAY", "COD"]),
   expectedTotal: z.number().int().nonnegative(),
   email: z.string().trim().max(200).optional(),
+  // Where the shopper came from on this visit (sales by source).
+  source: z
+    .object({
+      utmSource: z.string().max(200).nullish(),
+      utmMedium: z.string().max(200).nullish(),
+      utmCampaign: z.string().max(200).nullish(),
+      utmContent: z.string().max(200).nullish(),
+      referrerHost: z.string().max(200).nullish(),
+      landingPage: z.string().max(500).nullish(),
+    })
+    .optional(),
 });
 
 export const maxDuration = 30;
@@ -31,6 +47,8 @@ export async function POST(request: Request) {
   const result = await placeOrder({
     customerId,
     ...parsed.data,
+    // Null when the shopper declined ad cookies: Meta then hears nothing.
+    metaAds: metaAdsFromRequest(request, getClientIp(request)),
     razorpay: razorpayConfig(),
   });
   if (!result.ok) {

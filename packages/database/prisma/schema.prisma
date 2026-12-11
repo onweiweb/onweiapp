@@ -460,6 +460,20 @@ model Order {
   cancelReason            String?
   // Set when something needs a person (e.g. paid after the hold expired).
   needsAttention          String?
+  // Where the shopper came from on the visit they bought in (owner,
+  // 2026-12-11), for sales by source: the link's UTM values, the site that
+  // sent them and the first page they saw. All optional.
+  referrerHost            String?
+  utmSource               String?
+  utmMedium               String?
+  utmCampaign             String?
+  utmContent              String?
+  landingPage             String?
+  // Meta ads: the browser details the Conversions API needs (Meta's cookies,
+  // user agent, IP, page), kept so the purchase can be reported when payment
+  // is confirmed (the payment callback has no browser). Null when the
+  // shopper tapped Decline on the cookie bar.
+  metaAds                 Json?
 
   // Pre-orders (docs/COMMERCE_BUILD_PLAN.md section 14a). A pre-order is
   // RESERVED once the reserve is paid and CONFIRMED once the balance is paid.

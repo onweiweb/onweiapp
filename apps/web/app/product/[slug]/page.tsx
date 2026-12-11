@@ -46,6 +46,7 @@ import { VariantPrice, type PriceBlock } from "@/_components/VariantPrice";
 import { FeatureChips } from "@/_components/FeatureChips";
 import { BulletText, PointsText } from "@/_components/PointsText";
 import { TrustStrip } from "@/_components/TrustStrip";
+import { MetaEvent } from "@/_components/MetaEvent";
 
 // Client feedback 2026-12-09 (annotated screenshots, plus the mat content
 // sheet) reworked the info panel: rating only with this product's own
@@ -203,6 +204,15 @@ export default async function ProductPage({
           product_id: product.id,
           product_slug: product.slug,
           category_slug: product.category.slug,
+        }}
+      />
+      <MetaEvent
+        event="ViewContent"
+        params={{
+          content_ids: [product.id],
+          content_type: "product",
+          content_name: product.name,
+          currency: "INR",
         }}
       />
       <JsonLd data={buildProductJsonLd(product)} />

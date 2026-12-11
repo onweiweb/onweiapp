@@ -11,6 +11,7 @@ import {
   getEngagement,
   getFormFunnels,
   getLocations,
+  getShopFunnel,
   getSourceBreakdown,
   getTrafficSummary,
 } from "./queries";
@@ -238,5 +239,34 @@ describe("posthog queries", () => {
     });
     const body = JSON.parse(fetchImpl.mock.calls[0]![1].body as string);
     expect(JSON.stringify(body)).not.toContain("page_type");
+  });
+});
+
+describe("getShopFunnel", () => {
+  it("counts each visit once per step, merging the bag events", async () => {
+    const rows = [
+      ["$pageview", "Mobile", ["a", "b", "c"]],
+      ["product_viewed", "Mobile", ["a", "b"]],
+      ["add_to_cart", "Mobile", ["a"]],
+      ["preorder_clicked", "Mobile", ["a", "b"]],
+      ["purchase_completed", "Mobile", ["a"]],
+    ];
+    const groups = await getShopFunnel({
+      days: 7,
+      split: "device",
+      config,
+      fetchImpl: mockFetch(rows),
+    });
+    expect(groups).toHaveLength(1);
+    const steps = Object.fromEntries(
+      groups[0]!.steps.map((step) => [step.label, step.visits]),
+    );
+    expect(steps).toMatchObject({
+      Visited: 3,
+      "Viewed a product": 2,
+      "Added to bag": 2,
+      "Started checkout": 0,
+      Paid: 1,
+    });
   });
 });

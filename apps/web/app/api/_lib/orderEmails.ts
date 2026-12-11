@@ -1,5 +1,6 @@
 import {
   getOrderDetailById,
+  sendMetaPurchase,
   notifyPreorderConfirmed,
   sendOrderToIthink,
   sendOrderWhatsApp,
@@ -95,6 +96,9 @@ export function sendOrderEmailsInBackground(orderId: string): void {
  */
 export function afterOrderConfirmed(orderId: string): void {
   sendOrderEmailsInBackground(orderId);
+  // Meta learns about the sale from our server too (skipped when the shopper
+  // declined ad cookies).
+  after(() => sendMetaPurchase(orderId));
   const task = async () => {
     try {
       const order = await getOrderDetailById(orderId);

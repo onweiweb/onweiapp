@@ -21,6 +21,11 @@ import {
 import { SignInPanel } from "@/_components/commerce/SignInPanel";
 import { InsidersOnlyPopup } from "@/_components/preorder/InsidersOnlyPopup";
 import { track } from "../../../lib/analytics/track";
+import { metaTrack } from "../../../lib/analytics/metaPixel";
+import {
+  getFirstTouch,
+  getLandingPage,
+} from "../../../lib/analytics/attribution";
 import {
   CHECKOUT_ERRORS,
   deliveryLine,
@@ -256,11 +261,19 @@ export function CheckoutFlow({
   }, [method, providerCart, signedIn]);
 
   useEffect(() => {
-    if (view)
+    if (view) {
       track("checkout_started", {
         item_count: view.itemCount,
         total: view.pricing.total,
       });
+      metaTrack("InitiateCheckout", {
+        currency: "INR",
+        value: view.pricing.total / 100,
+        num_items: view.itemCount,
+        content_type: "product",
+        content_ids: view.lines.map((line) => line.productId),
+      });
+    }
     // Only once per visit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [Boolean(view)]);
@@ -422,6 +435,8 @@ export function CheckoutFlow({
         email: email.trim(),
         paymentMethod: preorder ? "RAZORPAY" : method,
         expectedTotal: view.pricing.total,
+        // This visit's source, for sales by source in admin.
+        source: { ...getFirstTouch(), landingPage: getLandingPage() },
       }),
     }).catch(() => null);
     const data = (await response?.json().catch(() => null)) as {
@@ -461,6 +476,11 @@ export function CheckoutFlow({
       return;
     }
     const orderNumber = data.orderNumber!;
+    track("payment_opened", { total: data.total ?? 0 });
+    metaTrack("AddPaymentInfo", {
+      currency: "INR",
+      value: (data.total ?? 0) / 100,
+    });
     const opened = await openRazorpay({
       keyId: data.razorpay.keyId,
       orderId: data.razorpay.orderId,

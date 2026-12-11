@@ -13,7 +13,13 @@ import {
 } from "./_shell";
 import { SectionSkeleton } from "./_skeleton";
 import { requirePageSession } from "../_lib/requirePageSession";
-import { hrefFor } from "./_links";
+import { hrefFor, shopHref } from "./_links";
+import {
+  FunnelSection,
+  JourneysSection,
+  ProductsSection,
+  SalesBySourceSection,
+} from "./_shopSections";
 import {
   DevicesSection,
   EngagementSection,
@@ -60,12 +66,24 @@ export const maxDuration = 30;
 export default async function AnalyticsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string; type?: string; path?: string }>;
+  searchParams: Promise<{
+    days?: string;
+    type?: string;
+    path?: string;
+    view?: string;
+    split?: string;
+  }>;
 }) {
   await requirePageSession("waitlist:view");
   const params = await searchParams;
   const days = parseDays(params.days);
   const page = parsePage(params.type, params.path);
+  // Shop and journeys (owner, 2026-12-11) sits beside the visitor reports.
+  const shopView = params.view === "shop";
+  const split =
+    params.split === "device" || params.split === "source"
+      ? params.split
+      : "none";
 
   const ownHost = (() => {
     try {
@@ -94,12 +112,39 @@ export default async function AnalyticsPage({
           }
         />
 
+        <nav
+          aria-label="Reports"
+          className="flex gap-1 border-b border-onwei-blue/10"
+        >
+          {[
+            { label: "Visitors", href: hrefFor(days), current: !shopView },
+            {
+              label: "Shop and journeys",
+              href: shopHref(days),
+              current: shopView,
+            },
+          ].map((tab) => (
+            <FilterLink
+              key={tab.label}
+              href={tab.href}
+              current={tab.current}
+              className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab.current ? "border-onwei-blue text-onwei-blue" : "border-transparent text-onwei-blue/60"}`}
+            >
+              {tab.label}
+            </FilterLink>
+          ))}
+        </nav>
+
         <div className="flex flex-col gap-3">
           <nav aria-label="Time range" className="flex flex-wrap gap-2">
             {RANGES.map((r) => (
               <FilterLink
                 key={r.days}
-                href={hrefFor(r.days, activeType)}
+                href={
+                  shopView
+                    ? shopHref(r.days, split)
+                    : hrefFor(r.days, activeType)
+                }
                 current={r.days === days}
                 className={`flex items-center gap-2 rounded-[30px] px-4 py-1.5 text-sm ${r.days === days ? "bg-onwei-blue text-onwei-beige" : "border border-onwei-blue/25"}`}
               >
@@ -107,7 +152,10 @@ export default async function AnalyticsPage({
               </FilterLink>
             ))}
           </nav>
-          <nav aria-label="Which pages" className="flex flex-wrap gap-2">
+          <nav
+            aria-label="Which pages"
+            className={`flex flex-wrap gap-2 ${shopView ? "hidden" : ""}`}
+          >
             {[{ value: undefined, label: "All pages" }, ...PAGE_TYPES].map(
               (p) => {
                 const active = page.kind !== "path" && p.value === activeType;
@@ -147,36 +195,57 @@ export default async function AnalyticsPage({
         <ReportArea>
           {/* The key is on this wrapper, not on each Suspense: keyed boundaries
               left the previous filter's sections on screen next to the new ones. */}
-          <div key={scopeKey} className="flex flex-col gap-8">
-            <Suspense fallback={<SectionSkeleton title="Visitors" />}>
-              <VisitorsSection scope={scope} />
-            </Suspense>
-            <Suspense
-              fallback={<SectionSkeleton title="Where visitors came from" />}
-            >
-              <SourcesSection scope={scope} />
-            </Suspense>
-            <Suspense fallback={<SectionSkeleton title="Phone or computer" />}>
-              <DevicesSection scope={scope} />
-            </Suspense>
-            <Suspense
-              fallback={<SectionSkeleton title="How people use the site" />}
-            >
-              <EngagementSection scope={scope} />
-            </Suspense>
-            <Suspense fallback={<SectionSkeleton title="Most visited pages" />}>
-              <TopPagesSection scope={scope} />
-            </Suspense>
-            <Suspense fallback={<SectionSkeleton title="Blog posts" />}>
-              <BlogSection scope={scope} />
-            </Suspense>
-            <Suspense fallback={<SectionSkeleton title="Forms" />}>
-              <FormsSection scope={scope} />
-            </Suspense>
-            <Suspense fallback={<SectionSkeleton title="Where people are" />}>
-              <LocationsSection scope={scope} />
-            </Suspense>
-          </div>
+          {shopView ? (
+            <div key={`${scopeKey}-${split}`} className="flex flex-col gap-8">
+              <Suspense fallback={<SectionSkeleton title="Shop funnel" />}>
+                <FunnelSection scope={scope} split={split} />
+              </Suspense>
+              <Suspense fallback={<SectionSkeleton title="Sales by source" />}>
+                <SalesBySourceSection scope={scope} />
+              </Suspense>
+              <Suspense fallback={<SectionSkeleton title="Journeys" />}>
+                <JourneysSection scope={scope} />
+              </Suspense>
+              <Suspense fallback={<SectionSkeleton title="Products" />}>
+                <ProductsSection scope={scope} />
+              </Suspense>
+            </div>
+          ) : (
+            <div key={scopeKey} className="flex flex-col gap-8">
+              <Suspense fallback={<SectionSkeleton title="Visitors" />}>
+                <VisitorsSection scope={scope} />
+              </Suspense>
+              <Suspense
+                fallback={<SectionSkeleton title="Where visitors came from" />}
+              >
+                <SourcesSection scope={scope} />
+              </Suspense>
+              <Suspense
+                fallback={<SectionSkeleton title="Phone or computer" />}
+              >
+                <DevicesSection scope={scope} />
+              </Suspense>
+              <Suspense
+                fallback={<SectionSkeleton title="How people use the site" />}
+              >
+                <EngagementSection scope={scope} />
+              </Suspense>
+              <Suspense
+                fallback={<SectionSkeleton title="Most visited pages" />}
+              >
+                <TopPagesSection scope={scope} />
+              </Suspense>
+              <Suspense fallback={<SectionSkeleton title="Blog posts" />}>
+                <BlogSection scope={scope} />
+              </Suspense>
+              <Suspense fallback={<SectionSkeleton title="Forms" />}>
+                <FormsSection scope={scope} />
+              </Suspense>
+              <Suspense fallback={<SectionSkeleton title="Where people are" />}>
+                <LocationsSection scope={scope} />
+              </Suspense>
+            </div>
+          )}
         </ReportArea>
       </main>
     </AnalyticsShell>

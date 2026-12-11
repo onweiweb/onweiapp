@@ -306,6 +306,18 @@ export {
   hashPhone as hashPhoneForMeta,
 } from "./analytics/metaConversions";
 export {
+  getSalesBySource,
+  getProductSales,
+  type SalesBySourceRow,
+  type ProductSalesRow,
+} from "./analytics/salesReports";
+export {
+  metaAdsFromRequest,
+  purchaseEventId,
+  sendMetaPurchase,
+  type MetaAdsContext,
+} from "./analytics/metaPurchase";
+export {
   AnalyticsUnavailableError,
   readPosthogConfig,
 } from "./analytics/posthogClient";
@@ -318,6 +330,15 @@ export {
   getTopPages,
   getBlogReport,
   getFormFunnels,
+  getShopFunnel,
+  getJourneys,
+  getProductInterest,
+  getVisitsBySource,
+  FUNNEL_STEPS,
+  type FunnelGroup,
+  type FunnelSplit,
+  type JourneyReport,
+  type ProductInterestRow,
   getLocations,
   type AnalyticsRangeDays,
   type PageFilter,
@@ -518,6 +539,7 @@ export {
   type PlaceOrderResult,
   type MarkPaidResult,
   type AddressSnapshot,
+  type OrderSource,
 } from "./commerce/orders";
 export {
   isUnpaidCheckout,

@@ -15,6 +15,7 @@ import {
 } from "react";
 import { CART_ERRORS, codeMessage } from "../../../lib/messages/commerce";
 import { track } from "../../../lib/analytics/track";
+import { metaTrack } from "../../../lib/analytics/metaPixel";
 import { SLOW_MS, connectionType } from "../../../lib/analytics/speed";
 
 /** A product card's "add to cart" when the product has several options. */
@@ -185,6 +186,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return false;
       }
       take(data.cart);
+      const line = data.cart.lines.find((l) => l.variantId === variantId);
+      if (line)
+        metaTrack("AddToCart", {
+          currency: "INR",
+          value: (line.unitPrice * quantity) / 100,
+          content_type: "product",
+          content_ids: [line.productId],
+        });
       if (data.limited)
         setNotice({
           tone: "info",

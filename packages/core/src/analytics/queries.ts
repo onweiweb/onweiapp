@@ -540,3 +540,169 @@ export function getBlogReport(
     };
   })();
 }
+
+// ------------------------------------------------------------ shop funnel
+
+// Owner, 2026-12-11: journey tracking for paid ads. Each step counts visits
+// that did it at least once in the period (a visit is one stay on the site).
+
+export const FUNNEL_STEPS = [
+  { label: "Visited", events: ["$pageview"] },
+  { label: "Viewed a product", events: ["product_viewed"] },
+  { label: "Added to bag", events: ["add_to_cart", "preorder_clicked"] },
+  { label: "Started checkout", events: ["checkout_started"] },
+  { label: "Placed the order", events: ["order_placed"] },
+  { label: "Opened payment", events: ["payment_opened"] },
+  { label: "Paid", events: ["purchase_completed"] },
+] as const;
+
+export type FunnelSplit = "none" | "device" | "source";
+
+export interface FunnelGroup {
+  /** "All visits", a device ("Mobile") or a source ("instagram"). */
+  group: string;
+  steps: { label: string; visits: number }[];
+}
+
+const SOURCE_EXPR =
+  "coalesce(nullIf(properties.ft_utm_source, ''), nullIf(properties.ft_referrer_host, ''), 'Direct')";
+
+export function getShopFunnel(
+  opts: AnalyticsQueryOptions & { split?: FunnelSplit },
+): Promise<FunnelGroup[]> {
+  // The funnel always covers the whole site, whatever page filter is on.
+  const s = scopeFor({ ...opts, page: { kind: "all" } });
+  const split = opts.split ?? "none";
+  const key =
+    split === "device"
+      ? "coalesce(properties.$device_type, 'Unknown')"
+      : split === "source"
+        ? SOURCE_EXPR
+        : "'All visits'";
+  const events = FUNNEL_STEPS.flatMap((step) => [...step.events]);
+  return (async () => {
+    // One row per event, group and visit, so a visit that did two "added to
+    // bag" events still counts once for that step.
+    const rows = await s.run(
+      `SELECT event, ${key} AS k, groupUniqArray(properties.visit_id) AS visits FROM events WHERE event IN (${events.map((e) => `'${e}'`).join(", ")}) AND ${s.where} AND properties.visit_id IS NOT NULL GROUP BY event, k`,
+    );
+    const groups = new Map<string, Map<string, Set<string>>>();
+    for (const r of rows) {
+      const group = str(r[1]) ?? "Unknown";
+      const visits = Array.isArray(r[2]) ? (r[2] as unknown[]).map(String) : [];
+      const byStep = groups.get(group) ?? new Map<string, Set<string>>();
+      const step = FUNNEL_STEPS.find((x) =>
+        (x.events as readonly string[]).includes(String(r[0])),
+      );
+      if (!step) continue;
+      const set = byStep.get(step.label) ?? new Set<string>();
+      for (const v of visits) set.add(v);
+      byStep.set(step.label, set);
+      groups.set(group, byStep);
+    }
+    return [...groups.entries()]
+      .map(([group, byStep]) => ({
+        group,
+        steps: FUNNEL_STEPS.map((step) => ({
+          label: step.label,
+          visits: byStep.get(step.label)?.size ?? 0,
+        })),
+      }))
+      .sort((a, b) => b.steps[0]!.visits - a.steps[0]!.visits)
+      .slice(0, 8);
+  })();
+}
+
+// --------------------------------------------------------------- journeys
+
+export interface JourneyReport {
+  /** The most common paths through the site (first 5 pages, repeats merged). */
+  paths: { path: string; visits: number }[];
+  /** Paths of visits that added something to the bag. */
+  shopperPaths: { path: string; visits: number }[];
+  /** The last page of each visit. */
+  exits: { page: string; visits: number }[];
+}
+
+// Page type, or the first part of the address for pages without one
+// (checkout, account, insider).
+const PAGE_KIND =
+  "if(properties.page_type = 'other' OR properties.page_type IS NULL, coalesce(nullIf(extract(properties.$pathname, '^/([^/?#]+)'), ''), 'home'), properties.page_type)";
+
+function pathsQuery(where: string, extra = ""): string {
+  return `SELECT path, count() AS n FROM (SELECT properties.visit_id AS v, arrayStringConcat(arraySlice(arrayCompact(arrayMap(x -> x.2, arraySort(x -> x.1, groupArray(tuple(timestamp, ${PAGE_KIND}))))), 1, 5), ' > ') AS path FROM events WHERE event = '$pageview' AND ${where} AND properties.visit_id IS NOT NULL ${extra} GROUP BY v) GROUP BY path ORDER BY n DESC LIMIT 12`;
+}
+
+export function getJourneys(
+  opts: AnalyticsQueryOptions,
+): Promise<JourneyReport> {
+  const s = scopeFor({ ...opts, page: { kind: "all" } });
+  return (async () => {
+    const [paths, shopperPaths, exits] = await Promise.all([
+      s.run(pathsQuery(s.where)),
+      s.run(
+        pathsQuery(
+          s.where,
+          `AND properties.visit_id IN (SELECT properties.visit_id FROM events WHERE event IN ('add_to_cart', 'preorder_clicked') AND ${s.where})`,
+        ),
+      ),
+      s.run(
+        `SELECT last, count() AS n FROM (SELECT properties.visit_id AS v, argMax(properties.$pathname, timestamp) AS last FROM events WHERE event = '$pageview' AND ${s.where} AND properties.visit_id IS NOT NULL GROUP BY v) GROUP BY last ORDER BY n DESC LIMIT 10`,
+      ),
+    ]);
+    const toPaths = (rows: HogqlRow[]) =>
+      rows
+        .map((r) => ({ path: str(r[0]) ?? "", visits: num(r[1]) }))
+        .filter((r) => r.path);
+    return {
+      paths: toPaths(paths),
+      shopperPaths: toPaths(shopperPaths),
+      exits: exits
+        .map((r) => ({ page: str(r[0]) ?? "", visits: num(r[1]) }))
+        .filter((r) => r.page),
+    };
+  })();
+}
+
+// ----------------------------------------------------- product interest
+
+export interface ProductInterestRow {
+  slug: string;
+  views: number;
+  bagAdds: number;
+}
+
+/** Visits that viewed each product, and visits that added it to the bag. */
+export function getProductInterest(
+  opts: AnalyticsQueryOptions,
+): Promise<ProductInterestRow[]> {
+  const s = scopeFor({ ...opts, page: { kind: "all" } });
+  return (async () => {
+    const rows = await s.run(
+      `SELECT properties.product_slug AS slug, uniqIf(properties.visit_id, event = 'product_viewed') AS views, uniqIf(properties.visit_id, event IN ('add_to_cart', 'preorder_clicked')) AS adds FROM events WHERE event IN ('product_viewed', 'add_to_cart', 'preorder_clicked') AND ${s.where} AND properties.product_slug IS NOT NULL GROUP BY slug ORDER BY views DESC LIMIT 30`,
+    );
+    return rows
+      .map((r) => ({
+        slug: str(r[0]) ?? "",
+        views: num(r[1]),
+        bagAdds: num(r[2]),
+      }))
+      .filter((r) => r.slug);
+  })();
+}
+
+/** Visits per first-touch source, for sales by source. */
+export function getVisitsBySource(
+  opts: AnalyticsQueryOptions,
+): Promise<{ source: string; visits: number }[]> {
+  const s = scopeFor({ ...opts, page: { kind: "all" } });
+  return (async () => {
+    const rows = await s.run(
+      `SELECT ${SOURCE_EXPR} AS src, uniq(properties.visit_id) AS n FROM events WHERE event = '$pageview' AND ${s.where} GROUP BY src ORDER BY n DESC LIMIT 50`,
+    );
+    return rows.map((r) => ({
+      source: str(r[0]) ?? "Direct",
+      visits: num(r[1]),
+    }));
+  })();
+}

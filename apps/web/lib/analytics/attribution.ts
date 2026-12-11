@@ -112,3 +112,20 @@ export function getVisitId(): string {
   }
   return id;
 }
+
+const LANDING_KEY = "onwei-landing-page";
+
+/** The first page of this visit (path only), saved on the first call. */
+export function getLandingPage(): string | null {
+  if (typeof window === "undefined") return null;
+  const storage = safeStorage();
+  try {
+    const saved = storage?.getItem(LANDING_KEY);
+    if (saved) return saved;
+    const path = window.location.pathname;
+    storage?.setItem(LANDING_KEY, path);
+    return path;
+  } catch {
+    return window.location.pathname;
+  }
+}
