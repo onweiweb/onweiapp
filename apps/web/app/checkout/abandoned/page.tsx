@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PAYMENT_OTHER_WAY_TIP } from "../../../lib/messages/commerce";
 import { redirect } from "next/navigation";
 import { CheckoutShell, HelpCard } from "../_components/CheckoutShell";
 import { CheckoutSteps } from "../_components/parts";
@@ -58,6 +59,11 @@ export default async function CheckoutAbandonedPage({
                 ? "The hold has ended. Start again from the product to pre-order it."
                 : "Items in your bag aren't reserved until you complete checkout."}
           </p>
+          {order.awaitingPayment ? (
+            <p className="font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.5]">
+              {PAYMENT_OTHER_WAY_TIP}
+            </p>
+          ) : null}
           <CheckoutSteps current={1} />
           <OrderDetailsCard order={order} title="Your details" />
           <RetryPayment

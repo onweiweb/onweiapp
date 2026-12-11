@@ -226,3 +226,10 @@ export function deliveryLine(
     ? `Deliveries begin after ${SHIP_DATE.format(new Date(preorder.shipsFrom))}, and we'll keep you posted at every step.`
     : "Pre-order: it ships as soon as it's ready, and we'll keep you posted at every step.";
 }
+
+/**
+ * Under "try again" after a payment didn't finish (owner, 2026-12-11: a
+ * shopper retried UPI nine times without it going through).
+ */
+export const PAYMENT_OTHER_WAY_TIP =
+  "UPI not going through? On the payment screen, pick a card or net banking instead.";

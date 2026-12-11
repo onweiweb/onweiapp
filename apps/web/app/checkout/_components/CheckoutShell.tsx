@@ -22,10 +22,13 @@ export function CheckoutShell({
   header?: "checkout" | "site";
 }) {
   return (
-    <main className="flex min-h-dvh flex-col bg-onwei-green text-onwei-blue">
+    // No full-screen stretch: a short tab (one address) left a tall empty
+    // band above the footer (owner, 2026-12-11). The small minimum keeps a
+    // nearly empty page (a placeholder) from looking collapsed.
+    <main className="flex flex-col bg-onwei-green text-onwei-blue">
       {header === "site" ? <SiteHeader /> : <CheckoutHeader />}
       <div
-        className={`mx-auto w-full flex-1 px-5 py-10 desk:px-14 desk:py-14 ${wide ? "max-w-[90rem]" : "max-w-[44rem]"}`}
+        className={`mx-auto min-h-[40dvh] w-full px-5 py-10 desk:px-14 desk:py-14 ${wide ? "max-w-[90rem]" : "max-w-[44rem]"}`}
       >
         {children}
       </div>

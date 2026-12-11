@@ -534,6 +534,8 @@ export {
   releaseExpiredOrdersDetailed,
   refundPayment,
   getRetryPayment,
+  retryHoldEnd,
+  MIN_RETRY_PAYMENT_MS,
   confirmRazorpayPayment,
   type ConfirmPaymentResult,
   type PlaceOrderResult,

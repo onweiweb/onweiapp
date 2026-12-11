@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { codAllowedFor, getStoreSettings } from "@onwei/core";
-import { paymentFailureMessage, rupees } from "../../../lib/messages/commerce";
+import {
+  PAYMENT_OTHER_WAY_TIP,
+  paymentFailureMessage,
+  rupees,
+} from "../../../lib/messages/commerce";
 import { CheckoutShell, HelpCard } from "../_components/CheckoutShell";
 import { Card } from "../_components/parts";
 import { loadResultOrder } from "../_components/loadOrder";
@@ -91,6 +95,11 @@ export default async function CheckoutFailedPage({
                 ? "The hold has ended. Start again from the product to pre-order it."
                 : "The hold on your items has ended, but your bag is saved. Start again to check out."}
           </p>
+          {held && minutesLeft ? (
+            <p className="font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.5]">
+              {PAYMENT_OTHER_WAY_TIP}
+            </p>
+          ) : null}
           {reason ? null : (
             <Card>
               <h2 className="mb-3 font-display text-[length:max(1.125rem,14px)] font-bold">

@@ -1215,6 +1215,24 @@ export async function markRefundStatus(
   );
 }
 
+/**
+ * A retry gets at least this long to pay. UPI needs time to switch to the
+ * bank app and approve; near the end of the hold the payment window had
+ * shrunk to a minute (owner, 2026-12-11).
+ */
+export const MIN_RETRY_PAYMENT_MS = 6 * 60 * 1000;
+
+/**
+ * The hold end to use for a retry: unchanged when enough time is left,
+ * otherwise topped up to MIN_RETRY_PAYMENT_MS from now. Null when the hold
+ * has already ended (no retry then).
+ */
+export function retryHoldEnd(current: Date, now: Date): Date | null {
+  if (current.getTime() <= now.getTime()) return null;
+  const floor = now.getTime() + MIN_RETRY_PAYMENT_MS;
+  return current.getTime() >= floor ? current : new Date(floor);
+}
+
 /** For "Try payment again": the open Razorpay order, if still within the hold. */
 export async function getRetryPayment(
   customerId: string,
@@ -1236,6 +1254,7 @@ export async function getRetryPayment(
       paymentMethod: "RAZORPAY",
     },
     select: {
+      id: true,
       razorpayOrderId: true,
       total: true,
       reservationExpiresAt: true,
@@ -1243,14 +1262,31 @@ export async function getRetryPayment(
     },
   });
   if (!order?.razorpayOrderId) return null;
-  if (order.reservationExpiresAt && order.reservationExpiresAt < new Date())
-    return null;
+  let holdEndsAt = order.reservationExpiresAt;
+  if (holdEndsAt) {
+    const next = retryHoldEnd(holdEndsAt, new Date());
+    if (!next) return null;
+    if (next.getTime() !== holdEndsAt.getTime()) {
+      // Compare-and-set on the old hold, so a clean-up that just cancelled
+      // the order (or another retry) wins and nothing is reopened.
+      const updated = await prisma.order.updateMany({
+        where: {
+          id: order.id,
+          status: "PENDING",
+          reservationExpiresAt: holdEndsAt,
+        },
+        data: { reservationExpiresAt: next },
+      });
+      if (updated.count === 0) return null;
+      holdEndsAt = next;
+    }
+  }
   return {
     keyId: razorpay.keyId,
     orderId: order.razorpayOrderId,
     amount: toMinorUnits(order.total),
     orderNumber: order.orderNumber,
-    holdEndsAt: order.reservationExpiresAt?.toISOString() ?? null,
+    holdEndsAt: holdEndsAt?.toISOString() ?? null,
   };
 }
 
