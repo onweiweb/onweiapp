@@ -11,6 +11,7 @@ import {
 import { getSession } from "../../lib/session";
 import { CheckoutShell } from "./_components/CheckoutShell";
 import { CheckoutFlow } from "./_components/CheckoutFlow";
+import type { AddressPrefill } from "@/_components/commerce/AddressForm";
 
 export const metadata: Metadata = {
   title: "Checkout",
@@ -45,6 +46,7 @@ export default async function CheckoutPage({
       account.signup?.email ??
       (await lastOrderEmail(account.id)))
     : null;
+  let cardPrefill: AddressPrefill | null = null;
   if (session && card?.address) {
     const saved = await saveAddress(session.customerId, {
       fullName: card.address.fullName,
@@ -57,6 +59,18 @@ export default async function CheckoutPage({
       isDefault: true,
     }).catch(() => null);
     if (saved?.ok) addresses.push(saved.address);
+    // A card address that fails the address checks (say a PIN or state
+    // typed oddly) still fills the form, so they only fix that field.
+    else
+      cardPrefill = {
+        fullName: card.address.fullName,
+        phone: card.address.phone,
+        line1: card.address.line1,
+        line2: card.address.line2 ?? null,
+        city: card.address.city,
+        state: card.address.state,
+        postalCode: card.address.postalCode,
+      };
   }
 
   return (
@@ -78,6 +92,7 @@ export default async function CheckoutPage({
             : null
         }
         initialAddresses={addresses}
+        cardPrefill={cardPrefill}
         preferCod={pay === "cod"}
         states={INDIAN_STATES}
         cod={{

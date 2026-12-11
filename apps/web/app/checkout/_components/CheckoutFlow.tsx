@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ProductImage } from "@/_components/ProductImage";
-import { AddressForm } from "@/_components/commerce/AddressForm";
+import {
+  AddressForm,
+  type AddressPrefill,
+} from "@/_components/commerce/AddressForm";
 import { CodeBox } from "@/_components/commerce/CartDrawer";
 import { PreorderSummary } from "@/_components/commerce/PreorderSummary";
 import { InsiderBox } from "@/_components/commerce/InsiderBox";
@@ -144,6 +147,7 @@ export function CheckoutFlow({
   signedIn,
   account,
   initialAddresses,
+  cardPrefill = null,
 
   states,
   cod,
@@ -152,6 +156,8 @@ export function CheckoutFlow({
   signedIn: boolean;
   account: CheckoutAccount | null;
   initialAddresses: AddressView[];
+  /** Their Insider card address, when it couldn't be saved as is. */
+  cardPrefill?: AddressPrefill | null;
 
   /** From the payment failed page: open on payment with cash on delivery. */
   preferCod?: boolean;
@@ -590,6 +596,12 @@ export function CheckoutFlow({
                 address={
                   editingId
                     ? addresses.find((a) => a.id === editingId)
+                    : undefined
+                }
+                prefill={editingId ? undefined : cardPrefill}
+                note={
+                  !editingId && cardPrefill
+                    ? "Filled in from your Insider card address. Check it and save."
                     : undefined
                 }
                 defaultName={account?.name}
