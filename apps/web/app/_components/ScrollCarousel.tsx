@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ScrollArrows } from "./ScrollArrows";
 
 // Figma (node 758:2445 "Frame 2085661414" / "Rectangle 73") shows a thin
 // progress track under horizontally-scrolling rows, a real scrollbar
@@ -72,16 +73,23 @@ export function ScrollCarousel({
       >
         {children}
       </div>
+      {/* Phones: small arrows at the end of the progress line (owner,
+          2026-12-11). */}
       <div
-        className={`h-0.5 w-full max-w-[84rem] rounded-full bg-onwei-blue/20 ${trackClassName}`}
+        className={`flex w-full max-w-[84rem] items-center justify-end gap-4 ${/(^|\s)hidden(\s|$)/.test(trackClassName) ? "desk:hidden" : ""}`}
       >
         <div
-          className="h-0.5 rounded-full bg-onwei-blue"
-          style={{
-            width: `${THUMB_WIDTH_PERCENT}%`,
-            marginLeft: `${progress * (100 - THUMB_WIDTH_PERCENT)}%`,
-          }}
-        />
+          className={`h-0.5 w-full flex-1 rounded-full bg-onwei-blue/20 ${trackClassName}`}
+        >
+          <div
+            className="h-0.5 rounded-full bg-onwei-blue"
+            style={{
+              width: `${THUMB_WIDTH_PERCENT}%`,
+              marginLeft: `${progress * (100 - THUMB_WIDTH_PERCENT)}%`,
+            }}
+          />
+        </div>
+        <ScrollArrows targetRef={scrollerRef} />
       </div>
     </div>
   );

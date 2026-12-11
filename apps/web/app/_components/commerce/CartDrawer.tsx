@@ -12,6 +12,7 @@ import { looksLikeInsiderId } from "./SignInPanel";
 import { useCart } from "./CartProvider";
 import { QuickAddButton } from "./QuickAddButton";
 import { EdgeTab } from "../EdgeTab";
+import { ScrollArrows } from "../ScrollArrows";
 
 // Figma "Cart Drawer" (TgMpkXMC2QpghHlH6N63oV, 1217:3338 with items,
 // 1217:3486 empty). Desktop 580px from the right; full width on phones (no
@@ -197,7 +198,10 @@ function Recommendations({ excludeIds }: { excludeIds: string[] }) {
       <h3 className="font-grotesk text-[length:max(0.8125rem,11px)] font-medium uppercase tracking-[0.06em] text-onwei-blue">
         You&apos;ll also love
       </h3>
-      <div className="-mx-6 flex gap-3 overflow-x-auto px-6 pb-2 desk:-mx-8 desk:px-8">
+      <div
+        id="bag-suggestions-row"
+        className="-mx-6 flex gap-3 overflow-x-auto px-6 pb-2 desk:-mx-8 desk:px-8"
+      >
         {products.map((product) => (
           <div
             key={product.id}
@@ -231,6 +235,7 @@ function Recommendations({ excludeIds }: { excludeIds: string[] }) {
           </div>
         ))}
       </div>
+      <ScrollArrows targetId="bag-suggestions-row" className="-mt-2 self-end" />
     </section>
   );
 }

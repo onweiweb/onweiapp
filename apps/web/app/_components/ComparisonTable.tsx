@@ -2,6 +2,7 @@ import Image from "@/_components/ScaledImage";
 import { formatCurrency } from "@onwei/core";
 import type { ComparisonProduct } from "@onwei/core";
 import { CtaLink } from "./CtaLink";
+import { ScrollArrows } from "./ScrollArrows";
 
 // Figma PDP (frame "PDP_draft 2", node 759:3121 "Table" / "pick what fits
 // you") compares the current product against up to two others side by side.
@@ -78,7 +79,10 @@ export function ComparisonTable({
 
         {/* Columns snap to the pinned names (8rem = label + gap), so a
             column never rests half hidden under them. */}
-        <div className="no-scrollbar w-full snap-x snap-mandatory scroll-pl-[8rem] overflow-x-auto desk:snap-none desk:overflow-visible">
+        <div
+          id="compare-row"
+          className="no-scrollbar w-full snap-x snap-mandatory scroll-pl-[8rem] overflow-x-auto desk:snap-none desk:overflow-visible"
+        >
           <div className="flex w-max flex-col pr-3 desk:w-full desk:pr-0">
             {/* Products */}
             <div className="flex gap-3 desk:gap-6">
@@ -166,6 +170,7 @@ export function ComparisonTable({
             })}
           </div>
         </div>
+        <ScrollArrows targetId="compare-row" className="self-end px-3" />
       </div>
     </section>
   );

@@ -48,6 +48,7 @@ import { MoversHeading } from "@/_components/MoversHeading";
 import { HandDrawnOval } from "@/_components/HandDrawnOval";
 import { getSiteSetting, youtubeEmbedFromLink } from "@onwei/core";
 import { YouTubeVideo } from "@/_components/YouTubeVideo";
+import { ScrollArrows } from "@/_components/ScrollArrows";
 
 // Figma (file kGG2vJdbqU6b1d1xmIhRwG, frame 760:3829 "Collection") mocks up
 // one page that stacks a heading+grid block per category under a shared
@@ -181,11 +182,20 @@ function CategorySection({
         // scrolls sideways. The padding/negative margin pair gives the promo
         // illustration room to hang outside its tile without being clipped by
         // the scroll box, and cancels itself out in layout.
-        <div className="no-scrollbar -mb-12 -mt-6 flex w-full items-start gap-8 overflow-x-auto pb-12 pr-6 pt-6 desk:m-0 desk:overflow-visible desk:p-0">
-          {promo?.side === "start" ? promo.tile : null}
-          {productCards}
-          {promo?.side === "end" ? promo.tile : null}
-        </div>
+        <>
+          <div
+            id={`row-${category.slug}`}
+            className="no-scrollbar -mb-12 -mt-6 flex w-full items-start gap-8 overflow-x-auto pb-12 pr-6 pt-6 desk:m-0 desk:overflow-visible desk:p-0"
+          >
+            {promo?.side === "start" ? promo.tile : null}
+            {productCards}
+            {promo?.side === "end" ? promo.tile : null}
+          </div>
+          <ScrollArrows
+            targetId={`row-${category.slug}`}
+            className="self-end"
+          />
+        </>
       )}
     </div>
   );

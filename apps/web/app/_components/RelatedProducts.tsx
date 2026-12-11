@@ -1,5 +1,6 @@
 import type { ProductListItem } from "@onwei/core";
 import { ProductCard } from "./ProductCard";
+import { ScrollArrows } from "./ScrollArrows";
 
 // Figma PDP (frame "PDP_draft 2", node 759:3267 "you may also like") shows
 // a 4-up product grid reusing the same product card component as the
@@ -18,12 +19,17 @@ export function RelatedProducts({ products }: { products: ProductListItem[] }) {
           you may also like
         </p>
         <div
+          id="related-products-row"
           className={`no-scrollbar flex w-full items-start gap-8 overflow-x-auto desk:overflow-visible ${products.length >= 4 ? "desk:justify-between" : "desk:justify-center"}`}
         >
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
+        <ScrollArrows
+          targetId="related-products-row"
+          className="-mt-6 self-end"
+        />
       </div>
     </section>
   );
