@@ -80,7 +80,7 @@ function Body({
   const tag = `${live.insidersOnly ? "Insiders only" : live.label} · ${lapDates(live)}`;
 
   return (
-    <div className="relative flex w-full flex-col gap-3 rounded-t-[1.875rem] bg-onwei-green px-5 pb-5 pt-4 text-onwei-blue desk:w-[34rem] desk:gap-4 desk:rounded-[1.875rem] desk:px-8 desk:pb-7 desk:pt-6">
+    <div className="relative flex w-full flex-col gap-3 rounded-[1.875rem] bg-onwei-green px-5 pb-5 pt-4 text-onwei-blue desk:w-[34rem] desk:gap-4 desk:rounded-[1.875rem] desk:px-8 desk:pb-7 desk:pt-6">
       <div className="flex items-center justify-between">
         <p className="font-grotesk text-[length:max(0.75rem,11px)] font-bold uppercase tracking-[0.25em]">
           Pre-orders are live
@@ -105,7 +105,7 @@ function Body({
       </div>
 
       <div className="relative">
-        <div className="relative aspect-[16/9] max-h-[26dvh] w-full overflow-hidden rounded-[1.25rem] bg-onwei-beige desk:max-h-none">
+        <div className="relative aspect-[16/9] max-h-[22dvh] w-full overflow-hidden rounded-[1.25rem] bg-onwei-beige desk:max-h-[30dvh]">
           <NextImage
             src={photo.src}
             alt={photo.alt}
@@ -135,7 +135,7 @@ function Body({
           to our launch!
         </h2>
         <p className="font-grotesk text-[length:max(0.8125rem,11px)]">
-          PS: these savings won&apos;t come around again.
+          PS - these savings won&apos;t come around again.
         </p>
       </div>
 
@@ -148,7 +148,7 @@ function Body({
               only
             </span>
             <span className="font-display text-[length:max(1rem,13px)] font-bold uppercase leading-none">
-              +{insiderExtra}% extra
+              +{insiderExtra}% extra discount
             </span>
           </span>
         ) : null}
@@ -261,7 +261,7 @@ export function PreorderPopup({ photo }: { photo: PopupPhoto }) {
   if (!visible || !status?.live || !status.tiers[status.liveIndex]) return null;
   return (
     <div
-      className="popup-backdrop-in fixed inset-0 z-[70] flex items-end justify-center bg-[rgba(22,24,69,0.62)] desk:items-center desk:p-6"
+      className="popup-backdrop-in fixed inset-0 z-[70] flex items-center justify-center bg-[rgba(22,24,69,0.62)] p-3 desk:p-6"
       onClick={(event) => {
         if (event.target === event.currentTarget) close();
       }}

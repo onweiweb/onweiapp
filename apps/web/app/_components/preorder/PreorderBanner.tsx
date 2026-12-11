@@ -40,7 +40,7 @@ export function PreorderBanner({
         <span className="flex min-w-0 flex-col gap-1">
           <span className="whitespace-nowrap font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.1em] text-onwei-green desk:tracking-[0.2em]">
             Pre-orders live
-            <span className="text-onwei-beige/70 desk:hidden">
+            <span className="normal-case text-onwei-beige/70 desk:hidden">
               {" "}
               · {lapDates(live)}
             </span>
