@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getSiteSetting } from "@onwei/core";
 import Image from "@/_components/ScaledImage";
 import { SiteHeader } from "@/_components/SiteHeader";
-import { GrievanceOfficer } from "@/_components/CompanyDetails";
+import { CompanyInfo, GrievanceOfficer } from "@/_components/CompanyDetails";
 import { SiteFooter } from "@/_components/SiteFooter";
 import { InstagramGrid } from "@/_components/InstagramGrid";
 import { InstagramIcon, LinkedInIcon } from "@/_components/SocialIcons";
@@ -174,6 +174,9 @@ export default async function ContactPage() {
           </div>
         </section>
       ) : null}
+
+      {/* Companies Act Rule 26: name, CIN, registered office (the footer links here). */}
+      <CompanyInfo outerClassName="flex justify-center px-5 pb-10 desk:px-24 [&>section]:w-full [&>section]:max-w-[78rem]" />
 
       {/* E-Commerce Rules: the Grievance Officer, shown when set in admin. */}
       <GrievanceOfficer outerClassName="flex justify-center px-5 pb-14 desk:px-24 [&>section]:w-full [&>section]:max-w-[78rem]" />

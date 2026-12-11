@@ -2,39 +2,63 @@ import Link from "next/link";
 import { getSiteSetting } from "@onwei/core";
 
 // Company details required by law for an online shop in India (Companies Act
-// s.12(3)(c) with Rule 26; Consumer Protection (E-Commerce) Rules 2020),
-// shown subtly at the very bottom of every page (owner, 2026-12-10). Each
-// piece is edited in admin Settings and shows only when filled in.
+// s.12(3)(c) with Rule 26; Consumer Protection (E-Commerce) Rules 2020). The
+// footer keeps one quiet line linking to Contact Us, where the full details
+// (CompanyInfo below) and the Grievance Officer are shown (owner, 2026-12-11).
 export async function CompanyDetails() {
   const s = await getSiteSetting();
-  const parts = [
-    s.companyName,
-    s.companyCin ? `CIN ${s.companyCin}` : null,
-    s.registeredAddress
-      ? `Registered office: ${s.registeredAddress.replace(/\s*\n\s*/g, ", ")}`
-      : null,
-    s.contactPhone ? `Customer care: ${s.contactPhone}` : null,
-    s.contactEmail,
-  ].filter((p): p is string => Boolean(p));
-  if (parts.length === 0) return null;
+  const hasDetails = Boolean(
+    s.companyCin ||
+    s.registeredAddress ||
+    s.grievanceOfficerName ||
+    s.grievanceOfficerEmail,
+  );
+  if (!s.companyName && !hasDetails) return null;
+  const year = new Date().getFullYear();
   return (
-    <div className="bg-onwei-white px-6 py-4 desk:px-14">
-      <p className="mx-auto max-w-[90rem] text-center font-grotesk text-[length:max(0.6875rem,10px)] leading-[1.6] text-onwei-blue/60">
-        {parts.join(" · ")}
-        {s.grievanceOfficerName || s.grievanceOfficerEmail ? (
+    <div className="bg-onwei-white px-6 py-3 desk:px-14">
+      <p className="mx-auto max-w-[90rem] text-center font-grotesk text-[length:max(0.6875rem,10px)] leading-[1.6] text-onwei-blue/50">
+        © {year} {s.companyName || "Onwei"}
+        {hasDetails ? (
           <>
             {" · "}
-            <Link
-              href="/contact#grievance"
-              className="underline underline-offset-2"
-            >
-              Grievance Officer
+            <Link href="/contact#company" className="underline-offset-2">
+              Company details
             </Link>
           </>
         ) : null}
       </p>
     </div>
   );
+}
+
+/** Legal company details (name, CIN, registered office) for Contact Us. */
+export async function CompanyInfo({
+  outerClassName,
+}: {
+  /** Wraps the block in a div with these classes (only when it shows). */
+  outerClassName?: string;
+}) {
+  const s = await getSiteSetting();
+  if (!s.companyName && !s.companyCin && !s.registeredAddress) return null;
+  const block = (
+    <section
+      id="company"
+      className="flex scroll-mt-24 flex-col gap-2 font-grotesk text-[length:max(0.875rem,12px)] leading-[1.6] text-onwei-blue"
+    >
+      <h2 className="font-display text-[length:max(1.125rem,15px)] font-bold uppercase leading-none">
+        Company details
+      </h2>
+      {s.companyName ? <p>{s.companyName}</p> : null}
+      {s.companyCin ? <p>CIN: {s.companyCin}</p> : null}
+      {s.registeredAddress ? (
+        <p>
+          Registered office: {s.registeredAddress.replace(/\s*\n\s*/g, ", ")}
+        </p>
+      ) : null}
+    </section>
+  );
+  return outerClassName ? <div className={outerClassName}>{block}</div> : block;
 }
 
 /** The Grievance Officer block for Contact Us and the legal pages. */
