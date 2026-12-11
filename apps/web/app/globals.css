@@ -334,3 +334,10 @@ html[data-drag-scroll] * {
   cursor: grabbing !important;
   user-select: none;
 }
+
+/* Photos inside links can't be dragged out by the browser, so a mouse drag
+   on a product photo scrolls its row (DragScroll.tsx) instead. */
+a img {
+  -webkit-user-drag: none;
+  user-drag: none;
+}

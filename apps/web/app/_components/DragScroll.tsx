@@ -44,6 +44,10 @@ export function DragScroll() {
         return;
       row = scrollableRow(target);
       if (!row) return;
+      // Claim the press so the browser doesn't start dragging the photo or
+      // link instead (it did when a drag began on a product photo). A plain
+      // click still goes through.
+      event.preventDefault();
       startX = event.clientX;
       startScroll = row.scrollLeft;
       dragging = false;
