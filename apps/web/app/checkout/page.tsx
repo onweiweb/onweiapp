@@ -75,7 +75,11 @@ export default async function CheckoutPage({
 
   return (
     <CheckoutShell>
+      {/* Keyed by who's signed in: after signing in on this page the form
+          starts over with their email and address (owner, 2026-12-11: it
+          kept the empty values from before sign-in). */}
       <CheckoutFlow
+        key={account?.id ?? "signed-out"}
         signedIn={Boolean(account)}
         account={
           account
