@@ -12,9 +12,13 @@ import { pageWindow, parsePage, trimPage } from "../_lib/pagination";
 import { requirePageSession } from "../_lib/requirePageSession";
 import { DeleteProductButton } from "../_components/DeleteProductButton";
 import { ProductThumb } from "../_components/ProductThumb";
+import { getSiteSetting, SHOP_ORDER } from "@onwei/core";
+import { ShopOrderEditor, type OrderProduct } from "./_shopOrder";
+import { PickLabelForm } from "./_pickLabel";
 import {
   AdminBadge,
   AdminFilterBar,
+  AdminTabLinks,
   AdminPager,
   FilterCount,
   FilterSearch,
@@ -47,6 +51,11 @@ const STATUS_OPTIONS = [
   { value: "ARCHIVED", label: "Discontinued" },
 ] as const;
 
+const TABS = [
+  { id: "all", label: "All products" },
+  { id: "order", label: "Order on the shop" },
+] as const;
+
 function priceText(prices: { toString(): string }[]): string {
   if (prices.length === 0) return "No price yet";
   const minor = prices.map((p) => toMinorUnits(p as never));
@@ -66,9 +75,16 @@ export default async function ProductsPage({
     q?: string;
     missing?: string;
     category?: string;
+    tab?: string;
   }>;
 }) {
   const { permissions } = await requirePageSession();
+  const tabParam = (await searchParams).tab;
+  if (tabParam === "order") {
+    return (
+      <ShopOrderTab canManage={hasPermission(permissions, "product:update")} />
+    );
+  }
   const canDelete = hasPermission(permissions, "product:delete");
   const params = await searchParams;
   const missingOnly = params.missing === "1";
@@ -152,6 +168,7 @@ export default async function ProductsPage({
         description="Everything you sell. Open a product to edit its details, photos and variants."
         actions={<LinkButton href="/products/new">Add a product</LinkButton>}
       />
+      <AdminTabLinks basePath="/products" tabs={TABS} active="all" />
 
       {missingCount > 0 || missingOnly ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-onwei-black/30 bg-onwei-white px-5 py-3 text-sm text-onwei-blue">
@@ -313,6 +330,82 @@ export default async function ProductsPage({
           ...(categoryFilter ? { category: categoryFilter } : {}),
         }}
       />
+    </main>
+  );
+}
+
+/** Products > Order on the shop: each category's products in shop order. */
+async function ShopOrderTab({ canManage }: { canManage: boolean }) {
+  const [categories, setting] = await Promise.all([
+    prisma.category.findMany({
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        products: {
+          // Gift-only products are hidden from shoppers (see saveShopOrder).
+          where: { deletedAt: null, giftOnly: false },
+          orderBy: SHOP_ORDER,
+          select: {
+            id: true,
+            name: true,
+            status: true,
+            onweiLoves: true,
+            images: {
+              orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+              take: 1,
+              select: { url: true },
+            },
+            variants: {
+              where: { status: "ACTIVE" },
+              select: { price: true },
+            },
+          },
+        },
+      },
+    }),
+    getSiteSetting(),
+  ]);
+  const filled = categories.filter((c) => c.products.length > 0);
+
+  return (
+    <main className="flex flex-col gap-5">
+      <PageHeader
+        title="Products"
+        description="Choose the order products show in on the shop, and which ones get the pill on their photo."
+        actions={<LinkButton href="/products/new">Add a product</LinkButton>}
+      />
+      <AdminTabLinks basePath="/products" tabs={TABS} active="order" />
+      <PickLabelForm initial={setting.pickBadgeLabel} canManage={canManage} />
+      {filled.length === 0 ? (
+        <EmptyState
+          title="No products yet"
+          description="Add a product and it shows up here to put in order."
+        />
+      ) : (
+        filled.map((category) => (
+          <ShopOrderEditor
+            key={category.id}
+            categoryId={category.id}
+            categoryName={category.name}
+            canManage={canManage}
+            initial={category.products.map((p): OrderProduct => {
+              const prices = p.variants.map((v) =>
+                toMinorUnits(v.price as never),
+              );
+              return {
+                id: p.id,
+                name: p.name,
+                status: p.status,
+                onweiLoves: p.onweiLoves,
+                imageUrl: p.images[0]?.url,
+                lowestPrice: prices.length ? Math.min(...prices) : null,
+                priceText: priceText(p.variants.map((v) => v.price)),
+              };
+            })}
+          />
+        ))
+      )}
     </main>
   );
 }

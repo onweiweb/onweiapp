@@ -53,6 +53,8 @@ export interface SiteSettingSummary {
   signInEmail: boolean;
   signInSms: boolean;
   signInWhatsapp: boolean;
+  // The pill on picked products ("Onwei loves").
+  pickBadgeLabel: string;
 }
 
 let cached: { value: SiteSettingSummary; expiresAt: number } | null = null;
@@ -88,6 +90,7 @@ function toSummary(row: {
   signInEmail: boolean;
   signInSms: boolean;
   signInWhatsapp: boolean;
+  pickBadgeLabel: string;
 }): SiteSettingSummary {
   return {
     siteMode: row.siteMode,
@@ -120,6 +123,7 @@ function toSummary(row: {
     signInEmail: row.signInEmail,
     signInSms: row.signInSms,
     signInWhatsapp: row.signInWhatsapp,
+    pickBadgeLabel: row.pickBadgeLabel,
   };
 }
 
@@ -178,6 +182,7 @@ export interface UpdateSiteSettingInput {
   signInEmail?: boolean;
   signInSms?: boolean;
   signInWhatsapp?: boolean;
+  pickBadgeLabel?: string;
 }
 
 export async function updateSiteSetting(
@@ -228,6 +233,7 @@ export async function updateSiteSetting(
         signInEmail: input.signInEmail,
         signInSms: input.signInSms,
         signInWhatsapp: input.signInWhatsapp,
+        pickBadgeLabel: input.pickBadgeLabel,
         updatedByStaffId: actor.staffUserId,
       },
     });

@@ -298,8 +298,8 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 
 ## Current phase
 
-**Status (updated 2026-12-11).** Everything below is pushed and live; prod is migrated (latest migration
-`20261217100000_order_source_and_meta`; dev was unreachable that day, apply it there too). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
+**Status (updated 2026-12-12).** Everything below is pushed and live; prod and dev are migrated (latest migration
+`20261219110000_pick_badge_label`). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
 takes real pre-orders. **Every open item lives in
 `docs/OPEN_DECISIONS.md`** (owner set-up, waiting on outside services, decisions, design gaps, loose ends). Keep it
 current instead of adding pending lists here.
@@ -523,13 +523,21 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   - Checkout has an optional, unticked "Send me offers and news on WhatsApp" box (hidden once agreed). It saves a
     `ConsentLog` MARKETING row (`recordWhatsAppMarketingConsent`); replying STOP withdraws it. Privacy text says so.
 
-- Round 2026-12-12 (built, not pushed yet): admin Settings > Sign-in codes switches email, SMS and WhatsApp codes on or off
+- Round 2026-12-12 (live): admin Settings > Sign-in codes switches email, SMS and WhatsApp codes on or off
   (`SiteSetting.signInEmail/signInSms/signInWhatsapp`, migration `20261218100000_sign_in_code_switches`, at least one on).
   Rule in core `otp/signInChannels.ts`; routes use `apps/web/app/api/_lib/phoneCodeDelivery.ts`: a switched-off channel goes by the
   other one, a failed WhatsApp code is sent again by SMS (same code), both phone ways off asks for email (`PHONE_OFF`).
   Sign-in boxes read `/api/auth/sign-in-options` (`useSignInOptions`). Product page photos on phones: arrows and a preview
   row; photo buttons dim instead of shrinking when pressed (shrinking stopped swipes). The ribbon laps show start day and %.
   Admin product photos: Make main and Remove always visible (they were hover-only).
+
+- Round 2026-12-12 afternoon (live): admin Products > Order on the shop (`?tab=order`): per category, up/down and "Sort by price,
+  low to high" set `Product.shopPosition` (`saveShopOrder`, core `catalog/shopOrder.ts`; storefront lists use `SHOP_ORDER`),
+  an "Onwei loves" tick per product (`Product.onweiLoves`) and the pill's words (`SiteSetting.pickBadgeLabel`).
+  `withShopPrices` sets `badge` on list items; `PickBadge` (web) draws it on cards and the product page photo. Computer
+  product photos: fixed square previews (all photos, the shown one outlined), arrows and arrow keys, click-only zoom (no
+  hover magnifier). Shopper dates use ordinals ("10th-15th Dec", core `dates/ordinalDates.ts`, `@onwei/core/dates`):
+  pre-order ribbon, laps, pop-up, pre-order and delivery lines. Admin, emails and WhatsApp keep their own formats.
 
 Rules learned the hard way:
 

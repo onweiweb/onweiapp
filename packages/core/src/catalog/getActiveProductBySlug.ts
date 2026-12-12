@@ -50,6 +50,7 @@ export async function getActiveProductBySlug(
       points: product.category.trustPoints,
     },
     highlightTags: product.highlightTags,
+    onweiLoves: product.onweiLoves,
     subtitle: product.subtitle,
     featureChips: mapFeatureChips(product.featureChips),
     warrantyText: product.warrantyText,

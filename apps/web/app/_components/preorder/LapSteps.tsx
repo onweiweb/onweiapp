@@ -1,16 +1,11 @@
 import type { PreorderPublicTier } from "@onwei/core";
+import { formatOrdinalDate } from "@onwei/core/dates";
 import { lapDates } from "./usePreorderStatus";
 
 // The pre-order laps as a line of dots (owner's ribbon and pop-up
 // references, 2026-12-11): finished laps greyed and crossed out, the live lap
 // a bright dot, later laps outlined. "ribbon" sits on the navy banner with the
 // lap names; "popup" sits on the green pop-up with dates and the % off.
-
-const DAY = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  timeZone: "Asia/Kolkata",
-});
 
 function Lock() {
   return (
@@ -100,7 +95,7 @@ export function LapSteps({
                 >
                   <span className="hidden desk:block">{tier.label}</span>
                   <span className="whitespace-nowrap">
-                    {live ? "Now" : DAY.format(new Date(tier.startsAt))}
+                    {live ? "Now" : formatOrdinalDate(tier.startsAt)}
                     {" · "}
                     {tier.percent}%
                   </span>
@@ -115,7 +110,7 @@ export function LapSteps({
                     ) : (
                       <>
                         {past ? null : <Lock />}{" "}
-                        {DAY.format(new Date(tier.startsAt))}
+                        {formatOrdinalDate(tier.startsAt)}
                       </>
                     )}
                   </span>

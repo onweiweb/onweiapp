@@ -11,7 +11,9 @@
     "./preorder-text": "./src/preorders/journeyText.ts",
     "./product-page": "./src/catalog/productPageText.ts",
     "./whatsapp-failures": "./src/messaging/whatsapp/failures.ts",
-    "./whatsapp-values": "./src/messaging/whatsapp/values.ts"
+    "./whatsapp-values": "./src/messaging/whatsapp/values.ts",
+    "./shop-order": "./src/catalog/shopOrderSort.ts",
+    "./dates": "./src/dates/ordinalDates.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

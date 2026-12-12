@@ -115,6 +115,13 @@ export {
 } from "./catalog/listActiveCategories";
 export { listActiveProductsByCategorySlug } from "./catalog/listActiveProductsByCategorySlug";
 export { listAllActiveProducts } from "./catalog/listAllActiveProducts";
+export {
+  DEFAULT_PICK_LABEL,
+  orderByLowestPrice,
+  saveShopOrder,
+  setOnweiLoves,
+  SHOP_ORDER,
+} from "./catalog/shopOrder";
 export { listAllActiveProductSlugsForSitemap } from "./catalog/listAllActiveProductSlugsForSitemap";
 export type { ProductSitemapEntry } from "./catalog/listAllActiveProductSlugsForSitemap";
 export {
@@ -738,3 +745,8 @@ export {
   type ResolvedSitePhoto,
   type SaveSitePhotoInput,
 } from "./content/sitePhotos";
+export {
+  formatOrdinalDate,
+  formatOrdinalRange,
+  ordinal,
+} from "./dates/ordinalDates";

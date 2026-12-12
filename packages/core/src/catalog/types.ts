@@ -28,6 +28,10 @@ export interface ProductListItem {
   reviewSummary: ReviewSummary | null;
   // Short curated tags the card shows under the name (Figma 380:1672).
   highlightTags: string[];
+  /** "Onwei loves" pill on the photo. */
+  onweiLoves?: boolean;
+  /** The pill's words when it shows (set by withShopPrices), else null. */
+  badge?: string | null;
 }
 
 export interface ProductVariantDTO {
@@ -72,6 +76,8 @@ export interface ProductDetail {
   /** This product's rows in the comparison table. */
   compareRows: { label: string; value: string }[];
   highlightTags: string[];
+  /** "Onwei loves" pill on the photo. */
+  onweiLoves: boolean;
   /** One line under the name. */
   subtitle: string | null;
   featureChips: FeatureChip[];

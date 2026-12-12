@@ -1,5 +1,6 @@
 import { withShopPrices } from "./productPage";
 import { prisma } from "@onwei/database";
+import { SHOP_ORDER } from "./shopOrder";
 import { mapToListItem } from "./mapProduct";
 import { storefrontProductWhere } from "../preorders/storefront";
 import type { ProductListItem } from "./types";
@@ -15,7 +16,7 @@ export async function listFeaturedProducts(
 ): Promise<ProductListItem[]> {
   const products = await prisma.product.findMany({
     where: await storefrontProductWhere(),
-    orderBy: { createdAt: "desc" },
+    orderBy: SHOP_ORDER,
     take: limit,
     include: {
       images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },

@@ -1,6 +1,7 @@
 "use client";
 
 import type { PreorderPublicStatus, PreorderPublicTier } from "@onwei/core";
+import { formatOrdinalDate, formatOrdinalRange } from "@onwei/core/dates";
 import { useEffect, useState } from "react";
 
 // One request per page load, shared by the banner, pop-up and Pre-order
@@ -94,13 +95,7 @@ export function waitingCopy(
   opensAt: string | null,
 ): { button: string; note: string } {
   if (mode === "SOON") {
-    const date = opensAt
-      ? new Date(opensAt).toLocaleDateString("en-IN", {
-          day: "numeric",
-          month: "short",
-          timeZone: "Asia/Kolkata",
-        })
-      : null;
+    const date = opensAt ? formatOrdinalDate(opensAt) : null;
     return {
       button: date ? `pre-orders open ${date}` : "pre-orders open soon",
       note: "Insiders can pre-order this as soon as pre-orders open.",
@@ -138,30 +133,12 @@ export function useNow(ms = 1000): number {
   return now;
 }
 
-const DAY_MONTH = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  timeZone: "Asia/Kolkata",
-});
-
-/** The lap's dates in India time, e.g. "12–17 Dec" or "28 Dec – 2 Jan". */
+/** The lap's dates in India time, e.g. "12th-17th Dec" or "28th Dec-2nd Jan". */
 export function lapDates(
   tier: Pick<PreorderPublicTier, "startsAt" | "endsAt">,
 ): string {
   const first = new Date(tier.startsAt);
   // endsAt is the moment the next lap starts, so the last day is just before.
   const last = new Date(Math.max(first.getTime(), Date.parse(tier.endsAt) - 1));
-  const a = DAY_MONTH.formatToParts(first);
-  const b = DAY_MONTH.formatToParts(last);
-  const part = (parts: Intl.DateTimeFormatPart[], type: string) =>
-    parts.find((x) => x.type === type)?.value ?? "";
-  const [d1, m1, d2, m2] = [
-    part(a, "day"),
-    part(a, "month"),
-    part(b, "day"),
-    part(b, "month"),
-  ];
-  if (d1 === d2 && m1 === m2) return `${d1} ${m1}`;
-  if (m1 === m2) return `${d1}–${d2} ${m1}`;
-  return `${d1} ${m1} – ${d2} ${m2}`;
+  return formatOrdinalRange(first, last);
 }

@@ -8,6 +8,7 @@ import { lapPricingFor, liveTier } from "../preorders/campaign";
 import { listShopOffers } from "../commerce/couponEligibility";
 import { prisma } from "@onwei/database";
 import type { ProductListItem } from "./types";
+import { getSiteSetting } from "../settings/siteSetting";
 
 export * from "./productPageText";
 
@@ -155,15 +156,21 @@ export async function withShopPrices<T extends ProductListItem>(
   items: T[],
 ): Promise<T[]> {
   if (items.length === 0) return items;
-  const [priceOf, rows] = await Promise.all([
+  const [priceOf, rows, setting] = await Promise.all([
     loadShopPricing(),
     prisma.product.findMany({
       where: { id: { in: items.map((i) => i.id) } },
       select: { id: true, categoryId: true },
     }),
+    getSiteSetting(),
   ]);
   const categoryOf = new Map(rows.map((r) => [r.id, r.categoryId]));
-  return items.map((item) => {
+  return items.map((raw) => {
+    // The pill on picked products, with the words set in admin.
+    const item = {
+      ...raw,
+      badge: raw.onweiLoves ? setting.pickBadgeLabel : null,
+    };
     const categoryId = categoryOf.get(item.id);
     if (!categoryId) return item;
     const price = (minor: number) =>

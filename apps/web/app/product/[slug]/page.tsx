@@ -6,6 +6,7 @@ import {
   findRedirect,
   formatCurrency,
   getProductDisplayPrices,
+  getSiteSetting,
   getStoreSettings,
   summarizeReviews,
 } from "@onwei/core";
@@ -121,6 +122,7 @@ export default async function ProductPage({
     instagramPhotos,
     displayPrices,
     storeSettings,
+    siteSetting,
   ] = await Promise.all([
     listSurfaceReviews({ surface: "PRODUCT_WALL", productId: product.id }),
     listRelatedProducts(product.id, 4),
@@ -135,7 +137,9 @@ export default async function ProductPage({
       variants: product.variants,
     }),
     getStoreSettings(),
+    getSiteSetting(),
   ]);
+  const pickBadgeLabel = siteSetting.pickBadgeLabel;
 
   // The stars show only for this product's own reviews, not brand reviews
   // pinned to its wall.
@@ -235,6 +239,7 @@ export default async function ProductPage({
             images={product.images}
             productName={product.name}
             productSlug={product.slug}
+            badge={product.onweiLoves ? pickBadgeLabel : null}
           />
 
           <ProductVariantProvider

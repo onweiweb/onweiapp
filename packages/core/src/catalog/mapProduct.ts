@@ -24,6 +24,7 @@ export interface ProductWithCatalogRelations {
   description: string | null;
   // Optional so older fixtures still type-check, the real query returns it.
   highlightTags?: readonly string[];
+  onweiLoves?: boolean;
   images: readonly {
     url: string;
     altText: string | null;
@@ -124,5 +125,6 @@ export function mapToListItem(
     inStock: variants.some((variant) => variant.inStock),
     reviewSummary: summarizeProductReviews(product.reviews),
     highlightTags: [...(product.highlightTags ?? [])],
+    onweiLoves: product.onweiLoves ?? false,
   };
 }

@@ -206,6 +206,11 @@ model Product {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   deletedAt   DateTime?
+  // Shop order (admin Products > Order on the shop, owner 2026-12-12): lower
+  // comes first within its category; ties fall back to newest first.
+  shopPosition Int     @default(0)
+  // "Onwei loves" pill on the card and product page photo.
+  onweiLoves   Boolean @default(false)
 
   // PDP content, all optional, shared across variants (doesn't vary by
   // size/color). `specs` is an ordered [{label, value}] array: the key set
@@ -1037,6 +1042,8 @@ model SiteSetting {
   signInEmail             Boolean  @default(true)
   signInSms               Boolean  @default(true)
   signInWhatsapp          Boolean  @default(true)
+  // Text of the pill on products marked in Products > Order on the shop.
+  pickBadgeLabel          String   @default("Onwei loves")
   // Unused since 2026-12-10 (the trust strip moved to Category). Drop in the
   // post-launch clean-up migration.
   trustHeading            String?

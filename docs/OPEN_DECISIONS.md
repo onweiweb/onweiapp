@@ -45,6 +45,9 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 | Shopper contact address | support@onwei.in everywhere shoppers see one, and as the reply-to on shop emails (owner)               | 2026-12-11 |
 | Live copy fix           | Stale Terms/Privacy/Refunds text and sheet typos fixed on prod (`fix-live-copy.ts`)                    | 2026-12-11 |
 | WhatsApp section        | Own menu item; sends to Insiders and customers; marketing only with consent (checkout box)             | 2026-12-11 |
+| Sign-in code switches   | Admin Settings > Sign-in codes turns email, SMS, WhatsApp on or off; failed WhatsApp codes go by SMS   | 2026-12-12 |
+| Shop order and pill     | Products > Order on the shop sets the order and the "Onwei loves" pill (words editable)                | 2026-12-12 |
+| Ordinal dates           | Shoppers see "10th-15th Dec" (ribbon, laps, pop-up, delivery lines); admin, emails, WhatsApp unchanged | 2026-12-12 |
 
 ## Owner set-up in admin (no code needed)
 
@@ -53,7 +56,8 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 - **Shop all "Find your wei" box:** off (owner, 2026-12-10). Switch it on under Website content, Homepage sections,
   "Reviews number and videos" once the quiz exists (the Start quiz button links nowhere yet).
 - **Design approval:** built at the owner's request with no Figma frame (2026-12-10), get the designer's OK: the header
-  search box, the Insider card on My Account, the product photo viewer (zoom, swipe dots, magnifier badge), the squiggle
+  search box, the Insider card on My Account, the product photo viewer (click zoom, arrows and preview rows, magnifier
+  badge), the "Onwei loves" pill, the pre-order ribbon's lap dates row on phones, the squiggle
   page loader and loading placeholders, and the Site photos admin "keep in view" crops.
 - **Site photos, first real upload:** replace one photo in admin Website content > Site photos on prod and check it on
   the site (uploads can't run locally). Back to original undoes it.
@@ -103,7 +107,8 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   `https://www.onwei.in/api/webhooks/ithink`, Bearer Token = `ITHINK_WEBHOOK_TOKEN`). Then watch the next pickup update
   by itself and check the Vercel runtime logs.
 - **MSG91 / Gupshup:** confirm the first live SMS code and WhatsApp sign-in code on prod (admin Text messages and
-  WhatsApp logs). Confirm the Gupshup parameter order for Copy code and URL buttons on the first live Insider send.
+  WhatsApp logs). WhatsApp hit Meta's spam limit (#471) on 2026-12-12: failed codes now go by SMS automatically; switch
+  WhatsApp off in Settings > Sign-in codes if it keeps failing, and check the number's quality rating in Gupshup/Meta. Confirm the Gupshup parameter order for Copy code and URL buttons on the first live Insider send.
 
 ## Needs a decision or a plan (don't build without one)
 

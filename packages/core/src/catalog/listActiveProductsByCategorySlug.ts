@@ -1,5 +1,6 @@
 import { withShopPrices } from "./productPage";
 import { prisma } from "@onwei/database";
+import { SHOP_ORDER } from "./shopOrder";
 import { mapToListItem } from "./mapProduct";
 import { storefrontProductWhere } from "../preorders/storefront";
 import { sortProductList } from "./helpers";
@@ -23,7 +24,7 @@ export async function listActiveProductsByCategorySlug(
 
   const products = await prisma.product.findMany({
     where: { ...(await storefrontProductWhere()), categoryId: category.id },
-    orderBy: { createdAt: "desc" },
+    orderBy: SHOP_ORDER,
     include: {
       images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
       variants: { where: { status: "ACTIVE" }, include: { inventory: true } },

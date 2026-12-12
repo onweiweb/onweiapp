@@ -5,6 +5,7 @@ import type { ProductListItem } from "@onwei/core";
 import { ProductRating } from "./ProductRating";
 import { HighlightTags } from "./HighlightTags";
 import { QuickAddButton } from "./commerce/QuickAddButton";
+import { PickBadge } from "./PickBadge";
 
 export function ProductCard({
   product,
@@ -61,6 +62,7 @@ export function ProductCard({
             loading={eager ? "eager" : "lazy"}
             className="object-contain p-6 desk:p-0"
           />
+          <PickBadge label={product.badge} />
         </div>
         <div className="flex w-full flex-col items-start gap-2">
           {product.reviewSummary ? (

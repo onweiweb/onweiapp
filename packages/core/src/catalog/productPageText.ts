@@ -1,3 +1,4 @@
+import { formatOrdinalDate } from "../dates/ordinalDates";
 // Browser-safe product page helpers (no database): feature chips, the
 // "point" format of Who it's for and Care, bulleted descriptions and the
 // standard spec rows. Client components import this through
@@ -254,11 +255,6 @@ export function mapCompareRows(
 export function defaultPreorderNote(shipDate: Date | null): string {
   if (!shipDate)
     return "Good things are on their wei. Your order is being made with care, and we'll keep you posted at every step.";
-  const day = shipDate.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Kolkata",
-  });
+  const day = formatOrdinalDate(shipDate, { month: "long", withYear: true });
   return `Good things are on their wei. Your order is being made with care, just for you. Deliveries begin after ${day}, and we'll keep you posted at every step.`;
 }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ProductImage } from "@/_components/ProductImage";
 import { PhotoViewer } from "@/_components/PhotoViewer";
+import { PickBadge } from "@/_components/PickBadge";
 import type { ProductImageDTO } from "@onwei/core";
 import { track } from "../../lib/analytics/track";
 
@@ -12,22 +13,25 @@ import { track } from "../../lib/analytics/track";
 // PDP gallery behavior, not literally shown in the file.
 //
 // Zoom (owner, 2026-12-10, no Figma frame, look approved in chat): on
-// computers the big photo magnifies under the mouse; on phones the photos
+// computers a click opens the photo full screen (the hover magnifier was
+// dropped 2026-12-12, it jumped in as the mouse passed); on phones the photos
 // swipe sideways with dots (phones had no thumbnails, so only the first
 // photo was ever seen). A tap or click opens the full-screen PhotoViewer.
 // Phones also get arrows on the photo and a row of photo previews (owner's references,
 // 2026-12-12), and photo buttons never shrink when pressed (globals.css), which
 // stopped swipes on Android.
-const HOVER_SCALE = 2.5;
 
 export function ProductGallery({
   images,
   productName,
   productSlug,
+  badge = null,
 }: {
   images: ProductImageDTO[];
   productName: string;
   productSlug: string;
+  /** The "Onwei loves" pill's words when this product is picked. */
+  badge?: string | null;
 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [phoneIndex, setPhoneIndex] = useState(0);
@@ -51,12 +55,7 @@ export function ProductGallery({
     }
   }, [phoneIndex]);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
-  // Hover magnifier: where the mouse is, as a % of the photo.
-  const [lens, setLens] = useState<{ x: number; y: number } | null>(null);
   const selected = images[selectedIndex] ?? null;
-  const thumbnails = images
-    .map((image, index) => ({ image, index }))
-    .filter(({ index }) => index !== selectedIndex);
   const photos = images.map((image) => ({
     url: image.url,
     alt: image.altText ?? productName,
@@ -64,7 +63,6 @@ export function ProductGallery({
 
   function openViewer(index: number) {
     if (images.length === 0) return;
-    setLens(null);
     setViewerIndex(index);
     track("product_image_zoomed", {
       product_slug: productSlug,
@@ -80,31 +78,31 @@ export function ProductGallery({
     row.scrollTo({ left: next * row.clientWidth, behavior: "smooth" });
   }
 
-  function onMouseMove(event: React.MouseEvent<HTMLButtonElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    setLens({
-      x: ((event.clientX - rect.left) / rect.width) * 100,
-      y: ((event.clientY - rect.top) / rect.height) * 100,
-    });
+  /** Computers: the previous or next photo. */
+  function step(by: number) {
+    setSelectedIndex((i) => Math.max(0, Math.min(images.length - 1, i + by)));
   }
 
   return (
     <div className="flex w-full gap-4 desk:sticky desk:top-28 desk:w-[53.375rem] desk:shrink-0 desk:self-start">
-      {thumbnails.length > 0 ? (
-        <div className="hidden h-[44.1875rem] w-[12.625rem] flex-col gap-4 desk:flex">
-          {thumbnails.map(({ image, index }) => (
+      {/* Computers: every photo as a small square preview (the one on show
+          outlined), stacked from the top; scrolls when there are many. */}
+      {images.length > 1 ? (
+        <div className="no-scrollbar hidden max-h-[44.1875rem] w-[7rem] shrink-0 flex-col gap-3 overflow-y-auto p-0.5 desk:flex">
+          {images.map((image, index) => (
             <button
-              key={index}
+              key={`${index}-${image.url}`}
               type="button"
               onClick={() => setSelectedIndex(index)}
-              aria-label={`Show image ${index + 1} of ${images.length}`}
-              className="relative min-h-0 w-full flex-1 overflow-hidden rounded-[1.25rem] bg-[#f0e9da]"
+              aria-label={`Show photo ${index + 1} of ${images.length}`}
+              aria-current={index === selectedIndex ? "true" : undefined}
+              className={`relative aspect-square w-full shrink-0 overflow-hidden rounded-[1rem] bg-[#f0e9da] transition-opacity ${index === selectedIndex ? "ring-2 ring-onwei-blue" : "opacity-60 hover:opacity-100"}`}
             >
               <ProductImage
                 src={image.url}
-                alt={image.altText ?? productName}
+                alt=""
                 fill
-                sizes="202px"
+                sizes="112px"
                 className="object-cover"
               />
             </button>
@@ -112,26 +110,22 @@ export function ProductGallery({
         </div>
       ) : null}
 
-      {/* Computers: one big photo, magnified under the mouse. */}
-      <button
-        type="button"
-        onClick={() => openViewer(selectedIndex)}
-        onMouseMove={onMouseMove}
-        onMouseLeave={() => setLens(null)}
-        disabled={images.length === 0}
-        aria-label={`Zoom in on ${productName}`}
-        className={`relative hidden aspect-square w-full cursor-zoom-in overflow-hidden rounded-[1.875rem] border border-onwei-blue bg-[#f0e9da] disabled:cursor-default desk:block desk:h-[44.1875rem] ${thumbnails.length > 0 ? "desk:w-[39.75rem]" : "desk:w-full"}`}
+      {/* Computers: the big photo. A click opens it full screen (no hover
+          zoom, owner 2026-12-12); arrows and the arrow keys move between photos. */}
+      <div
+        className="relative hidden min-w-0 flex-1 desk:block"
+        onKeyDown={(event) => {
+          if (images.length < 2) return;
+          if (event.key === "ArrowRight") step(1);
+          if (event.key === "ArrowLeft") step(-1);
+        }}
       >
-        <div
-          className="absolute inset-0 transition-transform duration-150 ease-out"
-          style={
-            lens
-              ? {
-                  transform: `scale(${HOVER_SCALE})`,
-                  transformOrigin: `${lens.x}% ${lens.y}%`,
-                }
-              : undefined
-          }
+        <button
+          type="button"
+          onClick={() => openViewer(selectedIndex)}
+          disabled={images.length === 0}
+          aria-label={`Zoom in on ${productName}`}
+          className="relative block h-[44.1875rem] w-full cursor-zoom-in overflow-hidden rounded-[1.875rem] border border-onwei-blue bg-[#f0e9da] disabled:cursor-default"
         >
           <ProductImage
             src={selected?.url}
@@ -140,9 +134,24 @@ export function ProductGallery({
             sizes="(min-width: 768px) 1600px, 100vw"
             className="object-contain p-4"
           />
-        </div>
-        {images.length > 0 ? <ZoomBadge /> : null}
-      </button>
+          {images.length > 0 ? <ZoomBadge /> : null}
+        </button>
+        <PickBadge label={badge} />
+        {images.length > 1 ? (
+          <>
+            <SlideArrow
+              side="left"
+              hidden={selectedIndex === 0}
+              onClick={() => step(-1)}
+            />
+            <SlideArrow
+              side="right"
+              hidden={selectedIndex >= images.length - 1}
+              onClick={() => step(1)}
+            />
+          </>
+        ) : null}
+      </div>
 
       {/* Phones: every photo, swiped sideways, dots underneath. */}
       <div className="flex w-full flex-col gap-3 desk:hidden">
@@ -183,6 +192,7 @@ export function ProductGallery({
               </button>
             ))}
           </div>
+          <PickBadge label={badge} />
           {images.length > 1 ? (
             <>
               <SlideArrow

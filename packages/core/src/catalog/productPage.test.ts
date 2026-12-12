@@ -138,7 +138,7 @@ describe("mat sheet text", () => {
     ).toEqual([{ label: "Feel", value: "Soft" }]);
     expect(
       defaultPreorderNote(new Date("2027-01-07T00:00:00+05:30")),
-    ).toContain("after 7 January 2027");
+    ).toContain("after 7th January 2027");
   });
 });
 
