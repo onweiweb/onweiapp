@@ -1,3 +1,4 @@
+import { shopperShipDate } from "../dates/ordinalDates";
 import { Prisma, prisma } from "@onwei/database";
 import {
   getActivePreorderCampaign,
@@ -201,7 +202,8 @@ export async function getPreorderPublicStatus(
     day: Math.floor((now.getTime() - campaign.startsAt.getTime()) / DAY_MS) + 1,
     totalDays: dayCursor - 1,
     endsAt: campaign.endsAt.toISOString(),
-    expectedShipDate: campaign.expectedShipDate?.toISOString() ?? null,
+    expectedShipDate:
+      shopperShipDate(campaign.expectedShipDate, now)?.toISOString() ?? null,
     insiderPercent: await getInsiderDefaultPercent().catch(() => 0),
   };
 }

@@ -1,3 +1,4 @@
+import { shopperShipDate } from "../dates/ordinalDates";
 import { prisma, type OrderStatus, type ReturnStatus } from "@onwei/database";
 import { cleanVariantLabel } from "./variantLabel";
 import { leadImageInclude, leadImageUrl } from "./leadImage";
@@ -587,7 +588,8 @@ export async function getCustomerOrder(
       lapText:
         order.discounts.find((d) => d.kind === "PREORDER")?.label ??
         order.preorderTierLabel,
-      expectedShipDate: campaign?.expectedShipDate ?? null,
+      // Shopper pages and messages: never a date already gone.
+      expectedShipDate: shopperShipDate(campaign?.expectedShipDate),
     };
   }
 

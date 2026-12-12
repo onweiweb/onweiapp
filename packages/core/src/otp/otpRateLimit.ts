@@ -9,8 +9,11 @@ const identifierLimiter = createLazyLimiter({
   prefix: "otp:id",
   failClosedInProduction: true,
 });
+// Per IP is loose on purpose (owner, 2026-12-12): Jio and Airtel put many
+// phones behind one IP, and 10 locked out real shoppers in a launch rush.
+// The per-number limit above is what stops code spamming.
 const ipLimiter = createLazyLimiter({
-  limit: 10,
+  limit: 60,
   window: "10 m",
   prefix: "otp:ip",
   failClosedInProduction: true,

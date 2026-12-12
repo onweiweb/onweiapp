@@ -31,6 +31,9 @@ const raleway = Raleway({
   subsets: ["latin"],
   variable: "--font-raleway",
   display: "swap",
+  // Only small text below the fold uses it (reviews, newsletter, compare
+  // table), so it shouldn't compete with the first photo (audit 2026-12-12).
+  preload: false,
 });
 
 // Self-hosted from Fontshare (api.fontshare.com/v2/css?f[]=author@400,500,600,700)

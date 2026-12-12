@@ -1,3 +1,4 @@
+import { shopperShipDate } from "../dates/ordinalDates";
 import { prisma } from "@onwei/database";
 import { cleanVariantLabel } from "../commerce/variantLabel";
 import {
@@ -46,7 +47,7 @@ export async function notifyPreorderConfirmed(
         ),
       total: toMinorUnits(order.total),
       expectedShipDate: campaign?.expectedShipDate
-        ? formatIstDate(campaign.expectedShipDate)
+        ? formatIstDate(shopperShipDate(campaign.expectedShipDate)!)
         : null,
       siteUrl: options.siteUrl,
     };

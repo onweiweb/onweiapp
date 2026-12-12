@@ -1,3 +1,4 @@
+import { shopperShipDate } from "../dates/ordinalDates";
 import { prisma, type Prisma } from "@onwei/database";
 import { mapVariant } from "../catalog/mapProduct";
 import type { ProductVariantDTO } from "../catalog/types";
@@ -638,7 +639,8 @@ export async function getCartView(
         freeItems: pricing.freeItems,
       }),
       closesAt: campaign.endsAt.toISOString(),
-      shipsFrom: campaign.expectedShipDate?.toISOString() ?? null,
+      shipsFrom:
+        shopperShipDate(campaign.expectedShipDate)?.toISOString() ?? null,
     };
   }
 

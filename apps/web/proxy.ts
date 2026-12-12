@@ -73,6 +73,33 @@ const ALWAYS_ALLOWED_PREFIXES = [
  * shared across them, an admin toggling site mode is visible within one
  * cache window, not instantly everywhere.
  */
+// The last site mode this server read successfully. A short database outage
+// then keeps the site in the same mode instead of sending every shopper (and
+// a "payment done" call mid-checkout) to the waitlist page (2026-12-12).
+let lastKnown: { siteMode: string; showBlogOnWaitlist: boolean } | null = null;
+
+async function readSiteMode(): Promise<{
+  siteMode: string;
+  showBlogOnWaitlist: boolean;
+} | null> {
+  try {
+    const setting = await getSiteSetting();
+    lastKnown = {
+      siteMode: setting.siteMode,
+      showBlogOnWaitlist: setting.showBlogOnWaitlist,
+    };
+    return lastKnown;
+  } catch (error) {
+    console.error("[proxy] site mode read failed", error);
+    return lastKnown;
+  }
+}
+
+/** Test-only: forget the remembered site mode. */
+export function _resetProxyForTests(): void {
+  lastKnown = null;
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -81,9 +108,7 @@ export async function proxy(request: NextRequest) {
   // with their UTM values (owner, 2026-12-10). Temporary redirect, so
   // switching back to waitlist mode brings the page back at once.
   if (pathname === "/ontheway" || pathname.startsWith("/ontheway/")) {
-    const mode = await getSiteSetting()
-      .then((setting) => setting.siteMode)
-      .catch(() => "WAITLIST");
+    const mode = (await readSiteMode())?.siteMode ?? "WAITLIST";
     if (mode !== "WAITLIST") {
       const target = new URL("/", request.url);
       target.search = request.nextUrl.search;
@@ -100,17 +125,18 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  let siteMode: string;
-  let showBlogOnWaitlist = false;
-  try {
-    const setting = await getSiteSetting();
-    siteMode = setting.siteMode;
-    showBlogOnWaitlist = setting.showBlogOnWaitlist;
-  } catch {
-    // Fail closed to the pre-launch gate rather than 500ing or accidentally
-    // exposing the unfinished storefront if the settings read fails.
-    siteMode = "WAITLIST";
+  const setting = await readSiteMode();
+  if (!setting) {
+    // Never read the mode on this server and the database is down. API calls
+    // go through: each one checks what it needs itself, and redirecting a
+    // payment confirmation to an HTML page loses the shopper's answer. Pages
+    // fail closed to the waitlist page, as before.
+    if (pathname.startsWith("/api/")) return NextResponse.next();
+    const target = new URL("/ontheway", request.url);
+    target.search = request.nextUrl.search;
+    return NextResponse.redirect(target);
   }
+  const { siteMode, showBlogOnWaitlist } = setting;
 
   if (siteMode === "WAITLIST") {
     // The Blogs pages are open during the waitlist only when staff turned on

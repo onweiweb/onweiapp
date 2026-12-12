@@ -21,33 +21,36 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 ## Decided (kept for history)
 
-| Topic                   | Decision                                                                                               | When       |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ | ---------- |
-| Payment gateway         | Razorpay, live keys and webhook on prod                                                                | 2026-11-09 |
-| Email                   | Resend, `onwei.in` and `mail.onwei.in` verified. `packages/emails` sends every email                   | 2026-11-09 |
-| SMS sign-in codes       | MSG91 (DLT), env vars set on the web project, real codes on prod (checked 2026-11-26)                  | 2026-11-17 |
-| WhatsApp                | Gupshup. Sign-in template `onweisignincode` is Authentication and approved; templates managed in admin | 2026-11-16 |
-| Delivery partner        | iThink Logistics: cards and orders live, webhook pushed (section 19 of the build plan)                 | 2026-11-24 |
-| Courier status updates  | iThink webhook with Bearer token, re-checked with Track Order; buttons stay as backup                  | 2026-11-26 |
-| Vercel plan             | Pro                                                                                                    | 2026-11    |
-| Pre-orders              | Through the bag with a reserve (build plan section 14a)                                                | 2026-11-26 |
-| Insiders access         | Invite-only switch built (admin join mode); prod still open signup until the owner flips it            | 2026-11-26 |
-| Refund email            | One email per staff refund (return, cancelled order or pre-order, order page refund)                   | 2026-11-28 |
-| Failed deliveries (NDR) | Order flagged with the courier's reason; staff choose Try again or Send it back                        | 2026-11-28 |
-| Return pickups          | Staff Book pickup on an approved return (iThink reverse parcel), webhook follows it                    | 2026-11-28 |
-| COD money               | Admin COD money page reads iThink payouts, marks orders paid out, flags wrong amounts                  | 2026-11-28 |
-| Newsletter              | Written and sent from admin in daily batches, opt-in only by default, one-click unsubscribe            | 2026-11-28 |
-| PIN autofill            | Empty city and state filled from iThink's PIN data in every address form                               | 2026-11-28 |
-| Meta pixel              | PageView on every page, Lead on each new signup from browser and server, counted once                  | 2026-11-30 |
-| Meta pixel consent      | On unless the visitor taps Decline (opt-in hid about 88% of ad visits from Meta); revisit for DPDP     | 2026-12-04 |
-| Resend plan             | Pro (50,000 emails a month, no daily cap); admin email senders default to everyone waiting             | 2026-12-11 |
-| Static sign-in code     | `OTP_STATIC_CODE` removed from the prod web project; phone sign-in uses MSG91 and Gupshup only         | 2026-12-11 |
-| Shopper contact address | support@onwei.in everywhere shoppers see one, and as the reply-to on shop emails (owner)               | 2026-12-11 |
-| Live copy fix           | Stale Terms/Privacy/Refunds text and sheet typos fixed on prod (`fix-live-copy.ts`)                    | 2026-12-11 |
-| WhatsApp section        | Own menu item; sends to Insiders and customers; marketing only with consent (checkout box)             | 2026-12-11 |
-| Sign-in code switches   | Admin Settings > Sign-in codes turns email, SMS, WhatsApp on or off; failed WhatsApp codes go by SMS   | 2026-12-12 |
-| Shop order and pill     | Products > Order on the shop sets the order and the "Onwei loves" pill (words editable)                | 2026-12-12 |
-| Ordinal dates           | Shoppers see "10th-15th Dec" (ribbon, laps, pop-up, delivery lines); admin, emails, WhatsApp unchanged | 2026-12-12 |
+| Topic                     | Decision                                                                                                                       | When       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| Payment gateway           | Razorpay, live keys and webhook on prod                                                                                        | 2026-11-09 |
+| Email                     | Resend, `onwei.in` and `mail.onwei.in` verified. `packages/emails` sends every email                                           | 2026-11-09 |
+| SMS sign-in codes         | MSG91 (DLT), env vars set on the web project, real codes on prod (checked 2026-11-26)                                          | 2026-11-17 |
+| WhatsApp                  | Gupshup. Sign-in template `onweisignincode` is Authentication and approved; templates managed in admin                         | 2026-11-16 |
+| Delivery partner          | iThink Logistics: cards and orders live, webhook pushed (section 19 of the build plan)                                         | 2026-11-24 |
+| Courier status updates    | iThink webhook with Bearer token, re-checked with Track Order; buttons stay as backup                                          | 2026-11-26 |
+| Vercel plan               | Pro                                                                                                                            | 2026-11    |
+| Pre-orders                | Through the bag with a reserve (build plan section 14a)                                                                        | 2026-11-26 |
+| Insiders access           | Invite-only switch built (admin join mode); prod still open signup until the owner flips it                                    | 2026-11-26 |
+| Refund email              | One email per staff refund (return, cancelled order or pre-order, order page refund)                                           | 2026-11-28 |
+| Failed deliveries (NDR)   | Order flagged with the courier's reason; staff choose Try again or Send it back                                                | 2026-11-28 |
+| Return pickups            | Staff Book pickup on an approved return (iThink reverse parcel), webhook follows it                                            | 2026-11-28 |
+| COD money                 | Admin COD money page reads iThink payouts, marks orders paid out, flags wrong amounts                                          | 2026-11-28 |
+| Newsletter                | Written and sent from admin in daily batches, opt-in only by default, one-click unsubscribe                                    | 2026-11-28 |
+| PIN autofill              | Empty city and state filled from iThink's PIN data in every address form                                                       | 2026-11-28 |
+| Meta pixel                | PageView on every page, Lead on each new signup from browser and server, counted once                                          | 2026-11-30 |
+| Meta pixel consent        | On unless the visitor taps Decline (opt-in hid about 88% of ad visits from Meta); revisit for DPDP                             | 2026-12-04 |
+| Resend plan               | Pro (50,000 emails a month, no daily cap); admin email senders default to everyone waiting                                     | 2026-12-11 |
+| Static sign-in code       | `OTP_STATIC_CODE` removed from the prod web project; phone sign-in uses MSG91 and Gupshup only                                 | 2026-12-11 |
+| Shopper contact address   | support@onwei.in everywhere shoppers see one, and as the reply-to on shop emails (owner)                                       | 2026-12-11 |
+| Live copy fix             | Stale Terms/Privacy/Refunds text and sheet typos fixed on prod (`fix-live-copy.ts`)                                            | 2026-12-11 |
+| WhatsApp section          | Own menu item; sends to Insiders and customers; marketing only with consent (checkout box)                                     | 2026-12-11 |
+| Sign-in code switches     | Admin Settings > Sign-in codes turns email, SMS, WhatsApp on or off; failed WhatsApp codes go by SMS                           | 2026-12-12 |
+| Shop order and pill       | Products > Order on the shop sets the order and the "Onwei loves" pill (words editable)                                        | 2026-12-12 |
+| Ordinal dates             | Shoppers see "10th-15th Dec" (ribbon, laps, pop-up, delivery lines); admin, emails, WhatsApp unchanged                         | 2026-12-12 |
+| Ship date after it passes | Pre-orders placed after the campaign's ship date show today + 2 working days (`shopperShipDate`); staff keep the campaign date | 2026-12-12 |
+| Sign-in IP limit          | 60 code requests per IP per 10 minutes (was 10; shared mobile IPs), 3 per number unchanged                                     | 2026-12-12 |
+| Site mode during outage   | The storefront gate keeps the last mode it read; API calls are never sent to the waitlist page                                 | 2026-12-12 |
 
 ## Owner set-up in admin (no code needed)
 

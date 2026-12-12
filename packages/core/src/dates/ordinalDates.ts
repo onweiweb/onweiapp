@@ -55,3 +55,38 @@ export function formatOrdinalRange(
     return `${ordinal(a.day)}-${ordinal(b.day)} ${a.month}`;
   return `${ordinal(a.day)} ${a.month}-${ordinal(b.day)} ${b.month}`;
 }
+
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Working days between a pre-order shipping and an in-stock order leaving the
+ * warehouse once the campaign's ship date has passed (Refunds page: "usually
+ * dispatched within 2 working days").
+ */
+export const SHIP_WORKING_DAYS = 2;
+
+/**
+ * The ship date shoppers see for a pre-order (owner, 2026-12-12). Before the
+ * campaign's ship date, that date. Once it has passed, stock is in and orders
+ * go out straight away, so it's today plus 2 working days (Sundays skipped,
+ * India time) instead of a date already in the past. Staff tools keep the
+ * campaign's own date.
+ */
+export function shopperShipDate(
+  expected: Date | string | null | undefined,
+  now: Date = new Date(),
+): Date | null {
+  if (!expected) return null;
+  const date = new Date(expected);
+  if (date.getTime() > now.getTime()) return date;
+  // Start of today in India time, as a UTC instant.
+  const istNow = now.getTime() + IST_OFFSET_MS;
+  let day = istNow - (istNow % DAY_MS);
+  let added = 0;
+  while (added < SHIP_WORKING_DAYS) {
+    day += DAY_MS;
+    if (new Date(day).getUTCDay() !== 0) added++;
+  }
+  return new Date(day - IST_OFFSET_MS);
+}

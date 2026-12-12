@@ -235,7 +235,7 @@ export function PreorderCampaignForm({
           </Field>
           <Field
             label="Expected to ship (optional)"
-            hint="Shown to customers and in the confirmation email."
+            hint="Shown to customers and in the confirmation email. Once this day passes, people who pre-order are told it ships within 2 working days."
             error={errors.expectedShipDate}
           >
             <AdminInput

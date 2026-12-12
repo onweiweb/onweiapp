@@ -749,4 +749,6 @@ export {
   formatOrdinalDate,
   formatOrdinalRange,
   ordinal,
+  shopperShipDate,
+  SHIP_WORKING_DAYS,
 } from "./dates/ordinalDates";
