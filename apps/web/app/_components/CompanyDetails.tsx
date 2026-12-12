@@ -1,36 +1,9 @@
-import Link from "next/link";
 import { getSiteSetting } from "@onwei/core";
 
 // Company details required by law for an online shop in India (Companies Act
-// s.12(3)(c) with Rule 26; Consumer Protection (E-Commerce) Rules 2020). The
-// footer keeps one quiet line linking to Contact Us, where the full details
-// (CompanyInfo below) and the Grievance Officer are shown (owner, 2026-12-11).
-export async function CompanyDetails() {
-  const s = await getSiteSetting();
-  const hasDetails = Boolean(
-    s.companyCin ||
-    s.registeredAddress ||
-    s.grievanceOfficerName ||
-    s.grievanceOfficerEmail,
-  );
-  if (!s.companyName && !hasDetails) return null;
-  const year = new Date().getFullYear();
-  return (
-    <div className="bg-onwei-white px-6 py-3 desk:px-14">
-      <p className="mx-auto max-w-[90rem] text-center font-grotesk text-[length:max(0.6875rem,10px)] leading-[1.6] text-onwei-blue/50">
-        © {year} {s.companyName || "Onwei"}
-        {hasDetails ? (
-          <>
-            {" · "}
-            <Link href="/contact#company" className="underline-offset-2">
-              Company details
-            </Link>
-          </>
-        ) : null}
-      </p>
-    </div>
-  );
-}
+// s.12(3)(c) with Rule 26; Consumer Protection (E-Commerce) Rules 2020) are
+// shown on Contact Us (the footer's Contact Us link), not in a footer strip
+// (owner, 2026-12-11: the footer already carries the copyright line).
 
 /** Legal company details (name, CIN, registered office) for Contact Us. */
 export async function CompanyInfo({

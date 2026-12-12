@@ -374,8 +374,8 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   Insider week, "Sign in to check out"; the launch pop-up closes once someone adds to the bag; the phone pre-order banner
   is one compact line; the phone menu is a hamburger next to the squiggle (logo links home).
 - Legal compliance (owner, 2026-12-10, Companies Act s.12(3)(c) + Rule 26, E-Commerce Rules 2020): company name, CIN,
-  registered address and Grievance Officer are admin Settings fields; `CompanyDetails` (root layout) shows one quiet line
-  ("© year company · Company details") linking to Contact, where `CompanyInfo` shows name, CIN and address (owner, 2026-12-11), `GrievanceOfficer` shows on Contact, Terms and Refunds. All hide until filled in.
+  registered address and Grievance Officer are admin Settings fields; `CompanyInfo` on Contact shows name, CIN and address (no footer strip, owner
+  2026-12-11: the footer has the copyright and a Contact Us link), `GrievanceOfficer` shows on Contact, Terms and Refunds. All hide until filled in.
   `/refunds` (Shipping, Cancellation and Refunds, a Legal page) is the footer's Return Policy link. Contact and warranty
   submissions get an automatic acknowledgement email (48 hours / one month). Products have a country of origin field.
 - WhatsApp order updates (owner, 2026-12-10): `ORDER_CONFIRMED`, `PREORDER_CONFIRMED`, `ORDER_SHIPPED`,

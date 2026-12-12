@@ -15,7 +15,6 @@ import { CartProvider } from "./_components/commerce/CartProvider";
 import { CartDrawer } from "./_components/commerce/CartDrawer";
 import { EntryPopup } from "./_components/commerce/EntryPopup";
 import { PreorderPopupSlot } from "./_components/preorder/PreorderPopupSlot";
-import { CompanyDetails } from "./_components/CompanyDetails";
 import { NavigationLoader } from "./_components/NavigationLoader";
 import { WebVitals } from "./_components/WebVitals";
 import { DragScroll } from "./_components/DragScroll";
@@ -103,10 +102,8 @@ export default function RootLayout({
         <CartProvider>
           {/* Normal pages fill this box. For the moment a page hands over to
               another (a redirect) it is empty: then it fills the screen in
-              Onwei green, so the page never flashes white with only the
-              company line at the top. */}
+              Onwei green, so the page never flashes white. */}
           <div className="empty:min-h-dvh empty:bg-onwei-green">{children}</div>
-          <CompanyDetails />
           <CartDrawer />
           <EntryPopup />
           <Suspense fallback={null}>
