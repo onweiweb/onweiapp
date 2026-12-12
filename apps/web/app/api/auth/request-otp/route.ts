@@ -13,11 +13,7 @@ import { createEmailSender, renderOtpEmail } from "@onwei/emails";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { invalidInput } from "../../_lib/invalidInput";
-import {
-  phoneCodeMode,
-  sendSmsSignInCode,
-  sendWhatsAppCode,
-} from "../../_lib/phoneCode";
+import { deliverPhoneCode, planPhoneCode } from "../../_lib/phoneCodeDelivery";
 
 // Sign-in codes. Email: a real code by email (Resend). SMS: a real code
 // through MSG91 once its settings are in place. WhatsApp: a real code through
@@ -72,6 +68,12 @@ export async function POST(request: Request) {
     identifier = member.phone;
   }
   if (channel === "EMAIL") {
+    // Email codes switched off in admin (Settings > Sign-in codes).
+    if (!setting.signInEmail)
+      return NextResponse.json(
+        { ok: false, reason: "EMAIL_OFF" },
+        { status: 400 },
+      );
     identifier = identifier.toLowerCase();
     if (!isValidEmail(identifier)) {
       return NextResponse.json(
@@ -92,21 +94,14 @@ export async function POST(request: Request) {
     identifier = phone.e164;
   }
 
-  let fixedCode: string | undefined;
-  let viaWhatsApp = false;
-  let viaSms = false;
-  if (channel !== "EMAIL") {
-    const mode = await phoneCodeMode(channel, setting.siteMode);
-    if (mode.mode === "unavailable") {
-      return NextResponse.json(
-        { ok: false, reason: "PHONE_UNAVAILABLE" },
-        { status: 400 },
-      );
-    }
-    if (mode.mode === "static") fixedCode = mode.code;
-    else if (mode.mode === "sms") viaSms = true;
-    else viaWhatsApp = true;
-  }
+  const plan =
+    channel === "EMAIL" ? null : await planPhoneCode(channel, setting);
+  if (plan && !plan.ok)
+    return NextResponse.json(
+      { ok: false, reason: plan.reason },
+      { status: 400 },
+    );
+  const fixedCode = plan?.fixedCode;
 
   const requestIp = getClientIp(request);
   const { allowed } = await checkOtpRateLimit(identifier, requestIp);
@@ -142,25 +137,25 @@ export async function POST(request: Request) {
       );
     }
   }
-  if (viaSms && !(await sendSmsSignInCode(identifier, code))) {
-    return NextResponse.json(
-      { ok: false, reason: "SMS_SEND_FAILED" },
-      { status: 502 },
-    );
+  // Phone: tries the asked-for channel, then the other one if it fails.
+  let sentVia: string = channel;
+  if (plan) {
+    const sent = await deliverPhoneCode(plan, identifier, code);
+    if (!sent.ok)
+      return NextResponse.json(
+        { ok: false, reason: sent.reason },
+        { status: 502 },
+      );
+    sentVia = sent.sentVia;
   }
-  if (viaWhatsApp && !(await sendWhatsAppCode(identifier, code))) {
-    return NextResponse.json(
-      { ok: false, reason: "WHATSAPP_SEND_FAILED" },
-      { status: 502 },
-    );
-  }
-  // Static code (SMS or WhatsApp before they are set up): nothing is sent.
 
   return NextResponse.json({
     ok: true,
     // Signing in by Insider ID: the browser keeps the ID, never the number.
     identifier: insiderId ?? identifier,
     sentTo,
+    // The channel the code really went by (the backup when the first failed).
+    sentVia,
     expiresAt,
     resendAfterSeconds: RESEND_AFTER_SECONDS,
   });

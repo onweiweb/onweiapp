@@ -523,6 +523,14 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   - Checkout has an optional, unticked "Send me offers and news on WhatsApp" box (hidden once agreed). It saves a
     `ConsentLog` MARKETING row (`recordWhatsAppMarketingConsent`); replying STOP withdraws it. Privacy text says so.
 
+- Round 2026-12-12 (built, not pushed yet): admin Settings > Sign-in codes switches email, SMS and WhatsApp codes on or off
+  (`SiteSetting.signInEmail/signInSms/signInWhatsapp`, migration `20261218100000_sign_in_code_switches`, at least one on).
+  Rule in core `otp/signInChannels.ts`; routes use `apps/web/app/api/_lib/phoneCodeDelivery.ts`: a switched-off channel goes by the
+  other one, a failed WhatsApp code is sent again by SMS (same code), both phone ways off asks for email (`PHONE_OFF`).
+  Sign-in boxes read `/api/auth/sign-in-options` (`useSignInOptions`). Product page photos on phones: arrows and a preview
+  row; photo buttons dim instead of shrinking when pressed (shrinking stopped swipes). The ribbon laps show start day and %.
+  Admin product photos: Make main and Remove always visible (they were hover-only).
+
 Rules learned the hard way:
 
 - Any new `SiteSetting` (and `StoreSetting`, categories) column must be migrated on prod before the push:

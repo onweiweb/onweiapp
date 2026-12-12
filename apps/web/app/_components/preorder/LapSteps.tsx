@@ -93,10 +93,17 @@ export function LapSteps({
             </span>
             {showLabels ? (
               ribbon ? (
+                // Each lap's name (computers), start day and % off, so the
+                // dots aren't a bare timeline (owner, 2026-12-12).
                 <span
-                  className={`text-center font-grotesk text-[length:max(0.6875rem,10px)] leading-tight ${text}`}
+                  className={`flex flex-col items-center text-center font-grotesk text-[length:max(0.6875rem,10px)] leading-tight ${text}`}
                 >
-                  {tier.label}
+                  <span className="hidden desk:block">{tier.label}</span>
+                  <span className="whitespace-nowrap">
+                    {live ? "Now" : DAY.format(new Date(tier.startsAt))}
+                    {" · "}
+                    {tier.percent}%
+                  </span>
                 </span>
               ) : (
                 <span

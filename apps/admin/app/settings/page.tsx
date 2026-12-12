@@ -4,10 +4,12 @@ import { hasPermission } from "@onwei/auth";
 import { StoreSettingsForm } from "../_components/StoreSettingsForm";
 import { requirePageSession } from "../_lib/requirePageSession";
 import { SiteSettingForm } from "../_components/SiteSettingForm";
+import { SignInCodesForm } from "../_components/SignInCodesForm";
 
 const TABS = [
   { id: "site", label: "Site" },
   { id: "shop", label: "Delivery, payment and returns" },
+  { id: "sign-in", label: "Sign-in codes" },
 ] as const;
 
 export default async function SettingsPage({
@@ -17,7 +19,29 @@ export default async function SettingsPage({
 }) {
   const staff = await requirePageSession("settings:view");
   const { tab: tabParam } = await searchParams;
-  const tab = tabParam === "shop" ? "shop" : "site";
+  const tab =
+    tabParam === "shop" ? "shop" : tabParam === "sign-in" ? "sign-in" : "site";
+
+  if (tab === "sign-in") {
+    const setting = await getSiteSetting();
+    return (
+      <main className="flex flex-col gap-6">
+        <PageHeader
+          title="Site settings"
+          description="Choose how shoppers can get their sign-in code."
+        />
+        <AdminTabLinks basePath="/settings" tabs={TABS} active={tab} />
+        <SignInCodesForm
+          canManage={hasPermission(staff.permissions, "settings:manage")}
+          initial={{
+            email: setting.signInEmail,
+            sms: setting.signInSms,
+            whatsapp: setting.signInWhatsapp,
+          }}
+        />
+      </main>
+    );
+  }
 
   if (tab === "shop") {
     const store = await getStoreSettings();

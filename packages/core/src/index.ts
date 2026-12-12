@@ -624,6 +624,15 @@ export {
 } from "./commerce/adminOrders";
 export { phoneOtpMode, type PhoneOtpMode } from "./otp/staticOtp";
 export {
+  hasAnySignInChannel,
+  isChannelOn,
+  phoneChannelsToTry,
+  signInSwitches,
+  type PhoneChannel,
+  type SignInChannel,
+  type SignInSwitches,
+} from "./otp/signInChannels";
+export {
   createRazorpayRefund,
   captureRazorpayPayment,
   type RazorpayRefund,

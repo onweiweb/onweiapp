@@ -6,6 +6,7 @@ import { metaTrack, newMetaEventId } from "../../lib/analytics/metaPixel";
 import { ConsentCheckbox } from "./ConsentCheckbox";
 import { FieldError } from "./FieldError";
 import { PILL_INPUT, MESSAGE_INPUT } from "./formStyles";
+import { phoneChannels, useSignInOptions } from "./commerce/useSignInOptions";
 
 // Invite-only Insiders (owner brief 2026-11-25). No Figma frame: built in the
 // "join onwei insiders" form's style (approved 2026-11-26). Path A: an
@@ -46,8 +47,11 @@ const ERRORS: Record<string, string> = {
   MAX_ATTEMPTS_EXCEEDED: "Too many wrong codes. Send a new one.",
   PHONE_UNAVAILABLE:
     "We can't send codes to mobiles right now. Try again in a little while.",
+  PHONE_OFF:
+    "We can't send codes to mobiles right now. Try again in a little while.",
   SMS_SEND_FAILED: "The text didn't go through. Try WhatsApp instead.",
-  WHATSAPP_SEND_FAILED: "The WhatsApp didn't go through. Try a text instead.",
+  WHATSAPP_SEND_FAILED:
+    "The code didn't go through on WhatsApp or by text. Try again in a moment.",
   OPEN_SIGNUP: "Joining is open again. Refresh the page to join.",
   NETWORK: "Something went wrong. Check your connection and try again.",
 };
@@ -74,6 +78,7 @@ async function post(url: string, body: unknown) {
       valid?: boolean;
       firstName?: string;
       approved?: boolean;
+      sentVia?: "WHATSAPP" | "SMS";
     };
   } catch {
     return { ok: false, reason: "NETWORK" };
@@ -228,6 +233,7 @@ function JoinForm({
     code: useId(),
   };
   const apply = path === "APPLY";
+  const phoneWays = phoneChannels(useSignInOptions());
 
   function toggleReason(reason: string) {
     setReasons((list) => {
@@ -274,13 +280,17 @@ function JoinForm({
       return;
     }
     setCode("");
-    setCodeSent(channel);
+    setCodeSent(data.sentVia ?? channel);
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!codeSent) {
-      void sendCode("WHATSAPP");
+      if (phoneWays.length === 0) {
+        setError(ERRORS.PHONE_OFF!);
+        return;
+      }
+      void sendCode(phoneWays[0]!);
       return;
     }
     if (code.replace(/\D/g, "").length !== 6) {
@@ -472,18 +482,20 @@ function JoinForm({
             placeholder="••••••"
             className={`${PILL_INPUT} text-center tracking-[0.5em]`}
           />
-          <button
-            type="button"
-            disabled={working}
-            onClick={() =>
-              sendCode(codeSent === "WHATSAPP" ? "SMS" : "WHATSAPP")
-            }
-            className="w-fit font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
-          >
-            {sendingVia
-              ? "Sending..."
-              : `Send it by ${codeSent === "WHATSAPP" ? "SMS" : "WhatsApp"} instead`}
-          </button>
+          {phoneWays.includes(codeSent === "WHATSAPP" ? "SMS" : "WHATSAPP") ? (
+            <button
+              type="button"
+              disabled={working}
+              onClick={() =>
+                sendCode(codeSent === "WHATSAPP" ? "SMS" : "WHATSAPP")
+              }
+              className="w-fit font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
+            >
+              {sendingVia
+                ? "Sending..."
+                : `Send it by ${codeSent === "WHATSAPP" ? "SMS" : "WhatsApp"} instead`}
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -497,7 +509,7 @@ function JoinForm({
               ? "Send my application"
               : "Join Insiders"}
         </button>
-      ) : (
+      ) : phoneWays.length === 2 ? (
         <div className="grid grid-cols-1 gap-2 desk:grid-cols-2">
           <button type="submit" disabled={working} className={CODE_BUTTON}>
             {sendingVia === "WHATSAPP" ? "Sending..." : "Code on WhatsApp"}
@@ -511,6 +523,18 @@ function JoinForm({
             {sendingVia === "SMS" ? "Sending..." : "Code by SMS"}
           </button>
         </div>
+      ) : (
+        <button
+          type="submit"
+          disabled={working || phoneWays.length === 0}
+          className={CODE_BUTTON}
+        >
+          {phoneWays.length === 0
+            ? "Codes paused, try again soon"
+            : sendingVia
+              ? "Sending..."
+              : "Send me a code"}
+        </button>
       )}
     </form>
   );

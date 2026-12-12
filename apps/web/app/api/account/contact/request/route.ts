@@ -12,10 +12,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { invalidInput } from "../../../_lib/invalidInput";
 import {
-  phoneCodeMode,
-  sendSmsSignInCode,
-  sendWhatsAppCode,
-} from "../../../_lib/phoneCode";
+  deliverPhoneCode,
+  planPhoneCode,
+  type PhoneCodePlan,
+} from "../../../_lib/phoneCodeDelivery";
 import { customerIdFrom } from "../../../_lib/requestAuth";
 
 // Adding a missing email or phone to an account: a code to the new contact
@@ -39,9 +39,13 @@ export async function POST(request: Request) {
   const setting = await getSiteSetting();
   let identifier = parsed.data.identifier;
   let fixedCode: string | undefined;
-  let viaWhatsApp = false;
-  let viaSms = false;
+  let plan: Extract<PhoneCodePlan, { ok: true }> | null = null;
   if (channel === "EMAIL") {
+    if (!setting.signInEmail)
+      return NextResponse.json(
+        { ok: false, reason: "EMAIL_OFF" },
+        { status: 400 },
+      );
     identifier = identifier.toLowerCase();
     if (!isValidEmail(identifier))
       return NextResponse.json(
@@ -58,15 +62,14 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     identifier = phone.e164;
-    const mode = await phoneCodeMode(channel, setting.siteMode);
-    if (mode.mode === "unavailable")
+    const planned = await planPhoneCode(channel, setting);
+    if (!planned.ok)
       return NextResponse.json(
-        { ok: false, reason: "PHONE_UNAVAILABLE" },
+        { ok: false, reason: planned.reason },
         { status: 400 },
       );
-    if (mode.mode === "static") fixedCode = mode.code;
-    else if (mode.mode === "sms") viaSms = true;
-    else viaWhatsApp = true;
+    plan = planned;
+    fixedCode = planned.fixedCode;
   }
   const ip = getClientIp(request);
   if (!(await checkOtpRateLimit(identifier, ip)).allowed) {
@@ -93,17 +96,20 @@ export async function POST(request: Request) {
       );
     }
   }
-  if (viaSms && !(await sendSmsSignInCode(identifier, code, customerId))) {
-    return NextResponse.json(
-      { ok: false, reason: "SMS_SEND_FAILED" },
-      { status: 502 },
-    );
+  let sentVia: string = channel;
+  if (plan) {
+    const sent = await deliverPhoneCode(plan, identifier, code, customerId);
+    if (!sent.ok)
+      return NextResponse.json(
+        { ok: false, reason: sent.reason },
+        { status: 502 },
+      );
+    sentVia = sent.sentVia;
   }
-  if (viaWhatsApp && !(await sendWhatsAppCode(identifier, code, customerId))) {
-    return NextResponse.json(
-      { ok: false, reason: "WHATSAPP_SEND_FAILED" },
-      { status: 502 },
-    );
-  }
-  return NextResponse.json({ ok: true, identifier, resendAfterSeconds: 30 });
+  return NextResponse.json({
+    ok: true,
+    identifier,
+    sentVia,
+    resendAfterSeconds: 30,
+  });
 }

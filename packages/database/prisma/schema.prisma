@@ -1032,6 +1032,11 @@ model SiteSetting {
   grievanceOfficerTitle   String?
   grievanceOfficerEmail   String?
   grievanceOfficerPhone   String?
+  // Sign-in code switches (admin Settings > Sign-in codes, owner 2026-12-12).
+  // Turn one off when its provider is failing; at least one stays on.
+  signInEmail             Boolean  @default(true)
+  signInSms               Boolean  @default(true)
+  signInWhatsapp          Boolean  @default(true)
   // Unused since 2026-12-10 (the trust strip moved to Category). Drop in the
   // post-launch clean-up migration.
   trustHeading            String?

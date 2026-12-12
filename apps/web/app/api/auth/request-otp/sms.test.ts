@@ -7,7 +7,9 @@ process.env.OTP_HASH_SECRET ??= "test-otp-secret";
 const sendSmsSignInCode = vi.fn(async () => true);
 
 vi.mock("../../_lib/phoneCode", () => ({
-  phoneCodeMode: async () => ({ mode: "sms" }),
+  phoneCodeMode: async (channel: string) => ({
+    mode: channel === "SMS" ? "sms" : "whatsapp",
+  }),
   sendSmsSignInCode,
   sendWhatsAppCode: vi.fn(),
 }));

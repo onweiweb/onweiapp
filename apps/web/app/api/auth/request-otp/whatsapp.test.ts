@@ -5,10 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 process.env.OTP_HASH_SECRET ??= "test-otp-secret";
 
 const sendWhatsAppCode = vi.fn(async () => true);
+// The SMS backup: fails unless a test says otherwise.
+const sendSmsSignInCode = vi.fn(async () => false);
 
 vi.mock("../../_lib/phoneCode", () => ({
-  phoneCodeMode: async () => ({ mode: "whatsapp" }),
-  sendSmsSignInCode: vi.fn(),
+  phoneCodeMode: async (channel: string) => ({
+    mode: channel === "SMS" ? "sms" : "whatsapp",
+  }),
+  sendSmsSignInCode,
   sendWhatsAppCode,
 }));
 
@@ -59,6 +63,23 @@ describe.skipIf(!process.env.DATABASE_URL)(
         ok: false,
         reason: "WHATSAPP_SEND_FAILED",
       });
+    });
+
+    it("sends the same code by SMS when WhatsApp didn't send", async () => {
+      sendWhatsAppCode.mockResolvedValueOnce(false);
+      sendSmsSignInCode.mockResolvedValueOnce(true);
+      const phone = `+9190002${String(Date.now()).slice(-5)}`;
+      const response = await request(phone);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ ok: true, sentVia: "SMS" });
+      const [, whatsAppCode] = sendWhatsAppCode.mock.calls.at(
+        -1,
+      ) as unknown as [string, string];
+      const [, smsCode] = sendSmsSignInCode.mock.calls.at(-1) as unknown as [
+        string,
+        string,
+      ];
+      expect(smsCode).toBe(whatsAppCode);
     });
   },
 );

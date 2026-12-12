@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ProductImage } from "@/_components/ProductImage";
 import { PhotoViewer } from "@/_components/PhotoViewer";
 import type { ProductImageDTO } from "@onwei/core";
@@ -15,6 +15,9 @@ import { track } from "../../lib/analytics/track";
 // computers the big photo magnifies under the mouse; on phones the photos
 // swipe sideways with dots (phones had no thumbnails, so only the first
 // photo was ever seen). A tap or click opens the full-screen PhotoViewer.
+// Phones also get arrows on the photo and a row of photo previews (owner's references,
+// 2026-12-12), and photo buttons never shrink when pressed (globals.css), which
+// stopped swipes on Android.
 const HOVER_SCALE = 2.5;
 
 export function ProductGallery({
@@ -28,6 +31,25 @@ export function ProductGallery({
 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [phoneIndex, setPhoneIndex] = useState(0);
+  const phoneRow = useRef<HTMLDivElement>(null);
+  const previewRow = useRef<HTMLDivElement>(null);
+
+  // Keep the preview of the photo on show in view when there are many.
+  useEffect(() => {
+    const row = previewRow.current;
+    const preview = row?.children[phoneIndex] as HTMLElement | undefined;
+    if (!row || !preview) return;
+    const left = preview.offsetLeft; // the row is `relative`, so this is within it
+    if (
+      left < row.scrollLeft ||
+      left + preview.offsetWidth > row.scrollLeft + row.clientWidth
+    ) {
+      row.scrollTo({
+        left: left - row.clientWidth / 2 + preview.offsetWidth / 2,
+        behavior: "smooth",
+      });
+    }
+  }, [phoneIndex]);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   // Hover magnifier: where the mouse is, as a % of the photo.
   const [lens, setLens] = useState<{ x: number; y: number } | null>(null);
@@ -48,6 +70,14 @@ export function ProductGallery({
       product_slug: productSlug,
       source: "gallery",
     });
+  }
+
+  /** Phones: slide the row to photo `index`. */
+  function goTo(index: number) {
+    const row = phoneRow.current;
+    if (!row || images.length === 0) return;
+    const next = Math.max(0, Math.min(images.length - 1, index));
+    row.scrollTo({ left: next * row.clientWidth, behavior: "smooth" });
   }
 
   function onMouseMove(event: React.MouseEvent<HTMLButtonElement>) {
@@ -116,48 +146,84 @@ export function ProductGallery({
 
       {/* Phones: every photo, swiped sideways, dots underneath. */}
       <div className="flex w-full flex-col gap-3 desk:hidden">
-        <div
-          onScroll={(event) => {
-            const el = event.currentTarget;
-            if (el.clientWidth > 0) {
-              setPhoneIndex(Math.round(el.scrollLeft / el.clientWidth));
-            }
-          }}
-          className="no-scrollbar flex w-full snap-x snap-mandatory overflow-x-auto rounded-[1.875rem] border border-onwei-blue bg-[#f0e9da]"
-        >
-          {(images.length > 0 ? images : [null]).map((image, index) => (
-            <button
-              key={image?.url ?? "none"}
-              type="button"
-              onClick={() => openViewer(index)}
-              disabled={!image}
-              aria-label={
-                images.length > 1
-                  ? `Zoom in on photo ${index + 1} of ${images.length}`
-                  : `Zoom in on ${productName}`
+        <div className="relative">
+          <div
+            ref={phoneRow}
+            onScroll={(event) => {
+              const el = event.currentTarget;
+              if (el.clientWidth > 0) {
+                setPhoneIndex(Math.round(el.scrollLeft / el.clientWidth));
               }
-              className="relative aspect-square w-full shrink-0 snap-center"
-            >
-              <ProductImage
-                src={image?.url}
-                alt={image?.altText ?? productName}
-                fill
-                sizes="100vw"
-                // In a sideways row, so lazy loading would never fire.
-                loading="eager"
-                className="object-contain p-6"
+            }}
+            className="no-scrollbar flex w-full snap-x snap-mandatory overflow-x-auto rounded-[1.875rem] border border-onwei-blue bg-[#f0e9da]"
+          >
+            {(images.length > 0 ? images : [null]).map((image, index) => (
+              <button
+                key={`${index}-${image?.url ?? "none"}`}
+                type="button"
+                onClick={() => openViewer(index)}
+                disabled={!image}
+                aria-label={
+                  images.length > 1
+                    ? `Zoom in on photo ${index + 1} of ${images.length}`
+                    : `Zoom in on ${productName}`
+                }
+                className="relative aspect-square w-full shrink-0 snap-center"
+              >
+                <ProductImage
+                  src={image?.url}
+                  alt={image?.altText ?? productName}
+                  fill
+                  sizes="100vw"
+                  // In a sideways row, so lazy loading would never fire.
+                  loading="eager"
+                  className="object-contain p-6"
+                />
+                {image ? <ZoomBadge /> : null}
+              </button>
+            ))}
+          </div>
+          {images.length > 1 ? (
+            <>
+              <SlideArrow
+                side="left"
+                hidden={phoneIndex === 0}
+                onClick={() => goTo(phoneIndex - 1)}
               />
-              {image ? <ZoomBadge /> : null}
-            </button>
-          ))}
+              <SlideArrow
+                side="right"
+                hidden={phoneIndex >= images.length - 1}
+                onClick={() => goTo(phoneIndex + 1)}
+              />
+            </>
+          ) : null}
         </div>
         {images.length > 1 ? (
-          <div className="flex justify-center gap-2" aria-hidden>
+          // Every photo as a small preview under the big one (owner's
+          // reference, 2026-12-12); the one on show is outlined.
+          <div
+            ref={previewRow}
+            className="no-scrollbar relative flex gap-2 overflow-x-auto px-0.5 py-0.5"
+          >
             {images.map((image, index) => (
-              <span
-                key={image.url}
-                className={`size-2 rounded-full ${index === phoneIndex ? "bg-onwei-blue" : "bg-onwei-blue/25"}`}
-              />
+              <button
+                key={`${index}-${image.url}`}
+                type="button"
+                onClick={() => goTo(index)}
+                aria-label={`Show photo ${index + 1} of ${images.length}`}
+                aria-current={index === phoneIndex ? "true" : undefined}
+                className={`relative size-16 shrink-0 overflow-hidden rounded-[0.75rem] bg-[#f0e9da] transition-opacity ${index === phoneIndex ? "ring-2 ring-onwei-blue" : "opacity-60"}`}
+              >
+                <ProductImage
+                  src={image.url}
+                  alt=""
+                  fill
+                  sizes="64px"
+                  // In a sideways row, so lazy loading would never fire.
+                  loading="eager"
+                  className="object-cover"
+                />
+              </button>
             ))}
           </div>
         ) : null}
@@ -171,6 +237,41 @@ export function ProductGallery({
         />
       ) : null}
     </div>
+  );
+}
+
+/** Phones: a round chevron on the photo's edge to slide to the next one. */
+function SlideArrow({
+  side,
+  hidden,
+  onClick,
+}: {
+  side: "left" | "right";
+  hidden: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={side === "left" ? "Previous photo" : "Next photo"}
+      tabIndex={hidden ? -1 : undefined}
+      aria-hidden={hidden || undefined}
+      className={`absolute top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-onwei-beige/90 text-onwei-blue shadow-[0_0.25rem_0.75rem_rgba(22,24,69,0.15)] transition-opacity ${side === "left" ? "left-3" : "right-3"} ${hidden ? "pointer-events-none opacity-0" : "opacity-100"}`}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className="size-[1.125rem]"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <path d={side === "left" ? "m15 5-7 7 7 7" : "m9 5 7 7-7 7"} />
+      </svg>
+    </button>
   );
 }
 

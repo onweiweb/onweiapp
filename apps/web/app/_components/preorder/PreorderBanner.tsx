@@ -10,7 +10,8 @@ import { lapDates, usePreorderStatus } from "./usePreorderStatus";
 // 2026-12-11; replaces the Figma lap cards, which were too tall): under the
 // header, pinned while scrolling. Left: the live lap's offer, and "+N% extra
 // for Insiders" in laps open to everyone. Right: the lap's dates and the laps
-// as dots. Onwei's own fonts, no green dot. Tapping it opens the shop.
+// as dots with each lap's start day and % off (on phones in a row of their
+// own under the offer, owner 2026-12-12). Onwei's own fonts, no green dot. Tapping it opens the shop.
 
 export function PreorderBanner({
   initial = null,
@@ -35,7 +36,7 @@ export function PreorderBanner({
         href="/collection/all"
         onClick={() => track("preorder_banner_clicked", { tier: live.label })}
         aria-label={`Pre-orders are live. ${live.label}, ${lapDates(live)}: ${offer}.${insiderExtra ? ` Insiders get ${insiderExtra}% extra.` : ""}`}
-        className="mx-auto flex w-[calc(100%-2rem)] max-w-[85rem] items-center justify-between gap-4 rounded-[1.25rem] bg-onwei-blue px-4 py-2.5 text-onwei-beige desk:w-[calc(100%-5rem)] desk:gap-8 desk:rounded-[1.75rem] desk:px-7 desk:py-3.5"
+        className="mx-auto flex w-[calc(100%-2rem)] max-w-[85rem] flex-col gap-2.5 desk:flex-row desk:items-center desk:justify-between rounded-[1.25rem] bg-onwei-blue px-4 py-2.5 text-onwei-beige desk:w-[calc(100%-5rem)] desk:gap-8 desk:rounded-[1.75rem] desk:px-7 desk:py-3.5"
       >
         <span className="flex min-w-0 flex-col gap-1">
           <span className="whitespace-nowrap font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.1em] text-onwei-green desk:tracking-[0.2em]">
@@ -61,27 +62,26 @@ export function PreorderBanner({
           ) : null}
         </span>
 
-        <span className="flex shrink-0 flex-col items-end gap-1.5">
-          <span className="hidden font-display text-[length:max(1.125rem,14px)] font-bold desk:block">
+        <span className="hidden shrink-0 flex-col items-end gap-1.5 desk:flex">
+          <span className="font-display text-[length:max(1.125rem,14px)] font-bold">
             {lapDates(live)}
           </span>
-          <span className="block w-[4.5rem] desk:w-[22rem]">
-            <span className="desk:hidden">
-              <LapSteps
-                tiers={status.tiers}
-                liveIndex={status.liveIndex}
-                variant="ribbon"
-                showLabels={false}
-              />
-            </span>
-            <span className="hidden desk:block">
-              <LapSteps
-                tiers={status.tiers}
-                liveIndex={status.liveIndex}
-                variant="ribbon"
-              />
-            </span>
+          <span className="block w-[22rem]">
+            <LapSteps
+              tiers={status.tiers}
+              liveIndex={status.liveIndex}
+              variant="ribbon"
+            />
           </span>
+        </span>
+
+        {/* Phones: the laps get their own row with each start day and % off. */}
+        <span className="block w-full desk:hidden">
+          <LapSteps
+            tiers={status.tiers}
+            liveIndex={status.liveIndex}
+            variant="ribbon"
+          />
         </span>
       </Link>
     </div>

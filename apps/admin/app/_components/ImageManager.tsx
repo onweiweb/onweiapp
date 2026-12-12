@@ -88,45 +88,47 @@ export function ImageManager({
     <div className="flex flex-col gap-4">
       {images.length === 0 ? (
         <p className="text-sm text-onwei-blue/70">
-          No photos yet. The main photo is the one shoppers see on product
-          cards, in the bag and in search.
+          No photos yet. The main photo is the one shoppers see first on the
+          product page, and on product cards, in the bag and in search.
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {images.map((image, index) => (
-            <div
-              key={image.id}
-              className="group relative aspect-square overflow-hidden rounded-[16px] border border-onwei-blue/10 bg-onwei-white"
-            >
-              <SafeImage url={image.url} className="h-full w-full" />
-              {index === 0 ? (
-                <span className="absolute left-2 top-2 rounded-[30px] bg-onwei-green px-2 py-0.5 text-[0.6875rem] font-medium uppercase text-onwei-blue">
-                  Main
-                </span>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => handleRemove(image.id)}
-                className="absolute right-2 top-2 rounded-[30px] bg-onwei-black px-2.5 py-0.5 text-[0.6875rem] uppercase text-onwei-white opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100"
-                aria-label="Remove image"
-              >
-                Remove
-              </button>
-              {index > 0 ? (
+            <div key={image.id} className="flex flex-col gap-2">
+              <div className="relative aspect-square overflow-hidden rounded-[16px] border border-onwei-blue/10 bg-onwei-white">
+                <SafeImage url={image.url} className="h-full w-full" />
+                {index === 0 ? (
+                  <span className="absolute left-2 top-2 rounded-[30px] bg-onwei-green px-2 py-0.5 text-[0.6875rem] font-medium uppercase text-onwei-blue">
+                    Main
+                  </span>
+                ) : null}
+                {image.isPlaceholder ? (
+                  <span className="absolute inset-x-0 bottom-0 bg-onwei-blue/70 px-1 py-1 text-center text-[0.6875rem] text-onwei-white">
+                    Placeholder
+                  </span>
+                ) : null}
+              </div>
+              {/* Always shown (not on hover), so it works on phones too. */}
+              <div className="flex flex-wrap gap-1.5">
+                {index > 0 ? (
+                  <button
+                    type="button"
+                    disabled={makingMain !== null}
+                    onClick={() => void makeMain(image.id)}
+                    className="rounded-[30px] bg-onwei-blue px-2.5 py-1 text-[0.6875rem] uppercase text-onwei-white disabled:opacity-60"
+                  >
+                    {makingMain === image.id ? "Saving..." : "Make main"}
+                  </button>
+                ) : null}
                 <button
                   type="button"
-                  disabled={makingMain !== null}
-                  onClick={() => void makeMain(image.id)}
-                  className="absolute bottom-2 left-2 rounded-[30px] bg-onwei-blue px-2.5 py-0.5 text-[0.6875rem] uppercase text-onwei-white opacity-0 transition-opacity focus:opacity-100 group-hover:opacity-100 disabled:opacity-60"
+                  onClick={() => handleRemove(image.id)}
+                  className="rounded-[30px] border border-onwei-blue/30 px-2.5 py-1 text-[0.6875rem] uppercase text-onwei-blue"
+                  aria-label="Remove image"
                 >
-                  {makingMain === image.id ? "Saving..." : "Make main photo"}
+                  Remove
                 </button>
-              ) : null}
-              {image.isPlaceholder ? (
-                <span className="absolute inset-x-0 bottom-0 bg-onwei-blue/70 px-1 py-1 text-center text-[0.6875rem] text-onwei-white">
-                  Placeholder
-                </span>
-              ) : null}
+              </div>
             </div>
           ))}
         </div>

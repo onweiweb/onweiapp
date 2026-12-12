@@ -49,6 +49,10 @@ export interface SiteSettingSummary {
   grievanceOfficerTitle: string | null;
   grievanceOfficerEmail: string | null;
   grievanceOfficerPhone: string | null;
+  // Which sign-in codes are switched on (admin Settings > Sign-in codes).
+  signInEmail: boolean;
+  signInSms: boolean;
+  signInWhatsapp: boolean;
 }
 
 let cached: { value: SiteSettingSummary; expiresAt: number } | null = null;
@@ -81,6 +85,9 @@ function toSummary(row: {
   grievanceOfficerTitle: string | null;
   grievanceOfficerEmail: string | null;
   grievanceOfficerPhone: string | null;
+  signInEmail: boolean;
+  signInSms: boolean;
+  signInWhatsapp: boolean;
 }): SiteSettingSummary {
   return {
     siteMode: row.siteMode,
@@ -110,6 +117,9 @@ function toSummary(row: {
     grievanceOfficerTitle: row.grievanceOfficerTitle,
     grievanceOfficerEmail: row.grievanceOfficerEmail,
     grievanceOfficerPhone: row.grievanceOfficerPhone,
+    signInEmail: row.signInEmail,
+    signInSms: row.signInSms,
+    signInWhatsapp: row.signInWhatsapp,
   };
 }
 
@@ -165,6 +175,9 @@ export interface UpdateSiteSettingInput {
   grievanceOfficerTitle?: string | null;
   grievanceOfficerEmail?: string | null;
   grievanceOfficerPhone?: string | null;
+  signInEmail?: boolean;
+  signInSms?: boolean;
+  signInWhatsapp?: boolean;
 }
 
 export async function updateSiteSetting(
@@ -212,6 +225,9 @@ export async function updateSiteSetting(
         grievanceOfficerTitle: input.grievanceOfficerTitle,
         grievanceOfficerEmail: input.grievanceOfficerEmail,
         grievanceOfficerPhone: input.grievanceOfficerPhone,
+        signInEmail: input.signInEmail,
+        signInSms: input.signInSms,
+        signInWhatsapp: input.signInWhatsapp,
         updatedByStaffId: actor.staffUserId,
       },
     });

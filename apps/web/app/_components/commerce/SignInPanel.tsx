@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ConsentCheckbox } from "../ConsentCheckbox";
 import { FieldError } from "../FieldError";
 import { SIGN_IN_ERRORS } from "../../../lib/messages/commerce";
+import { phoneChannels, useSignInOptions } from "./useSignInOptions";
 
 type Channel = "EMAIL" | "SMS" | "WHATSAPP";
 
@@ -39,6 +40,8 @@ async function post(url: string, body: unknown) {
       identifier?: string;
       /** Signing in by Insider ID: the last digits of the member's number. */
       sentTo?: string | null;
+      /** The channel the code really went by (SMS when WhatsApp failed). */
+      sentVia?: Channel;
       resendAfterSeconds?: number;
       needsName?: boolean;
     };
@@ -90,6 +93,16 @@ export function SignInPanel({
   const codeRef = useRef<HTMLInputElement>(null);
   const insiderId = mode === "signIn" && looksLikeInsiderId(contact);
   const phone = insiderId || looksLikePhone(contact);
+  const options = useSignInOptions();
+  const phoneWays = phoneChannels(options);
+  // A way the shopper typed that is switched off in admin.
+  const paused = phone
+    ? phoneWays.length === 0
+      ? SIGN_IN_ERRORS.PHONE_OFF!
+      : null
+    : contact.includes("@") && !options.email
+      ? SIGN_IN_ERRORS.EMAIL_OFF!
+      : null;
   const requestUrl =
     mode === "link" ? "/api/account/contact/request" : "/api/auth/request-otp";
   const verifyUrl =
@@ -135,7 +148,7 @@ export function SignInPanel({
       );
       return;
     }
-    setChannel(via);
+    setChannel(data.sentVia ?? via);
     setSentTo(data.sentTo ?? null);
     setIdentifier(data.identifier ?? contact.trim());
     setWait(data.resendAfterSeconds ?? 30);
@@ -189,7 +202,8 @@ export function SignInPanel({
           className="flex flex-col gap-3"
           onSubmit={(event) => {
             event.preventDefault();
-            void sendCode(phone ? "WHATSAPP" : "EMAIL");
+            if (paused) return;
+            void sendCode(phone ? (phoneWays[0] ?? "WHATSAPP") : "EMAIL");
           }}
         >
           {intro ? (
@@ -224,7 +238,14 @@ export function SignInPanel({
             className={INPUT}
           />
           <FieldError id={`${contactId}-error`} message={error ?? undefined} />
-          {phone ? (
+          {paused ? (
+            <p
+              role="status"
+              className="font-grotesk text-[length:max(0.875rem,12px)] leading-[1.5]"
+            >
+              {paused}
+            </p>
+          ) : phone && phoneWays.length === 2 ? (
             <div className="grid grid-cols-1 gap-2 desk:grid-cols-2">
               <button type="submit" disabled={working} className={PRIMARY}>
                 {sendingVia === "WHATSAPP" ? "Sending..." : "Code on WhatsApp"}
