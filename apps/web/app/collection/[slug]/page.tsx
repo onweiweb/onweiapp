@@ -183,6 +183,11 @@ function CategorySection({
         // illustration room to hang outside its tile without being clipped by
         // the scroll box, and cancels itself out in layout.
         <>
+          {/* Phones: the arrows sit above the row (owner, 2026-12-12). */}
+          <ScrollArrows
+            targetId={`row-${category.slug}`}
+            className="-mb-2 self-end"
+          />
           <div
             id={`row-${category.slug}`}
             className="no-scrollbar -mb-12 -mt-6 flex w-full items-start gap-8 overflow-x-auto pb-12 pr-6 pt-6 desk:m-0 desk:overflow-visible desk:p-0"
@@ -191,10 +196,6 @@ function CategorySection({
             {productCards}
             {promo?.side === "end" ? promo.tile : null}
           </div>
-          <ScrollArrows
-            targetId={`row-${category.slug}`}
-            className="self-end"
-          />
         </>
       )}
     </div>

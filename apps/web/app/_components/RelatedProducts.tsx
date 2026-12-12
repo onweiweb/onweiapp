@@ -18,6 +18,8 @@ export function RelatedProducts({ products }: { products: ProductListItem[] }) {
         <p className="font-display text-[2.5rem] font-bold uppercase leading-[0.9] text-onwei-blue desk:text-display-md">
           you may also like
         </p>
+        {/* Phones: the arrows sit above the row (owner, 2026-12-12). */}
+        <ScrollArrows targetId="related-products-row" className="self-end" />
         <div
           id="related-products-row"
           className={`no-scrollbar flex w-full items-start gap-8 overflow-x-auto desk:overflow-visible ${products.length >= 4 ? "desk:justify-between" : "desk:justify-center"}`}
@@ -26,10 +28,6 @@ export function RelatedProducts({ products }: { products: ProductListItem[] }) {
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
-        <ScrollArrows
-          targetId="related-products-row"
-          className="-mt-6 self-end"
-        />
       </div>
     </section>
   );

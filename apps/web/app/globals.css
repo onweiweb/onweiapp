@@ -305,11 +305,10 @@ body {
   ):active {
     scale: 0.97;
   }
-  /* Photo buttons too (the product page photos swipe on phones, 2026-12-12). */
-  :where(
-    a[href]:not(.ui-btn):not(.ui-icon):has(img, svg),
-    button:not(:disabled):has(img)
-  ):active {
+  /* Photos never change when pressed (owner, 2026-12-12): any dim or
+     shrink under the finger made swipes on product rows fail on phones.
+     Icon links (no photo) still dim a little. */
+  :where(a[href]:not(.ui-btn):not(.ui-icon):has(svg):not(:has(img))):active {
     opacity: 0.85;
   }
   :where(a[href]:not(.ui-btn):not(:has(img, svg))):active {
@@ -347,9 +346,13 @@ html[data-drag-scroll] * {
 
 /* Photos inside links can't be dragged out by the browser, so a mouse drag
    on a product photo scrolls its row (DragScroll.tsx) instead. */
-a img {
+a img,
+button img,
+a:has(img) {
   -webkit-user-drag: none;
   user-drag: none;
+  /* No iOS long-press photo menu, which also swallowed the swipe. */
+  -webkit-touch-callout: none;
 }
 
 /* Header icons (search, account, bag): a 44px round tap box each, side by

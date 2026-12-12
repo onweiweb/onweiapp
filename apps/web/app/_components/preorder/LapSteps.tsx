@@ -94,11 +94,12 @@ export function LapSteps({
                   className={`flex flex-col items-center text-center font-grotesk text-[length:max(0.6875rem,10px)] leading-tight ${text}`}
                 >
                   <span className="hidden desk:block">{tier.label}</span>
+                  {/* Date and % on two lines: on one line four laps
+                      ran into each other on phones (2026-12-12). */}
                   <span className="whitespace-nowrap">
                     {live ? "Now" : formatOrdinalDate(tier.startsAt)}
-                    {" · "}
-                    {tier.percent}%
                   </span>
+                  <span className="whitespace-nowrap">{tier.percent}% off</span>
                 </span>
               ) : (
                 <span

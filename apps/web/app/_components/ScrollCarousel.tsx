@@ -66,6 +66,9 @@ export function ScrollCarousel({
 
   return (
     <div className={`flex flex-col items-center gap-6 ${wrapperClassName}`}>
+      {/* Phones: the arrows sit above the row (owner, 2026-12-12; they
+          were at the end of the progress line under it). */}
+      <ScrollArrows targetRef={scrollerRef} className="-mb-3 self-end" />
       <div
         ref={scrollerRef}
         onScroll={handleScroll}
@@ -73,8 +76,6 @@ export function ScrollCarousel({
       >
         {children}
       </div>
-      {/* Phones: small arrows at the end of the progress line (owner,
-          2026-12-11). */}
       <div
         className={`flex w-full max-w-[84rem] items-center justify-end gap-4 ${/(^|\s)hidden(\s|$)/.test(trackClassName) ? "desk:hidden" : ""}`}
       >
@@ -89,7 +90,6 @@ export function ScrollCarousel({
             }}
           />
         </div>
-        <ScrollArrows targetRef={scrollerRef} />
       </div>
     </div>
   );
