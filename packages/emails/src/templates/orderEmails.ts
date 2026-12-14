@@ -439,6 +439,48 @@ export function renderOrderDeliveredEmail(
   return { subject, html, text };
 }
 
+export interface InvoiceEmailInput {
+  name: string | null;
+  orderNumber: string;
+  /** e.g. ONW/2627/00001. */
+  number: string;
+  creditNote: boolean;
+  /** Rupees. */
+  total: number;
+  siteUrl?: string;
+}
+
+/** The invoice (or credit note) for an order, with the PDF attached by the caller. */
+export function renderInvoiceEmail(input: InvoiceEmailInput): RenderedEmail {
+  const siteUrl = input.siteUrl ?? DEFAULT_SITE_URL;
+  const first = firstNameOf(input.name);
+  const what = input.creditNote ? "credit note" : "invoice";
+  const subject = `Your ${what} for Onwei order #${input.orderNumber}`;
+  const orderUrl = `${siteUrl}/account/orders/${input.orderNumber}`;
+  const amount = rupees(Math.round(input.total * 100));
+  const line = input.creditNote
+    ? `Here's credit note ${input.number} for the ${amount} we refunded on your order. It's attached as a PDF.`
+    : `Here's invoice ${input.number} for your order (${amount}, GST included). It's attached as a PDF.`;
+  const html = deliveryEmailHtml({
+    subject,
+    siteUrl,
+    orderNumber: input.orderNumber,
+    heading: `${first ? `${escapeHtml(first)}, your` : "Your"} ${what}`,
+    body:
+      para(escapeHtml(line)) +
+      para("You can also download it any time from your order page."),
+    button: { label: "View your order", url: orderUrl },
+    footnote: "Questions about it? Reply to this email.",
+  });
+  const text = [
+    `${first ? `${first}, here's` : "Here's"} the ${what} for your Onwei order #${input.orderNumber}.`,
+    line,
+    "",
+    `View your order: ${orderUrl}`,
+  ].join("\n");
+  return { subject, html, text };
+}
+
 export interface RefundEmailInput {
   name: string | null;
   orderNumber: string;

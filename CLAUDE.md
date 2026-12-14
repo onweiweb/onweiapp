@@ -98,7 +98,7 @@ read before assuming something that looks broken is a missing asset.
 - State changes (orders, and later shipments, payments, invoices) use a transaction with a compare-and-set
   on the old status, and write history and audit rows in the same transaction.
 - Orders, checkout, payments, coupons, returns, pre-orders and delivery (iThink, section 19) are built and live (see
-  `docs/COMMERCE_BUILD_PLAN.md`). GST invoicing is parked (owner, 2026-12-10: rates and open questions in `docs/OPEN_DECISIONS.md`) and CRM is not built. Do not start them or add schema for them
+  `docs/COMMERCE_BUILD_PLAN.md`). GST invoicing is built (admin Invoices, see Current phase) and CRM is not built. Do not start CRM or add schema for it
   without an approved plan.
 
 ## Databases and migrations (added 2026-10-01)
@@ -299,7 +299,7 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 ## Current phase
 
 **Status (updated 2026-12-14).** Everything below is pushed and live; prod and dev are migrated (latest migration
-`20261220100000_coupon_show_on_product_page`). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
+`20261221100000_gst_invoices`). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
 takes real pre-orders. **Every open item lives in
 `docs/OPEN_DECISIONS.md`** (owner set-up, waiting on outside services, decisions, design gaps, loose ends). Keep it
 current instead of adding pending lists here.
@@ -563,6 +563,19 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   hourly and are rebuilt on every admin ping (`CONTENT_PAGES` in `apps/web/app/api/revalidate/route.ts`); product,
   collection and home pages stay at 60s because lap prices and stock change without an admin save. Speed Insights
   removed (PostHog `web_vital` covers it).
+
+- GST invoices (owner, 2026-12-14): admin Invoices (`/invoices`, nav under Sales) with tabs Invoices, Credit notes, Needs a
+  look, HSN and GST per product, Settings. Core `packages/core/src/invoices/`: `buildInvoice` (pure, all GST maths, every
+  gap falls back and is listed in `warnings`), `issueInvoice` (one transaction: yearly counter `InvoiceCounter`, frozen
+  `snapshot`, audit row; `invoiceOrderId` unique so an order never gets two), `issueCreditNote` (one per processed
+  refund on an invoiced order), `renderInvoicePdf` (pdf-lib Helvetica, drawn on request from the snapshot, nothing
+  stored; `safe()` turns characters it can't draw into "?"). Triggers: delivered (PDF rides on the delivered email via
+  `deliveredInvoiceAttachment`), paid (`afterOrderConfirmed`), staff marking delivered (status route), "Issue invoice" on
+  the order page, and `sweepInvoices` in the daily review-requests cron (missing invoices, credit notes, unsent emails).
+  Nothing is issued until `InvoiceSetting.enabled` and a GSTIN; automatic paths never throw. Preview (sample or a real
+  order number) saves nothing and uses no number. Customers download from their order page
+  (`/api/account/orders/invoice`). Permission `invoice:manage`; viewing needs `order:view`. Migration
+  `20261221100000_gst_invoices`.
 
 Rules learned the hard way:
 

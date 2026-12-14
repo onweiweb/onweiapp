@@ -4,6 +4,8 @@ export interface RenderedEmail {
   text: string;
   /** Extra mail headers, e.g. List-Unsubscribe on marketing mail. */
   headers?: Record<string, string>;
+  /** Files sent with the email (e.g. an invoice PDF), content in base64. */
+  attachments?: { filename: string; content: string }[];
 }
 
 /**

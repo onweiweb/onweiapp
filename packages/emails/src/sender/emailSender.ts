@@ -34,6 +34,9 @@ export class ResendEmailSender implements EmailSender {
         html: email.html,
         text: email.text,
         ...(email.headers ? { headers: email.headers } : {}),
+        ...(email.attachments?.length
+          ? { attachments: email.attachments }
+          : {}),
         ...(this.replyTo ? { reply_to: this.replyTo } : {}),
       }),
     });

@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCustomerOrder, getStoreSettings } from "@onwei/core";
+import {
+  customerHasInvoice,
+  getCustomerOrder,
+  getStoreSettings,
+} from "@onwei/core";
 import { getSession } from "../../../../lib/session";
 import { SignInScreen } from "../../../login/SignInScreen";
 import {
@@ -51,9 +55,10 @@ export default async function OrderPage({
         next={`/account/orders/${encodeURIComponent(orderNumber)}`}
       />
     );
-  const [order, settings] = await Promise.all([
+  const [order, settings, hasInvoice] = await Promise.all([
     getCustomerOrder(session.customerId, orderNumber),
     getStoreSettings(),
+    customerHasInvoice(session.customerId, orderNumber).catch(() => false),
   ]);
   if (!order) notFound();
 
@@ -140,6 +145,15 @@ export default async function OrderPage({
           ) : null}
 
           <OrderDetailsCard order={order} />
+          {hasInvoice ? (
+            <a
+              href={`/api/account/orders/invoice?order=${encodeURIComponent(order.orderNumber)}`}
+              data-no-loader
+              className="w-fit font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
+            >
+              Download invoice (PDF)
+            </a>
+          ) : null}
 
           <Card className="flex flex-col gap-3">
             <h2 className="font-display text-[length:max(1.125rem,14px)] font-bold">

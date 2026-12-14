@@ -81,6 +81,22 @@ Targets once tuned: CDN hit 50 to 150 ms, dynamic API 100 to 300 ms, checkout wr
 - CloudFront India egress is not much cheaper than Vercel overage. Big savings need Cloudflare or commits.
 - Break-even to consider moving: Vercel bill steady above ~$2 to 3k/month.
 
+## Cost audit (2026-12-14, real Vercel billing)
+
+- Last 30 days: billed $19.80 (the Pro fee). Usage about $14.80, all inside the $20 monthly credit. Daily usage
+  about $0.80 before launch, about $3 on launch days (Dec 9 to 11), about $1.40 after.
+- Builds were 64% of usage (both projects rebuilt on every push, about 10 CPU minutes each on the 4-core machine).
+  Fixed in 3b40f45: `ignoreCommand` turbo-ignore skips a project whose app and packages didn't change. Tests still run
+  on Vercel on purpose (they block a broken deploy).
+- ISR writes went from about 1k to 32k a day after launch. Content pages (legal, About, Contact, Insiders, ontheway,
+  journal articles) now refresh hourly plus on every admin ping. Product, collection and home stay at 60s (lap prices
+  and stock change without an admin save).
+- Fine as is: Observability events (about $1.20/month), CPU, images, Blob, bandwidth, the 15-minute cron.
+- Not visible from here (no keys): Neon, PostHog, Resend, Upstash, Gupshup, MSG91. Owner checks are in
+  `docs/OPEN_DECISIONS.md` (Costs). Neon is the likeliest hidden cost: the cron and 60s pages keep compute awake.
+- Read billing with `GET /v1/billing/charges?teamId=team_gAFNNQzMojhyddCyTzQe8oJS&from=..&to=..` (`VERCEL_TOKEN` in
+  `.env`, JSON lines, `EffectiveCost` per service per day, `Tags.ProjectName`). Billed rows lag about 2 days.
+
 ## Move triggers (any one)
 
 - Steady Vercel bill above ~$2 to 3k/month.
@@ -120,7 +136,7 @@ Lambda, or Cloudflare. DB move is days via `pg_dump`, or keep Neon and move only
 Done:
 
 1. Function region set to `bom1` on both Vercel projects (project setting, API). Takes effect on the next deploy.
-2. Speed Insights: `@vercel/speed-insights` added to apps/web, `<SpeedInsights />` in the root layout. Project-side Speed Insights was already on. Takes effect on next deploy.
+2. Speed Insights: added 2026-09-30, removed 2026-12-14 (free limit hit, PostHog `web_vital` covers it).
 3. Load test script: `scripts/loadtest/storefront.k6.js` (read-only routes). Not run yet. Run against a preview URL, not production.
 4. Storage interface: `apps/admin/app/_lib/storage.ts` (`uploadPublicFile`), used by the product image route, with a unit test.
 5. Queue tech: decide inside the Phase 2 plan. Recommendation: Inngest or Upstash QStash for webhooks, invoices, emails, delivery sync (no new host needed).

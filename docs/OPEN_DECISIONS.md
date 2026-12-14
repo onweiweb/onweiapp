@@ -58,6 +58,11 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 - **Launch:** prod is in PREORDERS mode since 2026-12-10. Next is LIVE (admin Settings, site mode) when the normal shop
   opens. Check Homepage, a collection page and a product page right after: those pages are prebuilt. **The last lap ends
   11 Jan 2027 00:00 IST:** after that the bag and checkout stay shut (PREORDER_CLOSED) until someone flips to LIVE.
+- **Costs (audit 2026-12-14):** Vercel billed only the $20 plan in the last 30 days (usage about $15, inside the
+  included $20 credit). Still to do by the owner: Vercel spend alerts (about $40) and a hard cap (about $100) in Team
+  Settings > Billing > Spend Management (the API can't read it); in Neon, check plan, max compute size (0.25 to 1) and
+  monthly compute hours, and let the dev database sleep when idle; set PostHog's billing limit to $0; drop Resend to the
+  free plan if no newsletter or Insider blasts are planned.
 - **Lap names:** the public laps are named "Tier 1/2/3" on prod and every page's ribbon shows them. Rename them in
   Coupons and discounts > Pre-order (audit 2026-12-12).
 - **Pre-order stock:** pre-orders hold real Inventory stock; a product at 0 shows out of stock mid-campaign, and unpaid
@@ -84,7 +89,7 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   off the "launch price" automatic offer (owner is doing it), or it stacks on every lap.
 - **Pre-orders:** send each paid pre-order to iThink from its order page when the stock is ready.
 - **Insiders:** invite reward rules, flip the join mode to invite-only, Insider tiers (none set), send the Insider email.
-- **Shop:** GST rate and HSN per product; shop rules (free delivery threshold, delivery fee, return window); cash on delivery
+- **Shop:** GST rate and HSN per product (Invoices > HSN and GST per product), and the invoice settings (GSTIN); shop rules (free delivery threshold, delivery fee, return window); cash on delivery
   on or off, its fee and limits are on the COD money page (client wants it off for now, 2026-12-09); give a role the refund permission.
 - **Content:** movers number, and the video links (Website content, Homepage sections, "Reviews number and videos": homepage
   and Shop all, wide and Short). The video posters are still the old stock photos.
@@ -134,11 +139,13 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   Ads purchase tracking (needs the owner's conversion ID). Prod's privacy text already covers the pixel.
 - **Phone page stalls:** shoppers saw 30 to 50s page changes on phones (2026-12-11), cause unknown. A 6s full-reload
   fallback is live; read `slow_navigation`, `slow_request` and `web_vital` in PostHog to find the cause.
-- **GST invoicing:** parked (owner, 2026-12-10). Rates given: yoga mats 18%, pickleball 5%. Wanted: an invoice emailed
-  when an order is delivered and downloadable from the order page. A plan was drafted (Invoice table with a frozen copy
-  and yearly number series, CGST+SGST or IGST by state, PDF on request, credit notes on refunds) but not approved. Open:
-  GSTIN and its state, HSN codes, GST on the delivery fee, free gift lines, number format, business GSTIN at checkout,
-  invoicing orders placed before launch. No schema until approved.
+- **GST invoicing:** built 2026-12-14 (admin Invoices), off until the owner sets it up. To go live: add the GSTIN (its
+  first two digits set the business state), fill HSN codes and GST rates (Invoices > HSN and GST per product; rates
+  given: yoga mats 18%, pickleball 5%), check Preview, then tick "Make invoices for orders". Defaults the CA should
+  confirm: delivery and COD fees taxed at the main item's rate and HSN; free gifts listed at 0; numbers PREFIX/YYYY/NNNNN
+  restarting each April; credit notes spread the refund over the invoice's lines by value; orders before the start date
+  are not invoiced automatically. Not built: business GSTIN at checkout (B2B invoices), e-invoicing (IRN, only needed
+  above Rs. 5 crore turnover).
 - **CRM:** not started on purpose. HubSpot and DevRev startup perks are on the table.
 - **iThink extras:** showing the expected delivery date (`edd_date`), a scheduled COD money import.
 - **Amazon reviews vendor:** route decided (paid aggregation service, Amazon's API has no review text), vendor and

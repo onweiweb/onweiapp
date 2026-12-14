@@ -27,6 +27,7 @@
     "@upstash/ratelimit": "^2.2.0",
     "@upstash/redis": "^1.39.0",
     "libphonenumber-js": "^1.13.14",
+    "pdf-lib": "^1.17.1",
     "zod": "^4.6.5"
   },
   "devDependencies": {

@@ -31,6 +31,7 @@ import {
   Inbox,
   MessageCircle,
   Smartphone,
+  Receipt,
   type LucideIcon,
 } from "lucide-react";
 
@@ -63,6 +64,7 @@ const ICONS = {
   Inbox,
   MessageCircle,
   Smartphone,
+  Receipt,
 } satisfies Record<string, LucideIcon>;
 
 export type AdminNavIconName = keyof typeof ICONS;

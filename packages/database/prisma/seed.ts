@@ -858,6 +858,7 @@ const PERMISSION_KEYS = [
   "waitlist:manage",
   "settings:view",
   "settings:manage",
+  "invoice:manage",
 ] as const;
 
 async function seedPermissions() {

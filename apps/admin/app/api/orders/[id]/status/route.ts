@@ -1,6 +1,6 @@
-import { updateOrderStatus } from "@onwei/core";
+import { autoIssueAndEmailInvoice, updateOrderStatus } from "@onwei/core";
 import type { OrderStatus } from "@onwei/database";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { defineAdminRoute } from "../../../_lib/defineAdminRoute";
 import { ORDER_STATUS_LABELS } from "../../../../_lib/orderStatusLabels";
@@ -27,6 +27,9 @@ export const PATCH = defineAdminRoute<typeof bodySchema, { id: string }>(
         { orderId: params.id, toStatus: body.status, note: body.note },
         { staffUserId: staff.staffUserId },
       );
+      // Marked delivered by hand: the invoice, if invoices are on.
+      if (body.status === "DELIVERED")
+        after(() => autoIssueAndEmailInvoice(params.id, "DELIVERED"));
       return NextResponse.json({ ok: true, order });
     } catch (error) {
       console.error(error);

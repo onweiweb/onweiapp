@@ -1,4 +1,5 @@
 import {
+  autoIssueAndEmailInvoice,
   getOrderDetailById,
   sendMetaPurchase,
   notifyPreorderConfirmed,
@@ -99,6 +100,8 @@ export function afterOrderConfirmed(orderId: string): void {
   // Meta learns about the sale from our server too (skipped when the shopper
   // declined ad cookies).
   after(() => sendMetaPurchase(orderId));
+  // The invoice, when the shop issues invoices on payment.
+  after(() => autoIssueAndEmailInvoice(orderId, "PAID"));
   const task = async () => {
     try {
       const order = await getOrderDetailById(orderId);

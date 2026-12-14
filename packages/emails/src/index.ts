@@ -22,12 +22,14 @@ export {
   renderOrderCancelledEmail,
   renderOrderAttentionAlertEmail,
   renderOrderDeliveredEmail,
+  renderInvoiceEmail,
   renderOrderShippedEmail,
   renderRefundEmail,
   maskUpi,
 } from "./templates/orderEmails";
 export type {
   OrderDeliveryEmailInput,
+  InvoiceEmailInput,
   OrderEmailInput,
   RefundEmailInput,
 } from "./templates/orderEmails";

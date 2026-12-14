@@ -12,6 +12,10 @@ import {
   amountOwed,
   type AddressSnapshot,
   cleanVariantLabel,
+  getInvoiceSettings,
+  invoiceBlocker,
+  listOrderInvoices,
+  INVOICEABLE_STATUSES,
 } from "@onwei/core";
 import { prisma } from "@onwei/database";
 import { requirePageSession } from "../../_lib/requirePageSession";
@@ -22,6 +26,7 @@ import {
 } from "../../_lib/orderStatusLabels";
 import { OrderStatusForm } from "../../_components/OrderStatusForm";
 import { OrderDelivery } from "../../_components/OrderDelivery";
+import { OrderInvoices } from "../../_components/OrderInvoices";
 import {
   CancelOrderForm,
   RefundForm,
@@ -63,6 +68,7 @@ export default async function OrderDetailPage({
   const staff = await requirePageSession("order:view");
   const canUpdate = hasPermission(staff.permissions, "order:updateStatus");
   const canRefund = hasPermission(staff.permissions, "order:refund");
+  const canInvoice = hasPermission(staff.permissions, "invoice:manage");
   const { id } = await params;
 
   const order = await prisma.order.findUnique({
@@ -85,13 +91,16 @@ export default async function OrderDetailPage({
 
   const address =
     order.shippingAddressSnapshot as unknown as AddressSnapshot | null;
-  const [left, owed, shipment, parcelGaps, pickups] = await Promise.all([
-    refundableAmount(order.id),
-    amountOwed(order.id),
-    getOrderShipment(order.id),
-    getOrderParcelGaps(order.id),
-    getReturnPickups(order.returnRequests.map((r) => r.id)),
-  ]);
+  const [left, owed, shipment, parcelGaps, pickups, invoices, invoiceSettings] =
+    await Promise.all([
+      refundableAmount(order.id),
+      amountOwed(order.id),
+      getOrderShipment(order.id),
+      getOrderParcelGaps(order.id),
+      getReturnPickups(order.returnRequests.map((r) => r.id)),
+      listOrderInvoices(order.id),
+      getInvoiceSettings(),
+    ]);
   const ithinkConnected = readIthinkConfig() !== null;
   // A parcel iThink has (or may have): the hand-ship form steps aside.
   const shipmentActive =
@@ -242,6 +251,24 @@ export default async function OrderDetailPage({
           </p>
         </AdminCard>
       ) : null}
+
+      <AdminCard>
+        <Heading>Invoice</Heading>
+        <OrderInvoices
+          orderId={order.id}
+          canIssue={canInvoice && INVOICEABLE_STATUSES.includes(order.status)}
+          issueBlocker={invoiceBlocker(invoiceSettings)}
+          invoices={invoices.map((inv) => ({
+            id: inv.id,
+            type: inv.type,
+            number: inv.number,
+            issuedOn: istDateOf(inv.issuedAt),
+            total: money(inv.total),
+            emailed: inv.emailedAt !== null,
+            warnings: inv.warnings,
+          }))}
+        />
+      </AdminCard>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <AdminCard>

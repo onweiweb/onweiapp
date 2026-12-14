@@ -1,5 +1,7 @@
 import {
+  deliveredInvoiceAttachment,
   getOrderDeliveryEmail,
+  markInvoiceEmailed,
   sendOrderWhatsApp,
   type OrderEvent,
 } from "@onwei/core";
@@ -30,14 +32,23 @@ export async function sendOrderDeliveryEmails(
             : "ORDER_DELIVERED",
       );
       if (event.type === "OUT_FOR_DELIVERY") continue;
+      // Delivered: the invoice (when invoices are on) rides along as a PDF.
+      const invoice =
+        event.type === "DELIVERED"
+          ? await deliveredInvoiceAttachment(event.orderId)
+          : null;
       const email = await getOrderDeliveryEmail(event.orderId);
       if (!email) continue;
-      await sendEmailSafely(
+      const sent = await sendEmailSafely(
         email.to,
         event.type === "SHIPPED"
           ? renderOrderShippedEmail(email.input)
-          : renderOrderDeliveredEmail(email.input),
+          : {
+              ...renderOrderDeliveredEmail(email.input),
+              ...(invoice ? { attachments: [invoice.attachment] } : {}),
+            },
       );
+      if (sent && invoice) await markInvoiceEmailed(invoice.invoiceId);
     } catch (error) {
       console.error("[email] delivery email failed", event.orderId, error);
     }

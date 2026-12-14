@@ -508,6 +508,7 @@ model Order {
   couponRedemptions CouponRedemption[]
   discounts         OrderDiscount[]
   refunds           Refund[]
+  invoices          Invoice[]
 
   @@index([customerId])
   @@index([status, reservationExpiresAt])
@@ -559,6 +560,8 @@ model Refund {
   createdByStaffId String?
   createdAt        DateTime     @default(now())
   processedAt      DateTime?
+  // The credit note for this refund, when the order had an invoice.
+  creditNote       Invoice?
 
   @@index([orderId])
 }
@@ -1901,4 +1904,91 @@ model CodRemittance {
   orders             Order[]
 
   @@index([remittanceDate])
+}
+
+// ---------------------------------------------------------------------------
+// GST invoices (owner, 2026-12-14). An invoice is a frozen copy of an order's
+// numbers at the moment it was issued (`snapshot`), so editing products or
+// settings later never changes it. PDFs are drawn from the snapshot when
+// someone downloads one, nothing is stored. Credit notes are rows of type
+// CREDIT_NOTE, one per refund on an invoiced order.
+
+enum InvoiceType {
+  INVOICE
+  CREDIT_NOTE
+}
+
+// When invoices are issued automatically. MANUAL: only from the order page.
+enum InvoiceTrigger {
+  DELIVERED
+  PAID
+  MANUAL
+}
+
+// One row ("singleton"): the business details printed on every invoice and
+// the rules for issuing them. Nothing is issued until `enabled` and a GSTIN.
+model InvoiceSetting {
+  id               String         @id @default("singleton")
+  enabled          Boolean        @default(false)
+  gstin            String?
+  // Falls back to SiteSetting.companyName / registeredAddress.
+  legalName        String?
+  address          String?
+  prefix           String         @default("ONW")
+  creditPrefix     String         @default("ONWCN")
+  // Used for a product with no HSN code or GST rate of its own.
+  defaultHsn       String?
+  defaultGstRate   Decimal?       @db.Decimal(5, 2)
+  trigger          InvoiceTrigger @default(DELIVERED)
+  emailInvoice     Boolean        @default(true)
+  // Orders delivered (or paid) before this are not invoiced automatically.
+  startFrom        DateTime?
+  footerNote       String?
+  signatory        String?
+  updatedAt        DateTime       @updatedAt
+  updatedByStaffId String?
+}
+
+model Invoice {
+  id               String      @id @default(cuid())
+  type             InvoiceType @default(INVOICE)
+  // e.g. ONW/2627/00001 (GST allows 16 characters, unique per year).
+  number           String      @unique
+  fiscalYear       String
+  sequence         Int
+  orderId          String
+  order            Order       @relation(fields: [orderId], references: [id])
+  // Set only on type INVOICE, so an order can never get two invoices.
+  invoiceOrderId   String?     @unique
+  // Credit notes: the refund it is for (one each) and the invoice it reduces.
+  refundId         String?     @unique
+  refund           Refund?     @relation(fields: [refundId], references: [id])
+  creditForId      String?
+  creditFor        Invoice?    @relation("CreditNotes", fields: [creditForId], references: [id])
+  creditNotes      Invoice[]   @relation("CreditNotes")
+  issuedAt         DateTime    @default(now())
+  buyerName        String
+  buyerState       String?
+  interState       Boolean
+  // Rupees. For credit notes these are the amounts given back (positive).
+  taxableValue     Decimal     @db.Decimal(12, 2)
+  cgst             Decimal     @default(0) @db.Decimal(12, 2)
+  sgst             Decimal     @default(0) @db.Decimal(12, 2)
+  igst             Decimal     @default(0) @db.Decimal(12, 2)
+  total            Decimal     @db.Decimal(12, 2)
+  snapshot         Json
+  // Gaps filled with a fallback when it was issued (shown in admin).
+  warnings         String[]    @default([])
+  emailedAt        DateTime?
+  createdByStaffId String?
+
+  @@index([orderId])
+  @@index([type, issuedAt])
+}
+
+// Next number per series and financial year, e.g. id "INVOICE:2026-27".
+// Taken inside the issuing transaction, so numbers never repeat or skip.
+model InvoiceCounter {
+  id         String @id
+  lastNumber Int    @default(0)
 }
