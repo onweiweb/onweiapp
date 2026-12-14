@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "npx -y turbo-ignore@2.11.2 --fallback=HEAD^1",
   "crons": [
     { "path": "/api/cron/release-orders", "schedule": "*/15 * * * *" },
     { "path": "/api/cron/review-requests", "schedule": "30 5 * * *" }

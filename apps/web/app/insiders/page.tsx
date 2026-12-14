@@ -15,7 +15,9 @@ export const metadata: Metadata = {
     "Sign up as an Onwei Insider for a personal, lifetime discount code, first picks and event access.",
 };
 
-export const revalidate = 60;
+// Hourly safety net only: every admin save refreshes this page at once
+// (CONTENT_PAGES in app/api/revalidate/route.ts). No prices or stock here.
+export const revalidate = 3600;
 
 // "Find your wei" after launch (owner, 2026-11-16). No Figma frame of its own:
 // the site header and footer around the existing "join onwei insiders"

@@ -7,7 +7,9 @@ import { ensureLegalPages, getLegalPage as readLegalPage } from "@onwei/core";
 // Linked from the footer's Return Policy. Same reasoning as
 // about/page.tsx: the chrome depends on siteMode, so the
 // page needs a revalidate window to pick up an admin flipping it.
-export const revalidate = 30;
+// Hourly safety net only: every admin save refreshes this page at once
+// (CONTENT_PAGES in app/api/revalidate/route.ts). No prices or stock here.
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getLegalPage("refunds");

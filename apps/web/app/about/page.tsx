@@ -32,7 +32,9 @@ import { HoverLink } from "@/_components/HoverLink";
 // `fetch` call, so without this Next has no signal that the page depends on
 // data that changes, and an admin flipping siteMode wouldn't show up here
 // short of a redeploy.
-export const revalidate = 30;
+// Hourly safety net only: every admin save refreshes this page at once
+// (CONTENT_PAGES in app/api/revalidate/route.ts). No prices or stock here.
+export const revalidate = 3600;
 
 const SABHYA_BIO = [
   "He grew up playing table tennis professionally, the kind of professional where weekends were tournaments, not plans. He represented India internationally and was ranked among the top 4 in the country. Sport wasn't something he did on the side. It was just how he was wired.",

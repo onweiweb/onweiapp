@@ -19,7 +19,9 @@ export const metadata: Metadata = {
     "Questions about an order, sizing or anything else? Write to Onwei and we'll get back to you.",
 };
 
-export const revalidate = 60;
+// Hourly safety net only: every admin save refreshes this page at once
+// (CONTENT_PAGES in app/api/revalidate/route.ts). No prices or stock here.
+export const revalidate = 3600;
 
 /** "https://instagram.com/onwei/?igsh=..." -> "@onwei", for the visible label. */
 function handleFrom(url: string, prefix: string): string {

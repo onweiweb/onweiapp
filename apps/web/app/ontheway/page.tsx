@@ -21,7 +21,9 @@ import { cachedListPublishedArticles as listPublishedArticles } from "../../lib/
 // never show up here short of a redeploy. Revalidating every 30s keeps most
 // of the caching benefit (not a live DB hit per request) while keeping that
 // window roughly in line with getSiteSetting()'s own ~15s in-process cache.
-export const revalidate = 30;
+// Hourly safety net only: every admin save refreshes this page at once
+// (CONTENT_PAGES in app/api/revalidate/route.ts). No prices or stock here.
+export const revalidate = 3600;
 
 // Figma "Coming Soon" screens: draft 3 (web, node 945:4238) and draft 4
 // (mobile, node 945:4388). Server component, only the countdown, the

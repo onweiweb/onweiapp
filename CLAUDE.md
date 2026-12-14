@@ -557,6 +557,13 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   (the page is prebuilt). Saving or switching a coupon pings the storefront to revalidate. Events
   `product_offer_code_copied` (compact cards with a Copy button, no details box, owner 2026-12-14).
 
+- Cost round (2026-12-14): each Vercel project skips its build when its app and the packages it uses didn't change
+  (`ignoreCommand` turbo-ignore in `apps/web/vercel.json` and `apps/admin/vercel.json`; pin it to the installed turbo
+  version). Pages with no prices or stock (legal pages, About, Contact, Insiders, `/ontheway`, journal articles) refresh
+  hourly and are rebuilt on every admin ping (`CONTENT_PAGES` in `apps/web/app/api/revalidate/route.ts`); product,
+  collection and home pages stay at 60s because lap prices and stock change without an admin save. Speed Insights
+  removed (PostHog `web_vital` covers it).
+
 Rules learned the hard way:
 
 - Any new `SiteSetting` (and `StoreSetting`, categories) column must be migrated on prod before the push:

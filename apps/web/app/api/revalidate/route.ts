@@ -10,6 +10,18 @@ const bodySchema = z.object({
   tag: z.enum(["catalog", "site-setting"]).default("catalog"),
 });
 
+// Pages on an hourly timer (`revalidate = 3600`), see the note in POST.
+const CONTENT_PAGES = [
+  "/privacy",
+  "/terms",
+  "/refunds",
+  "/warranty",
+  "/about",
+  "/contact",
+  "/insiders",
+  "/ontheway",
+];
+
 function isAuthorized(header: string | null, secret: string | undefined) {
   if (!secret || !header) return false;
   const expected = Buffer.from(`Bearer ${secret}`);
@@ -53,6 +65,12 @@ export async function POST(request: Request) {
   // 0 } is what Next's own docs recommend for exactly this case: an
   // external caller (webhook/other service) that needs the data gone
   // immediately (see revalidateTag.md's "Route Handler" example).
+  // These pages show no prices or stock, so they refresh only hourly on their
+  // own (saves cache writes and database wake-ups). Any admin save lands here,
+  // so they are rebuilt now instead of waiting out the hour.
+  for (const path of CONTENT_PAGES) revalidatePath(path);
+  revalidatePath("/journal/[slug]", "page");
+
   if (tag === "site-setting") {
     // Site settings are read straight from the database (not the catalog
     // cache), so drop this process's copy and rebuild the pages that show
@@ -63,17 +81,8 @@ export async function POST(request: Request) {
     revalidateTag("catalog", { expire: 0 });
     revalidatePath("/collection/[slug]", "page");
     revalidatePath("/product/[slug]", "page");
-    for (const path of [
-      "/",
-      "/insiders",
-      "/ontheway",
-      "/about",
-      "/journal",
-      "/contact",
-    ]) {
-      revalidatePath(path);
-    }
-    revalidatePath("/journal/[slug]", "page");
+    revalidatePath("/");
+    revalidatePath("/journal");
     return NextResponse.json({ ok: true, revalidated: tag });
   }
 

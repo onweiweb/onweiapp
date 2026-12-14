@@ -27,7 +27,9 @@ import { getSiteSetting } from "@onwei/core";
 // one exists, per root CLAUDE.md ground rule 8.
 // Built once per article and refreshed every minute, like the other catalog
 // pages. An article published after the build renders on its first visit.
-export const revalidate = 60;
+// Hourly safety net only: every admin save refreshes this page at once
+// (CONTENT_PAGES in app/api/revalidate/route.ts). No prices or stock here.
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const articles = await listPublishedArticles(50);

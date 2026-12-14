@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Raleway, Space_Mono } from "next/font/google";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SITE_URL } from "../lib/seo/siteUrl";
 import { JsonLd } from "../lib/seo/jsonLd";
 import {
@@ -122,7 +121,6 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <NavigationLoader />
         </Suspense>
-        <SpeedInsights />
       </body>
     </html>
   );
