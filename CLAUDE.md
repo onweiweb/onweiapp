@@ -128,9 +128,10 @@ read before assuming something that looks broken is a missing asset.
   the site isn't in WAITLIST mode. Flipping to LIVE (normal shop) is the owner's call (admin Settings, site mode).
   Collection, product and journal pages are prebuilt, so check them after any flip. Push to `main` only when asked, and
   run no prod migration without the owner.
-- The header nav is the same on every page (owner, 2026-11-24): the Homepage links, one list in
-  `apps/web/app/_components/navLinks.ts` shared by `SiteHeader` and `MobileNav`. Figma still differs per page for the
-  newsletter headline and Instagram note/arrow, use the `SiteFooter desktopHeading` and `InstagramGrid` position props.
+- The header nav is the same on every page (owner, 2026-11-24): the Homepage links, built by `navLinks()` in
+  `apps/web/app/_components/navLinks.ts` (names, order and hidden links from admin Site text) and passed by `SiteHeader`
+  to `MobileNav`. Figma still differs per page for the newsletter headline and Instagram note/arrow, use the
+  `SiteFooter homeHeading` and `InstagramGrid` position props.
 - Collection pages all use the illustrated "Shop all" header with the category's name; the hand-drawn circle is the shared
   `HandDrawnOval` (stretches to any word). Category banner uploads were removed from admin (`Category.imageUrl` unused). Capture screenshots per section
   after scrolling (full-page captures miss lazy images and SVGs). Details in `docs/FIGMA_AUDIT.md`.
@@ -286,6 +287,10 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 
 ## Docs index
 
+- `docs/RELEASE_NOTES.md`, what changed and what is live, newest first, in plain words. Add an entry with every release.
+- `docs/SHOPIFY_BUILD_PLAN.md`, the plan to move the store to Shopify after the pre-order campaign (owner told the
+  client 2026-12-14), one checklist per module, written for Shopify AI.
+- `docs/SITE_TEXT_PLAN.md` (approved plan and phase status) and `docs/SITE_TEXT_GUIDE.md` (staff how-to) for Site text.
 - `docs/ARCHITECTURE.md`, module boundaries, request flow, why the monorepo split
 - `docs/DATABASE_SCHEMA.md`, entities, relationships, and the reasoning behind them
 - `docs/TEST_PLAN.md`, required unit/integration/e2e cases by feature area
@@ -293,13 +298,14 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 - `docs/OPEN_DECISIONS.md`, the one list of open items: owner set-up, waiting on outside services, decisions, design gaps
 - `docs/EMAIL_PLAN.md`: the original email plan (history; Resend is live and sends every email now)
 - `docs/COMMERCE_BUILD_PLAN.md`: the approved commerce build (Insider codes, coupons, sign-in, cart, checkout,
-  account, returns, Razorpay, pre-order). Read it before any of that work; it has the progress log, coupon safety
+  account, returns, Razorpay, pre-order, GST invoices in section 21). Read it before any of that work; it has the progress log, coupon safety
   rules and UX/messaging standards.
 
 ## Current phase
 
-**Status (updated 2026-12-14).** Everything below is pushed and live; prod and dev are migrated (latest migration
-`20261221100000_gst_invoices`). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
+**Status (updated 2026-12-14).** Everything below is pushed and live unless marked otherwise; prod is migrated to
+`20261221100000_gst_invoices`, dev to `20261222100000_site_text` (Site text, built locally, NOT pushed, prod migration
+first). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
 takes real pre-orders. **Every open item lives in
 `docs/OPEN_DECISIONS.md`** (owner set-up, waiting on outside services, decisions, design gaps, loose ends). Keep it
 current instead of adding pending lists here.
@@ -576,6 +582,26 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   order number) saves nothing and uses no number. Customers download from their order page
   (`/api/account/orders/invoice`). Permission `invoice:manage`; viewing needs `order:view`. Migration
   `20261221100000_gst_invoices`.
+
+- Site text, Phase 1 (owner, 2026-12-14, client handover; built locally, not pushed): admin Website content > Site text
+  (`/content/text`, `content:manage`) edits storefront words, the main menu and footer link names, order and show/hide,
+  with Save draft, Preview, Publish and History (go back to any publish). Tabs: Header and menus, Footer, Homepage,
+  Search and SEO, History. Approved plan and phases: `docs/SITE_TEXT_PLAN.md`; staff guide: `docs/SITE_TEXT_GUIDE.md`.
+  - Spots live in core `content/siteTextSlots.ts` (`SITE_TEXT_SLOTS`: key, tab, section, label, help, original words,
+    character limit, `multiline`, `tokens` such as `{amount}`, `locked` with a reason). Menus in `siteLayoutSlots.ts`
+    (`SITE_LAYOUTS`, links fixed per id). DB code in `siteText.ts`; tables `SiteText`, `SiteLayout`,
+    `SiteContentVersion` (migration `20261222100000_site_text`).
+  - Storefront reads `getSiteContentForRequest()` / `getSiteText()` (`apps/web/lib/siteContent.ts`): cached published
+    words for shoppers (hourly fallback, the Publish ping refreshes them), drafts in preview. Line breaks are `\n`,
+    drawn by `TextLines`. Preview: admin signs a 10-minute link (`createPreviewToken`, `REVALIDATE_SECRET`), web
+    `/api/preview` turns on Next draft mode, `PreviewBar` shows it, `/api/preview/exit` ends it. Admin needs
+    `WEB_APP_URL` and `REVALIDATE_SECRET` (both already on Vercel for the revalidate ping).
+  - Adding a spot: add it to `SITE_TEXT_SLOTS` with the page's words verbatim as `default`, read `text["key"]` where
+    the words were, keep one DOM text node per original text run (split nodes shift anti-aliasing), and run the
+    zero-change check in `docs/TEST_PLAN.md` (Site text) before pushing.
+  - Words with hand-drawn art placed on them (About headline, "from the playbook", the footer marker line) are `locked`
+    in admin; lines with art nearby carry a "keep about the same length" note.
+  - Phases 2 to 4 (other marketing pages, section order, ~40 shopping-flow lines) are not built yet.
 
 Rules learned the hard way:
 

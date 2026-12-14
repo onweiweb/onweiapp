@@ -32,7 +32,7 @@ export function CheckoutShell({
       >
         {children}
       </div>
-      <SiteFooter desktopHeading={["Move with", "Onwei"]} />
+      <SiteFooter homeHeading />
     </main>
   );
 }

@@ -1,0 +1,85 @@
+# Release notes
+
+What changed on the Onwei site and admin, newest first, in plain words. For the owner, the Onwei team and whoever
+works on the code next. Technical detail lives in `CLAUDE.md` (Current phase) and the docs it links to; every open item
+is in `docs/OPEN_DECISIONS.md`.
+
+How to add an entry: date, one line on what it is, then what changes for shoppers, for staff, and anything someone
+must do before or after it goes live. Say "not live yet" until it is pushed and checked on www.onwei.in.
+
+---
+
+## Not live yet: Site text, Phase 1 (built 2026-12-14)
+
+Staff can change the words on the site without a developer.
+
+**For staff (admin, Website content > Site text):**
+
+- Change the free-shipping strip, the main menu, the phone menu buttons, the whole footer (newsletter, link names,
+  brand meaning, copyright) and every headline, paragraph and button on the homepage.
+- Rename, reorder or hide the main menu links and the footer links.
+- Edit the homepage title and description that Google shows.
+- Save draft, look at it on the real site with Preview (computer or phone size), then Publish. Throw away changes you
+  don't want. History lets you go back to any earlier publish.
+- A few words with hand-drawn art around them are fixed, and say why. How-to: `docs/SITE_TEXT_GUIDE.md`.
+
+**For shoppers:** nothing changes until someone publishes. With nothing published, every page was checked to be
+identical to today, word for word and pixel for pixel, on phone and computer.
+
+**Before it goes live:**
+
+1. The owner runs the database update on prod (`20261222100000_site_text`, adds three new tables, changes nothing
+   that exists).
+2. Push. Both apps rebuild once (shared code changed).
+3. Check Home, a collection, a product page and checkout on www.onwei.in, then make and publish one small change in
+   admin and put it back.
+
+**What's next:** Phases 2 to 4 of Site text are stopped. The owner has told the client that once pre-orders are done,
+normal orders go live on Shopify (plan: `docs/SHOPIFY_BUILD_PLAN.md`). Phase 1 is still worth pushing: it gives the
+team control of the main words until the switch.
+
+**Found while checking costs:** every page with the header refreshes every 30 seconds (the pre-order ribbon's timer),
+so the hourly refresh for content pages from the 2026-12-14 cost round is not taking effect. This predates Site text
+and is listed in `docs/OPEN_DECISIONS.md` for a decision.
+
+---
+
+## 2026-12-14: GST invoices (live, switched off)
+
+Admin Invoices makes GST invoices and credit notes, with a PDF the customer can download from their order. Nothing is
+issued until the owner adds the GSTIN, HSN codes and rates, and switches it on. Defaults for the CA to confirm are in
+`docs/OPEN_DECISIONS.md`.
+
+## 2026-12-14: Lower hosting costs (live)
+
+Each app only rebuilds when its own code changed. Legal, About, Contact and Insiders pages were set to refresh hourly
+(see the 30-second note above). Vercel Speed Insights removed (PostHog covers page speed).
+
+## 2026-12-14: Offers and gifts on product pages (live)
+
+Product pages show the current lap's gift, the Insider gift and any coupon ticked "show on product page".
+
+## 2026-12-12: Audit fixes, shop order, sign-in switches (live)
+
+Pre-order ship dates never show a past date. Sign-in codes can be switched by channel (email, SMS, WhatsApp), with SMS
+as automatic backup. Staff set the product order on the shop and the "Onwei loves" pill. Dates show as "10th-15th Dec".
+
+## 2026-12-11: Shopper feedback round (live)
+
+Clearer taps and hovers, arrows under sideways rows on phones, a calmer checkout on phones, a rebuilt Orders board
+(To ship, Pre-orders, In transit, ...) and Customers page, Meta shop events, a separate WhatsApp section in admin,
+support@onwei.in as the one shopper contact address.
+
+## 2026-12-10: Pre-orders open to the public (live)
+
+Prod moved from waitlist to pre-order mode. Real catalog (3 Pilates mats, 3 Pickleball paddles), one price per
+product with every discount on the Coupons page, Insider week, warranty page and claims, legal details (company name,
+CIN, Grievance Officer), WhatsApp order updates (built, off until templates are approved), review request emails,
+customers can cancel before shipping, safer payment and refund handling.
+
+## Earlier (2026-09 to 2026-11)
+
+Storefront built from Figma (Home, Collection, Product, About, Contact, Blog, Insiders), admin CMS, PostHog visitor
+analytics, waitlist and Insiders, printed Insider cards, commerce (codes, coupons, sign-in, cart, Razorpay and COD
+checkout, account, returns), iThink delivery, Meta pixel, newsletter. Full history: `docs/COMMERCE_BUILD_PLAN.md`
+(progress log) and git history.

@@ -3,6 +3,7 @@ import { getSiteSetting } from "@onwei/core";
 import {
   cachedListActiveCategories as listActiveCategories,
   cachedListAllActiveProductSlugsForSitemap as listAllActiveProductSlugsForSitemap,
+  cachedListPublishedArticles as listPublishedArticles,
 } from "../lib/cachedCatalog";
 import { SITE_URL } from "../lib/seo/siteUrl";
 
@@ -30,9 +31,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ];
   }
 
-  const [categories, products] = await Promise.all([
+  const [categories, products, articles] = await Promise.all([
     listActiveCategories(),
     listAllActiveProductSlugsForSitemap(),
+    listPublishedArticles(),
   ]);
 
   return [
@@ -45,6 +47,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/warranty`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/refunds`, changeFrequency: "yearly", priority: 0.2 },
+    // Shop all is a page of its own, not a category row.
+    {
+      url: `${SITE_URL}/collection/all`,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
     ...categories.map((category) => ({
       url: `${SITE_URL}/collection/${category.slug}`,
       changeFrequency: "weekly" as const,
@@ -55,6 +63,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: product.updatedAt,
       changeFrequency: "weekly" as const,
       priority: 0.7,
+    })),
+    // Blog posts: the pages most likely to be found through Google.
+    ...articles.map((article) => ({
+      url: `${SITE_URL}/journal/${article.slug}`,
+      ...(article.publishedAt
+        ? { lastModified: new Date(article.publishedAt) }
+        : {}),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
     })),
   ];
 }

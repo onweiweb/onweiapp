@@ -12,6 +12,8 @@ sign the docs need updating, not as something to silently override.
 
 ## Start here
 
+0. `docs/RELEASE_NOTES.md` says what changed and what is live, in plain words.
+   Staff changing words on the site: `docs/SITE_TEXT_GUIDE.md`.
 1. Read `CLAUDE.md`, the ground rules for anyone, human or Claude, working
    in this repo.
 2. Skim `docs/ARCHITECTURE.md` for the module layout and why it's split this way.

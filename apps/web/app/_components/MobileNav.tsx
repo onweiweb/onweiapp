@@ -1,20 +1,11 @@
 "use client";
 
-import { showsCategoryLink } from "../../lib/hiddenCategories";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAV_LINKS } from "./navLinks";
+import type { NavLink } from "./navLinks";
 import { SheetHandle } from "./SheetHandle";
-
-// Quick links under the main menu (audit 2026-12-10: the phone menu needed
-// more room and clearer rows).
-const SHORTCUTS = [
-  { label: "Search", href: "/search" },
-  { label: "Account", href: "/account" },
-  { label: "Contact", href: "/contact" },
-] as const;
 
 // Figma's mobile header (node 761:4767) has no menu affordance at all. The
 // owner asked (2026-12-10) for a hamburger next to the squiggle on the left;
@@ -23,15 +14,18 @@ const SHORTCUTS = [
 
 export function MobileNav({
   inverted = false,
-  hiddenSlugs = [],
+  links,
+  shortcuts,
 }: {
   inverted?: boolean;
-  /** Categories hidden in pre-order mode (see lib/hiddenCategories). */
-  hiddenSlugs?: readonly string[];
+  /** Menu links, already named, ordered and filtered by the header. */
+  links: readonly NavLink[];
+  /**
+   * Search, Account and Contact buttons under the links (audit 2026-12-10:
+   * the phone menu needed more room and clearer rows).
+   */
+  shortcuts: readonly NavLink[];
 }) {
-  const links = NAV_LINKS.filter((link) =>
-    showsCategoryLink(link.href, hiddenSlugs),
-  );
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   // The panel spans the screen (16px each side) just under the menu button.
@@ -131,7 +125,7 @@ export function MobileNav({
                       pathname.startsWith(`${link.href}/`);
                     return (
                       <li
-                        key={link.label}
+                        key={link.href}
                         role="none"
                         className={`border-b last:border-b-0 ${inverted ? "border-onwei-blue/15" : "border-onwei-beige/15"}`}
                       >
@@ -169,7 +163,7 @@ export function MobileNav({
                   })}
                 </ul>
                 <div className="grid grid-cols-3 gap-2">
-                  {SHORTCUTS.map((item) => (
+                  {shortcuts.map((item) => (
                     <Link
                       key={item.href}
                       role="menuitem"

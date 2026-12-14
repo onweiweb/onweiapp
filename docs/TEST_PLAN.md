@@ -130,6 +130,35 @@ features are built, not just written into the test files silently.
   left alone. Manual check after any change to `analytics/page.tsx`: switch filters and confirm the
   old numbers are replaced, not shown next to the new ones.
 
+## GST invoices (`packages/core/src/invoices` + `apps/admin` + `apps/web`)
+
+- Unit (`invoices.test.ts`): tax taken out of inclusive prices; IGST for another state, CGST + SGST split for the same
+  state; delivery and COD fees at the main item's rate and HSN; fallbacks for a missing rate, HSN or state (never
+  throws, each listed as a warning); "Invoice" not "Tax Invoice" without a GSTIN; free gifts at 0; round off keeps the
+  order total; credit notes spread the refund by line and never exceed the invoice; GSTIN shape and state; financial
+  year in IST; numbers fit 16 characters; the PDF draws with characters Helvetica can't print.
+- DB integration (`invoices.integration.test.ts`): nothing issued without settings; preview saves nothing; two
+  triggers at once give one invoice; credit note and emails from the sweep; a second credit note call changes nothing.
+- Routes: admin `orders/[id]/invoice` (issue, no second email, plain refusal, permission) and `invoices/settings`
+  (save, wrong GSTIN, bad HSN, permission); web `account/orders/invoice` (own PDF, 404 for others, sign-in first).
+
+## Site text (`packages/core/src/content` + `apps/admin/app/content/text` + `apps/web`)
+
+- Unit (`siteTextSlots.test.ts`): unique keys, every original fits its own limit and passes its own check, no long
+  dashes in originals; drafts show only in preview; locked and unknown spots ignore saved words; tidying spaces and
+  line breaks; refusing empty, too long, missing `{amount}`, locked and unknown spots.
+- Unit (`siteLayoutSlots.test.ts`): code order when nothing is saved; saved order and hidden flags; unknown and repeated
+  ids dropped, missing ones put back next to their neighbour; drafts only in preview.
+- Unit (`previewToken.test.ts`): own link works for its page; other secret, edited or junk links refused; expires after
+  10 minutes; never sends anyone off the site or to `/api/`.
+- DB integration (`siteText.integration.test.ts`): a draft changes nothing for shoppers until published; one bad field
+  saves nothing; publish records a version; discard; go back to a version; the original words store nothing.
+- Routes: admin `api/content/site-text` (no permission, too long, save then publish pings the storefront once, preview
+  link only for storefront paths); web `api/preview` (good link turns preview on, forged or expired link refused).
+- Zero-change check before any push that moves copy into Site text: capture every storefront page at 390 and 1440 wide
+  (text and screenshots) on the old code and the new code with nothing saved; the text must match exactly and the
+  screenshots pixel for pixel. Done for Phase 1 (2026-12-14, 12 pages x 2 widths, 0 pixels different).
+
 ## End-to-end (Playwright, run in CI, not on every commit)
 
 - New customer: sign up with OTP → browse a category → view a product →

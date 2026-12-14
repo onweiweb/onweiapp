@@ -11,6 +11,7 @@ import { AnalyticsProvider } from "./_components/AnalyticsProvider";
 import { MetaPixel } from "./_components/MetaPixel";
 import { CookieBanner } from "./_components/CookieBanner";
 import { CartProvider } from "./_components/commerce/CartProvider";
+import { PreviewBar } from "./_components/PreviewBar";
 import { CartDrawer } from "./_components/commerce/CartDrawer";
 import { EntryPopup } from "./_components/commerce/EntryPopup";
 import { PreorderPopupSlot } from "./_components/preorder/PreorderPopupSlot";
@@ -117,6 +118,10 @@ export default function RootLayout({
         <DragScroll />
         <MetaPixel />
         <CookieBanner />
+        {/* Staff previewing unpublished Site text only. */}
+        <Suspense fallback={null}>
+          <PreviewBar />
+        </Suspense>
         {/* useSearchParams inside needs its own Suspense boundary. */}
         <Suspense fallback={null}>
           <NavigationLoader />

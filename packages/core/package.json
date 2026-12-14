@@ -13,7 +13,9 @@
     "./whatsapp-failures": "./src/messaging/whatsapp/failures.ts",
     "./whatsapp-values": "./src/messaging/whatsapp/values.ts",
     "./shop-order": "./src/catalog/shopOrderSort.ts",
-    "./dates": "./src/dates/ordinalDates.ts"
+    "./dates": "./src/dates/ordinalDates.ts",
+    "./site-text": "./src/content/siteTextSlots.ts",
+    "./site-layout": "./src/content/siteLayoutSlots.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

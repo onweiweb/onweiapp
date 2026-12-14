@@ -1,10 +1,11 @@
 import Image from "@/_components/ScaledImage";
 import Link from "next/link";
-import { getStoreSettings } from "@onwei/core";
+import { fillSiteText, getStoreSettings } from "@onwei/core";
 import { rupees } from "../../lib/messages/commerce";
 import { MobileNav } from "./MobileNav";
 import { SearchLink } from "./SearchLink";
-import { NAV_LINKS } from "./navLinks";
+import { navLinks } from "./navLinks";
+import { getSiteContentForRequest } from "../../lib/siteContent";
 import { CartButton } from "./commerce/CartButton";
 import { PreorderBanner } from "./preorder/PreorderBanner";
 import {
@@ -19,13 +20,15 @@ import { showsCategoryLink } from "../../lib/hiddenCategories";
 // The same header on every page (owner, 2026-11-24). About Us and Contact
 // used to have their own (wordmark logo, no insiders, shipping line only).
 export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
-  const [hiddenSlugs, { freeShippingThreshold }, preorderStatus] =
+  const [hiddenSlugs, { freeShippingThreshold }, preorderStatus, content] =
     await Promise.all([
       cachedListHiddenCategorySlugs(),
       getStoreSettings(),
       cachedPreorderStatus().catch(() => null),
+      getSiteContentForRequest(),
     ]);
-  const links = NAV_LINKS.filter((link) =>
+  const { text } = content;
+  const links = navLinks(content).filter((link) =>
     showsCategoryLink(link.href, hiddenSlugs),
   );
   const dir = inverted ? "/images/header/inverted" : "/images/header";
@@ -46,8 +49,10 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
             className={`truncate font-display text-[length:max(0.875rem,11px)] font-normal uppercase leading-[normal] ${inverted ? "text-onwei-blue" : "text-onwei-white"} desk:whitespace-nowrap`}
           >
             {freeShippingThreshold > 0
-              ? `Free shipping on orders over ${rupees(freeShippingThreshold)}`
-              : "Free shipping on every order"}
+              ? fillSiteText(text["header.strip.freeOver"], {
+                  amount: rupees(freeShippingThreshold),
+                })
+              : text["header.strip.freeAll"]}
           </p>
           <Image
             src={`${dir}/vector-divider.svg`}
@@ -60,7 +65,7 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
           <p
             className={`hidden whitespace-nowrap font-display text-[length:max(0.875rem,11px)] font-normal uppercase leading-[normal] desk:block ${inverted ? "text-onwei-blue" : "text-onwei-white"}`}
           >
-            /on-way/ When you stop waiting to feel ready and just show up
+            {text["header.strip.tagline"]}
           </p>
         </div>
       </div>
@@ -83,7 +88,15 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
               height={17}
               aria-hidden
             />
-            <MobileNav inverted={inverted} hiddenSlugs={hiddenSlugs} />
+            <MobileNav
+              inverted={inverted}
+              links={links}
+              shortcuts={[
+                { label: text["mobileMenu.search"], href: "/search" },
+                { label: text["mobileMenu.account"], href: "/account" },
+                { label: text["mobileMenu.contact"], href: "/contact" },
+              ]}
+            />
           </div>
           <Link href="/" aria-label="Onwei home" className="block">
             <Image
@@ -157,7 +170,7 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
 
           <ul className="flex flex-wrap items-center justify-center gap-6 desk:gap-14">
             {links.map((link) => (
-              <li key={link.label} className="relative">
+              <li key={link.href} className="relative">
                 <Link
                   href={link.href}
                   className={`whitespace-nowrap font-grotesk text-label uppercase ${accent}`}

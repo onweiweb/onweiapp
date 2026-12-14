@@ -1161,3 +1161,18 @@ Same migration as the 14a rework.
   X" as a personal one-use coupon (money off, percent off or a free item), given once per member when their Nth
   invitee becomes an Insider, emailed. Account page "Invite friends" card shows the count, the next reward and a
   WhatsApp share link. Risk: a printed number shared publicly lets anyone in; Top inviters shows counts.
+
+## 21. GST invoices (owner, approved 2026-12-14, pushed 7377049)
+
+Plan approved in chat with the defaults below; GST % is set per product (product page, or the Invoices tab "HSN and GST
+per product"). Off on prod until the owner adds the GSTIN and ticks "Make invoices for orders".
+
+- Invoice per order, issued when delivered (default), when paid, or only by hand; orders before the start date are not
+  invoiced automatically. The delivered email carries the PDF; other moments send a short invoice email.
+- Frozen snapshot, yearly series `PREFIX/YYYY/NNNNN` (resets each April, at most 16 characters), CGST + SGST or IGST by the
+  delivery state against the GSTIN's state. Delivery and COD fees follow the main item's rate and HSN. Free gifts at 0.
+- Credit note for every processed refund on an invoiced order (daily sweep), refund spread over the lines by value.
+- Fallbacks never block: missing rate (product, default, 0%), HSN (default, blank), state (same as business); each is
+  a warning shown in admin. No GSTIN means nothing is issued and orders wait in "Needs a look".
+- Preview (sample or a real order number) saves nothing and uses no number.
+- Not built: business GSTIN at checkout (B2B), e-invoicing (IRN).

@@ -55,6 +55,17 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 ## Owner set-up in admin (no code needed)
 
+- **Site text (built 2026-12-14, not pushed):** before the push, the owner runs the prod migration
+  `20261222100000_site_text` (`DIRECT_URL="<prod>" npx prisma migrate deploy` from `packages/database`, or
+  `apply-migrations.mjs --apply`). After the push, check Home, a collection, a product page and checkout, then publish
+  one small change in admin Site text and put it back. Staff guide: `docs/SITE_TEXT_GUIDE.md`. Phases 2 to 4 are
+  approved and not built (`docs/SITE_TEXT_PLAN.md`).
+- **Handover checklist (raised 2026-12-14, nothing decided yet):** move billing and owner roles for Vercel, Neon,
+  Upstash, PostHog, Resend, Razorpay, MSG91, Gupshup, iThink, Meta and the domain registrar to the client (developer
+  stays a member), with 2FA everywhere; rotate secrets the developer has handled (`VERCEL_TOKEN`, session secrets,
+  webhook tokens); give the client an owner staff account and remove or downgrade developer and test accounts; tell the
+  client about the 11 Jan 2027 lap end (checkout shuts until LIVE); agree a support arrangement.
+
 - **Launch:** prod is in PREORDERS mode since 2026-12-10. Next is LIVE (admin Settings, site mode) when the normal shop
   opens. Check Homepage, a collection page and a product page right after: those pages are prebuilt. **The last lap ends
   11 Jan 2027 00:00 IST:** after that the bag and checkout stay shut (PREORDER_CLOSED) until someone flips to LIVE.
@@ -132,6 +143,18 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   WhatsApp off in Settings > Sign-in codes if it keeps failing, and check the number's quality rating in Gupshup/Meta. Confirm the Gupshup parameter order for Copy code and URL buttons on the first live Insider send.
 
 ## Needs a decision or a plan (don't build without one)
+
+- **Move to Shopify after pre-orders (owner told the client, 2026-12-14):** once the pre-order campaign is done, normal
+  orders go live on Shopify; this site runs the campaign until then. Build plan with a checklist per module:
+  `docs/SHOPIFY_BUILD_PLAN.md` (questions for the owner at its end). Site text Phases 2 to 4 are stopped. Keep the
+  current admin read-only after the switch until returns on old orders close.
+
+- **Pages refresh every 30s, not hourly (found 2026-12-14):** the header's pre-order status cache (30s) sets the
+  refresh time of every page, so the cost round's hourly content pages are not in effect (details in
+  `docs/SCALABILITY_AND_HOSTING_NOTES.md`). Options: let the ribbon load its status after the page (it was moved into
+  the page to stop it popping in), or accept 30s. Shopper experience first.
+- **Error monitoring:** nothing alerts on server errors, failed crons or webhooks today (no Sentry or log drain).
+  Raised for the handover; needs a yes (new dependency).
 
 - **Meta follow-ups:** shop events are live (2026-12-11, browser for all steps, server for Purchase). Still to do:
   check them in Events Manager (Test events, set `META_TEST_EVENT_CODE` on the web project for a day), the product

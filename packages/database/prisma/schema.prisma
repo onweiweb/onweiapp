@@ -1582,6 +1582,41 @@ model SitePhoto {
   updatedByStaffId String?
 }
 
+/// Storefront words staff changed in admin (Website content > Site text).
+/// The list of spots and their original words is `SITE_TEXT_SLOTS` in core;
+/// a spot with no row shows the original. `value` is what shoppers see,
+/// `draft` is a saved change not published yet (seen only in preview).
+model SiteText {
+  key              String   @id
+  value            String?
+  draft            String?
+  updatedAt        DateTime @updatedAt
+  updatedByStaffId String?
+}
+
+/// Order and show/hide of a page's sections or a menu's links. Same
+/// live/draft split as SiteText. Ids are checked against `PAGE_SECTIONS` in
+/// core, so a stale or broken row can never drop a section.
+model SiteLayout {
+  page             String   @id
+  sections         Json?
+  draft            Json?
+  updatedAt        DateTime @updatedAt
+  updatedByStaffId String?
+}
+
+/// One row per publish of site text and layouts: everything live at that
+/// moment, so staff can go back to it (Site text > History).
+model SiteContentVersion {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  staffUserId String?
+  note        String?
+  snapshot    Json
+
+  @@index([createdAt])
+}
+
 // Which marquee ticker a line of text belongs to, Homepage has two
 // (hero + showcase), the PDP has its own.
 enum MarqueePlacement {

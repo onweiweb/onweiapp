@@ -19,7 +19,17 @@ export interface ShopTab {
   panel: React.ReactNode;
 }
 
-export function ShopTabs({ tabs }: { tabs: readonly ShopTab[] }) {
+export function ShopTabs({
+  tabs,
+  kicker,
+  title,
+}: {
+  tabs: readonly ShopTab[];
+  /** Small line over the heading (admin Site text). */
+  kicker: string;
+  /** Heading in two parts; computers start the second on a new line. */
+  title: readonly [string, string];
+}) {
   const [activeKey, setActiveKey] = useState(tabs[0]?.key);
 
   return (
@@ -30,11 +40,12 @@ export function ShopTabs({ tabs }: { tabs: readonly ShopTab[] }) {
               product slider, "Shop our gear" in body text over a bold line. */}
           <div className="flex flex-col items-center gap-3 text-center text-onwei-blue desk:items-start desk:text-left">
             <p className="font-grotesk text-[length:max(1rem,13px)] desk:text-[1.25rem]">
-              Shop our gear
+              {kicker}
             </p>
             <h2 className="font-display text-[2rem] font-bold uppercase leading-[0.95] desk:text-display-md">
-              Seriously fun fitness gear
-              <br className="max-desk:hidden" /> for everyday movers.
+              {title[0]}
+              <br className="max-desk:hidden" />
+              {` ${title[1]}`}
             </h2>
           </div>
           <div role="tablist" className="flex items-start gap-8">

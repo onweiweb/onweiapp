@@ -120,6 +120,29 @@ the address). Courier status only moves forward (`canMoveShipment` in `packages/
 and weight live on `InsiderSetting`. Migration `20261124120000_insider_card_shipments` (additive). Orders link through `orderId`
 (migration `20261125120000_order_shipments`, which also adds the parcel size to `StoreSetting`). See `docs/COMMERCE_BUILD_PLAN.md` section 19.
 
+**Invoices.** `Invoice` is one GST invoice or credit note (`type` INVOICE / CREDIT_NOTE). `snapshot` (JSON) is the frozen
+document as issued (seller, buyer, lines with HSN, rate, CGST/SGST/IGST, HSN summary, totals, warnings), so later edits to
+products or settings never change it; the PDF is drawn from it on request and never stored. Money columns (`taxableValue`,
+`cgst`, `sgst`, `igst`, `total`, rupees) and `buyerState` / `interState` copy the snapshot for lists and CSV. Numbers come
+from `InvoiceCounter` (one row per series and financial year, e.g. `INVOICE:2026-27`), incremented inside the issuing
+transaction, so they never repeat or skip. `invoiceOrderId` is set only on invoices and is unique (one invoice per order);
+`refundId` is unique (one credit note per refund) and `creditForId` points at the invoice it reduces. Never deleted or
+edited after issue (a credit note corrects one); issuing writes an audit row. `InvoiceSetting` is a singleton (GSTIN,
+name and address, prefixes, default HSN and rate, trigger DELIVERED / PAID / MANUAL, email on or off, `startFrom`,
+footer, signatory); nothing is issued until `enabled` and a valid GSTIN. Per-product rates stay on `Product.hsnCode` /
+`gstRate`, and each order line keeps its own `OrderItem.gstRate`. Migration `20261221100000_gst_invoices` (additive, adds
+the `invoice:manage` permission).
+
+**Site text.** `SiteText` holds the storefront words staff changed in admin (Website content > Site text), one row per
+spot (`key`). `value` is what shoppers see, `draft` is a saved change not published yet; a spot with no row (or a null
+`value`) shows the words in code. The list of spots, their original words, limits and locks is `SITE_TEXT_SLOTS` in
+`packages/core/src/content/siteTextSlots.ts`, so the table never holds anything the code doesn't know. `SiteLayout` is
+the same live/draft split for the order and show/hide of a list (menus now, page sections later), keyed by `page`; ids
+are checked against `SITE_LAYOUTS` (`siteLayoutSlots.ts`), so a stale or broken row can never drop a link or section.
+`SiteContentVersion` is one row per publish with a snapshot of everything live, for "Go back to this". Publish and
+restore write audit rows (`siteText.publish`, `siteText.restore`). Rows holding nothing are deleted, so "original" is
+always one shape. Migration `20261222100000_site_text` (additive, three new tables, no change to existing ones).
+
 ## Deliberately deferred
 
 Multi-currency, multi-language, and multi-warehouse _routing_ (choosing which

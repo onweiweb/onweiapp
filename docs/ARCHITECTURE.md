@@ -73,12 +73,30 @@ interface.
 - **Rate limits fail closed in production** for staff login and OTP (`failClosedInProduction`). Waitlist and
   newsletter stay open without Redis. `RATE_LIMIT_ALLOW_UNCONFIGURED=true` is the explicit override.
 
+## GST invoices (built 2026-12-14)
+
+`packages/core/src/invoices/`: `buildInvoice` / `buildCreditNote` are pure (all GST maths, fallbacks listed as
+warnings); `issueInvoice` / `issueCreditNote` save a frozen snapshot with the next yearly number in one transaction;
+`renderInvoicePdf` (pdf-lib) draws the PDF on request from the snapshot. Triggers call `autoIssueInvoice` and never
+throw: the delivered email (PDF attached), payment confirmed, staff marking delivered, and `sweepInvoices` in the daily
+cron as the safety net. Admin `/invoices`, customer download at `/api/account/orders/invoice`.
+
+## Site text, menus and preview (built 2026-12-14, Phase 1)
+
+Same pattern as Site photos. `packages/core/src/content/siteTextSlots.ts` lists every editable line with today's words
+as its default; `siteLayoutSlots.ts` lists the menus (and later page sections) that can be reordered or hidden. Both
+are pure, so browser code can import them (`@onwei/core/site-text`, `@onwei/core/site-layout`). `siteText.ts` reads
+and writes the tables (draft, publish, discard, restore). The storefront reads everything once per request through
+`apps/web/lib/siteContent.ts` (`getSiteContentForRequest`): shoppers get the cached published words ("catalog" tag,
+refreshed by the admin ping on Publish), staff in preview get drafts. Preview is Next draft mode, switched on only by
+`/api/preview` with a 10-minute link signed by admin with the shared `REVALIDATE_SECRET`; `PreviewBar` (root layout)
+shows it is on. If the tables can't be read, the words in code show.
+
 ## Planned, not built (no decisions yet)
 
-Orders/checkout, GST invoicing, delivery partner and CRM. When these are scoped, the intended shape is
-an interface plus one adapter per vendor in `packages/core`, idempotent webhook intake, and an outbox
-of domain events (`order.confirmed`, `order.shipped`) consumed by each integration. None of that
-exists yet; do not build it without an approved plan.
+CRM. When it is scoped, the intended shape is an interface plus one adapter per vendor in `packages/core`, idempotent
+webhook intake, and an outbox of domain events (`order.confirmed`, `order.shipped`) consumed by each integration. Do not
+build it without an approved plan.
 
 ## RBAC and the two kinds of "user"
 

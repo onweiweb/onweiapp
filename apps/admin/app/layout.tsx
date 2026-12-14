@@ -91,6 +91,7 @@ const NAV_GROUPS = [
         icon: "FileText",
       },
       { label: "Site photos", href: "/content/photos", icon: "Images" },
+      { label: "Site text", href: "/content/text", icon: "Type" },
       { label: "Legal pages", href: "/content/legal", icon: "Scale" },
       { label: "Reviews", href: "/reviews", icon: "Star" },
       {

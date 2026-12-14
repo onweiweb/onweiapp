@@ -2,7 +2,9 @@ import Image from "@/_components/ScaledImage";
 import { cachedListHiddenCategorySlugs } from "../../lib/cachedCatalog";
 import { showsCategoryLink } from "../../lib/hiddenCategories";
 import Link from "next/link";
-import { getSiteSetting } from "@onwei/core";
+import { getSiteSetting, visibleIds, type SiteTextKey } from "@onwei/core";
+import { getSiteContentForRequest } from "../../lib/siteContent";
+import { TextLines } from "./TextLines";
 import {
   FacebookIcon,
   InstagramIcon,
@@ -12,62 +14,92 @@ import {
 } from "./SocialIcons";
 import { NewsletterForm } from "./NewsletterForm";
 
-const FOOTER_COLUMNS = [
+// Each column's links: where they go is fixed here, names, order and
+// hidden links come from admin (Site text > Footer). Ids match core's
+// SITE_LAYOUTS lists.
+type FooterLink = {
+  text: SiteTextKey;
+  href: string;
+  /** Mobile frame (761:5259) wording, for example "Shipping & Returns". */
+  phoneText?: SiteTextKey;
+  mobileWidth?: string;
+  desktopOnly?: true;
+};
+
+const FOOTER_COLUMNS: readonly {
+  heading: SiteTextKey;
+  layout: "footer.shop" | "footer.about" | "footer.policies";
+  links: Record<string, FooterLink>;
+}[] = [
   {
-    heading: "Shop",
-    links: [
-      { label: "Pickleball", href: "/collection/pickleball" },
-      { label: "Pilates", href: "/collection/pilates" },
-      { label: "Bestsellers", href: "/collection/all" },
-      // Desktop frame only (758:2584), the mobile Shop column has three.
-      { label: "Find Your Wei", href: "/insiders", desktopOnly: true },
-    ],
+    heading: "footer.col.shop",
+    layout: "footer.shop",
+    links: {
+      pickleball: {
+        text: "footer.link.pickleball",
+        href: "/collection/pickleball",
+      },
+      pilates: { text: "footer.link.pilates", href: "/collection/pilates" },
+      bestsellers: { text: "footer.link.bestsellers", href: "/collection/all" },
+      findYourWei: {
+        text: "footer.link.findYourWei",
+        href: "/insiders",
+        desktopOnly: true,
+      },
+    },
   },
   {
-    heading: "About",
-    links: [
-      { label: "Our Story", href: "/about" },
-      { label: "Blogs", href: "/journal" },
-      { label: "Contact Us", href: "/contact" },
-    ],
+    heading: "footer.col.about",
+    layout: "footer.about",
+    links: {
+      ourStory: { text: "footer.link.ourStory", href: "/about" },
+      blogs: { text: "footer.link.blogs", href: "/journal" },
+      contact: { text: "footer.link.contact", href: "/contact" },
+    },
   },
   {
-    heading: "Policies",
-    links: [
-      // Mobile frame (761:5259) calls this "Shipping & Returns".
-      {
-        label: "Return Policy",
+    heading: "footer.col.policies",
+    layout: "footer.policies",
+    links: {
+      returns: {
+        text: "footer.link.returns",
         href: "/refunds",
-        mobileLabel: "Shipping & Returns",
+        phoneText: "footer.link.returnsPhone",
         mobileWidth: "max-desk:w-[5.625rem]",
       },
-      {
-        label: "Privacy Policy",
+      privacy: {
+        text: "footer.link.privacy",
         href: "/privacy",
         mobileWidth: "max-desk:w-[4.375rem]",
       },
-      {
-        label: "Terms & Conditions",
+      terms: {
+        text: "footer.link.terms",
         href: "/terms",
-        mobileLabel: "Terms\n& Conditions",
+        phoneText: "footer.link.termsPhone",
       },
-      { label: "Warranty", href: "/warranty" },
-    ],
+      warranty: { text: "footer.link.warranty", href: "/warranty" },
+    },
   },
-] as const;
+];
 
 // Figma's desktop newsletter headline differs per page: Homepage says "Move
 // with Onwei", Collection says "Stay in the loop" (the mobile frame always
 // says "Stay in the loop").
 export async function SiteFooter({
-  desktopHeading = ["Stay in", "the loop"],
+  homeHeading = false,
 }: {
-  desktopHeading?: readonly [string, string];
+  /** Computers show the homepage's newsletter heading (Homepage, checkout). */
+  homeHeading?: boolean;
 }) {
   const [
     { instagramUrl, linkedinUrl, facebookUrl, youtubeUrl, spotifyUrl },
     hiddenSlugs,
-  ] = await Promise.all([getSiteSetting(), cachedListHiddenCategorySlugs()]);
+    { text, layouts },
+  ] = await Promise.all([
+    getSiteSetting(),
+    cachedListHiddenCategorySlugs(),
+    getSiteContentForRequest(),
+  ]);
 
   return (
     <footer>
@@ -95,10 +127,10 @@ export async function SiteFooter({
                   aria-hidden
                 />
                 <p className="font-display text-[4rem] font-bold uppercase leading-[0.9] text-onwei-beige">
-                  on&middot;wei
+                  {text["footer.brand.word"]}
                 </p>
                 <p className="font-display text-[length:max(1rem,11px)] font-semibold uppercase leading-[1.375] text-onwei-beige">
-                  \ on-way \
+                  {text["footer.brand.say"]}
                 </p>
               </div>
               {/* Figma 758:2565 is one block of text: a navy line over the
@@ -117,20 +149,16 @@ export async function SiteFooter({
               />
               <p className="relative z-10 whitespace-pre-wrap leading-[0] text-onwei-beige">
                 <span className="font-display text-[length:max(1rem,11px)] font-semibold uppercase leading-[1.375] text-onwei-blue">
-                  rhymes with &quot;on the way.&quot; because you already are.
+                  {text["footer.brand.rhyme"]}
                 </span>
                 <span className="font-display text-[length:max(1rem,11px)] font-semibold leading-[1.375]">
-                  {"\n\n\nONWEI (n.)"}
+                  {`\n\n\n${text["footer.brand.noun"]}`}
                 </span>
                 <span className="font-grotesk text-body leading-[1.3]">
-                  {
-                    "\n1. The weight of your own effort. The only thing that's always yours.\n\n2. From On - present, engaged, showing up - and Wei (\u4E3A) - intentional action. Not hustle. Not noise. Just the choice to participate.\n\n3. "
-                  }
+                  {`\n1. ${text["footer.brand.meaning1"]}\n\n2. ${text["footer.brand.meaning2"]}\n\n3. `}
                 </span>
                 <span className="font-grotesk text-body font-bold leading-[1.3]">
-                  {
-                    "The feeling when you stop waiting to feel ready and just show up.\nBecause progress belongs to those who - Show up. Stay on."
-                  }
+                  {text["footer.brand.meaning3"]}
                 </span>
               </p>
             </div>
@@ -156,22 +184,26 @@ export async function SiteFooter({
                     {/* Figma: desktop 758:2570 "Move with Onwei", mobile
                         761:5209 "Stay in the loop". */}
                     <span className="desk:hidden">
-                      Stay in
-                      <br />
-                      the loop
+                      <TextLines text={text["footer.newsletter.title"]} />
                     </span>
                     <span className="hidden desk:inline">
-                      {desktopHeading[0]}
-                      <br />
-                      {desktopHeading[1]}
+                      <TextLines
+                        text={
+                          text[
+                            homeHeading
+                              ? "footer.newsletter.titleHome"
+                              : "footer.newsletter.title"
+                          ]
+                        }
+                      />
                     </span>
                   </p>
                   <p className="font-grotesk text-body">
-                    New releases, movement stories,{" "}
+                    {text["footer.newsletter.body1"]}{" "}
                     <br className="desk:hidden" />
-                    and what&apos;s moving at Onwei -{" "}
+                    {text["footer.newsletter.body2"]}{" "}
                     <br className="desk:hidden" />
-                    no unnecessary pings!
+                    {text["footer.newsletter.body3"]}
                   </p>
                 </div>
                 <NewsletterForm />
@@ -192,45 +224,47 @@ export async function SiteFooter({
                 <div className="grid grid-cols-[11.5rem_7.125rem] gap-x-6 gap-y-12 desk:flex desk:flex-wrap desk:gap-8">
                   {FOOTER_COLUMNS.map((column) => (
                     <div
-                      key={column.heading}
+                      key={column.layout}
                       className="flex w-auto flex-col gap-[1.125rem] text-onwei-beige desk:w-[11.25rem] desk:gap-6"
                     >
                       <p className="font-display text-[length:max(1rem,11px)] font-semibold uppercase tracking-[-0.01rem]">
-                        {column.heading}
+                        {text[column.heading]}
                       </p>
                       <ul className="flex flex-col gap-4 font-grotesk font-medium leading-[1.3] text-[length:max(1rem,11px)]">
-                        {column.links
-                          .filter((link) =>
-                            showsCategoryLink(link.href, hiddenSlugs),
-                          )
+                        {visibleIds(layouts[column.layout])
+                          .flatMap((id) => {
+                            const link = column.links[id];
+                            return link &&
+                              showsCategoryLink(link.href, hiddenSlugs)
+                              ? [link]
+                              : [];
+                          })
                           .map((link) => (
                             <li
-                              key={link.label}
+                              key={link.href}
                               className={
-                                "desktopOnly" in link
-                                  ? "max-desk:hidden"
-                                  : undefined
+                                link.desktopOnly ? "max-desk:hidden" : undefined
                               }
                             >
                               <Link
                                 href={link.href}
                                 className={
-                                  "mobileWidth" in link
+                                  link.mobileWidth
                                     ? `block ${link.mobileWidth}`
                                     : undefined
                                 }
                               >
-                                {"mobileLabel" in link ? (
+                                {link.phoneText ? (
                                   <>
                                     <span className="whitespace-pre-line desk:hidden">
-                                      {link.mobileLabel}
+                                      {text[link.phoneText]}
                                     </span>
                                     <span className="max-desk:hidden">
-                                      {link.label}
+                                      {text[link.text]}
                                     </span>
                                   </>
                                 ) : (
-                                  link.label
+                                  text[link.text]
                                 )}
                               </Link>
                             </li>
@@ -240,7 +274,7 @@ export async function SiteFooter({
                   ))}
                   <div className="flex flex-1 flex-col gap-[1.125rem] text-onwei-beige desk:gap-6">
                     <p className="font-display text-[length:max(1rem,11px)] font-semibold uppercase tracking-[-0.01rem]">
-                      Connect
+                      {text["footer.col.connect"]}
                     </p>
                     <div className="flex items-center gap-4">
                       {instagramUrl ? (
@@ -308,7 +342,7 @@ export async function SiteFooter({
       </div>
       <div className="flex items-start justify-center bg-onwei-blue px-3 py-2 desk:px-14">
         <p className="font-grotesk text-label uppercase text-onwei-white">
-          &copy;2026 ONWEI
+          {text["footer.copyright"]}
         </p>
       </div>
     </footer>

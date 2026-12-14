@@ -1,5 +1,6 @@
 import Image from "@/_components/ScaledImage";
 import { getSiteSetting } from "@onwei/core";
+import { getSiteText } from "../../lib/siteContent";
 import { ScrollCarousel } from "./ScrollCarousel";
 
 export interface InstagramGridPhoto {
@@ -45,7 +46,10 @@ export async function InstagramGrid({
   // frame says "@OnweiMoves".
   mobileHeading?: string;
 }) {
-  const { instagramUrl } = await getSiteSetting();
+  const [{ instagramUrl }, text] = await Promise.all([
+    getSiteSetting(),
+    getSiteText(),
+  ]);
   const href = instagramUrl || DEFAULT_INSTAGRAM;
   return (
     <section className="relative flex flex-col items-center bg-onwei-green px-3 pb-24 pt-[4.5rem] desk:px-14 desk:pb-24 desk:pt-14">
@@ -56,7 +60,7 @@ export async function InstagramGrid({
         aria-hidden
         className="absolute left-[10.26%] top-[2.9725rem] whitespace-nowrap font-script text-[1rem] uppercase leading-none text-onwei-blue desk:hidden"
       >
-        follow us on instagram
+        {text["instagram.note"]}
       </span>
       <Image
         src="/images/instagram/arrow-mobile.svg"
@@ -73,7 +77,7 @@ export async function InstagramGrid({
           <span
             className={`absolute hidden whitespace-nowrap font-script text-script-md uppercase leading-none text-onwei-blue desk:block ${noteClassName}`}
           >
-            follow us on instagram
+            {text["instagram.note"]}
           </span>
           <Image
             src="/images/instagram/arrow.svg"

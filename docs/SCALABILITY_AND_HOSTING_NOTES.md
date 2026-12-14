@@ -91,6 +91,11 @@ Targets once tuned: CDN hit 50 to 150 ms, dynamic API 100 to 300 ms, checkout wr
 - ISR writes went from about 1k to 32k a day after launch. Content pages (legal, About, Contact, Insiders, ontheway,
   journal articles) now refresh hourly plus on every admin ping. Product, collection and home stay at 60s (lap prices
   and stock change without an admin save).
+- Checked 2026-12-14 (Site text build, `next build` prerender manifest): every page with `SiteHeader` refreshes every
+  30s, not hourly or 60s. The header reads `cachedPreorderStatus` (30s) and a page takes the shortest timer of the
+  caches it reads, so the hourly content pages and 60s product/collection/home pages above are really 30s. Open
+  decision in `docs/OPEN_DECISIONS.md` (needs a choice about how fresh the pre-order ribbon must be). Site text's own
+  cache uses an hour plus the Publish ping, so it never shortens a page's timer.
 - Fine as is: Observability events (about $1.20/month), CPU, images, Blob, bandwidth, the 15-minute cron.
 - Not visible from here (no keys): Neon, PostHog, Resend, Upstash, Gupshup, MSG91. Owner checks are in
   `docs/OPEN_DECISIONS.md` (Costs). Neon is the likeliest hidden cost: the cron and 60s pages keep compute awake.

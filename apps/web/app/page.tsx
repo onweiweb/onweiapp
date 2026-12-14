@@ -38,13 +38,18 @@ import { formatArticleDate } from "../lib/formatDate";
 import { getSiteSetting, youtubeEmbedFromLink } from "@onwei/core";
 import { WriteReviewButton } from "@/_components/WriteReviewButton";
 import { MoversHeading } from "@/_components/MoversHeading";
+import { TextLines } from "@/_components/TextLines";
+import { getSiteContentForRequest } from "../lib/siteContent";
+import type { SiteTextMap } from "@onwei/core";
 
 function HeroSection({
   marqueeItems,
   photos,
+  text,
 }: {
   marqueeItems: string[];
   photos: SitePhotoMap;
+  text: SiteTextMap;
 }) {
   return (
     // bg-onwei-green: best-effort match, not confirmed against Figma,
@@ -76,20 +81,21 @@ function HeroSection({
           />
           <div className="relative flex flex-col gap-[1.125rem] desk:gap-8">
             <h1 className="font-display text-[2.75rem] font-bold uppercase leading-[0.9] text-onwei-beige desk:text-display-xl">
-              Made for <br className="desk:hidden" />
-              everyday play
+              {`${text["home.hero.pickleball.title1"]} `}
+              <br className="desk:hidden" />
+              {text["home.hero.pickleball.title2"]}
             </h1>
             <CtaLink
               href="/collection/pickleball"
               className="w-fit bg-onwei-beige text-onwei-blue"
             >
-              shop pickleball
+              {text["home.hero.pickleball.button"]}
             </CtaLink>
           </div>
           {/* Desktop (node 758:2265): script note, arrow and underline are
               absolute in the card, coordinates from Figma (x, y in px / 16). */}
           <p className="absolute left-[26.1875rem] top-[19.1925rem] hidden whitespace-nowrap font-script text-script-md uppercase leading-none text-onwei-beige desk:block">
-            Serve. Rally. Repeat.
+            {text["home.hero.pickleball.note"]}
           </p>
           <Image
             src="/images/hero/arrow-1.svg"
@@ -111,7 +117,7 @@ function HeroSection({
             aria-hidden
             className="absolute left-[55.5%] top-[13.279rem] whitespace-nowrap font-script text-[1rem] uppercase leading-none text-onwei-beige desk:hidden"
           >
-            Serve. Rally. Repeat.
+            {text["home.hero.pickleball.note"]}
           </p>
           <Image
             src="/images/hero/arrow-1.svg"
@@ -150,20 +156,21 @@ function HeroSection({
           />
           <div className="relative flex flex-col gap-6 desk:gap-8">
             <h2 className="font-display text-[2.75rem] font-bold uppercase leading-[0.9] text-onwei-beige desk:whitespace-nowrap desk:text-display-xl">
-              Movement,
+              {text["home.hero.pilates.title1"]}
               <br />
-              your <br className="desk:hidden" />
-              own way
+              {`${text["home.hero.pilates.title2"]} `}
+              <br className="desk:hidden" />
+              {text["home.hero.pilates.title3"]}
             </h2>
             <CtaLink
               href="/collection/pilates"
               className="w-fit bg-onwei-beige text-onwei-blue"
             >
-              shop pilates
+              {text["home.hero.pilates.button"]}
             </CtaLink>
           </div>
           <p className="absolute left-[18.75rem] top-[33.6925rem] hidden whitespace-nowrap font-script text-script-md uppercase leading-none text-onwei-beige desk:block">
-            Not perfect, just consistent
+            {`${text["home.hero.pilates.note1"]} ${text["home.hero.pilates.note2"]}`}
           </p>
           <Image
             src="/images/hero/arrow-2.svg"
@@ -185,7 +192,7 @@ function HeroSection({
             aria-hidden
             className="absolute left-[53%] top-[23.716rem] whitespace-pre font-script text-[1.25rem] uppercase leading-none text-onwei-beige desk:hidden"
           >
-            {"Not perfect, \njust consistent"}
+            {`${text["home.hero.pilates.note1"]} \n${text["home.hero.pilates.note2"]}`}
           </p>
           <Image
             src="/images/hero/arrow-2.svg"
@@ -218,7 +225,9 @@ function ShowcaseSection({
   desktopVideoUrl,
   mobileVideoUrl,
   cover,
+  text,
 }: {
+  text: SiteTextMap;
   cover: ResolvedSitePhoto;
   valueProps: ValuePropItem[];
   desktopVideoUrl: string | null;
@@ -233,7 +242,7 @@ function ShowcaseSection({
       <div className="flex w-full max-w-[90rem] flex-col gap-8 desk:gap-12">
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 desk:justify-start">
           <h2 className="text-center font-display text-[2.25rem] font-bold uppercase leading-[0.9] text-onwei-blue desk:text-left desk:text-display-md">
-            Designed to Move and Play.
+            {text["home.video.title"]}
           </h2>
           <span className="flex items-center gap-2">
             <Image
@@ -245,7 +254,7 @@ function ShowcaseSection({
               className="h-[2.25rem] w-auto -rotate-90 desk:h-[3rem]"
             />
             <span className="whitespace-nowrap font-script text-[1.25rem] uppercase leading-none text-onwei-blue desk:text-script-md">
-              at your pace
+              {text["home.video.note"]}
             </span>
           </span>
         </div>
@@ -255,7 +264,7 @@ function ShowcaseSection({
           poster={cover.src}
           posterAlt={cover.alt}
           posterClassName={focusClass(cover)}
-          title="Designed to Move and Play"
+          title={text["home.video.title"].replace(/\.$/, "")}
           sizes="(min-width: 1440px) 1328px, 92vw"
           className="aspect-video rounded-[1.875rem] max-desk:hidden"
         />
@@ -264,7 +273,7 @@ function ShowcaseSection({
           poster={cover.mobileSrc}
           posterAlt={cover.alt}
           posterClassName={focusClass(cover)}
-          title="Designed to Move and Play"
+          title={text["home.video.title"].replace(/\.$/, "")}
           sizes="90vw"
           className="mx-auto aspect-[9/16] max-w-[22rem] rounded-[1.25rem] desk:hidden"
         />
@@ -390,7 +399,13 @@ function ShopPanel({
   );
 }
 
-function AboutSection({ photo }: { photo: ResolvedSitePhoto }) {
+function AboutSection({
+  photo,
+  text,
+}: {
+  photo: ResolvedSitePhoto;
+  text: SiteTextMap;
+}) {
   return (
     <section className="relative flex flex-col items-center bg-onwei-purple px-3 py-14 desk:px-14 desk:py-[4.5rem]">
       <div className="flex w-full max-w-[90rem] flex-col items-center gap-8 desk:flex-row desk:items-end desk:justify-between">
@@ -473,34 +488,21 @@ function AboutSection({ photo }: { photo: ResolvedSitePhoto }) {
                 2026-11-16: mobile stops after "...and everything else." so
                 the button sits higher. */}
             <p className="font-grotesk text-body text-onwei-white desk:hidden">
-              Onwei is for people who don&apos;t live in one lane - people
-              constantly in motion between work, wellness, play, and everything
-              else.
+              <TextLines text={text["home.about.bodyPhone"]} />
             </p>
             <p className="max-w-[30.25rem] font-grotesk text-body text-onwei-white max-desk:hidden">
-              Serious doesn&apos;t just mean intense. It means you show up,
-              three times a week, every week, whether or not anyone&apos;s
-              watching.
-              <br />
-              <br />
-              Because underneath it all, its about joy. The kind that comes from
-              moving.
-              <br />
-              <br />
-              Onwei is for people who don&apos;t live in one lane, people
-              constantly in motion between work, wellness, play, and everything
-              else.
-              <br />
-              <br />
-              We didn&apos;t build this in a boardroom. We built it the way we
-              live, on courts, on mats, showing up for ourselves first.
+              <TextLines text={text["home.about.body"]} />
             </p>
             <CtaLink
               href="/about"
               className="w-full bg-onwei-beige text-onwei-blue desk:w-fit"
             >
-              <span className="desk:hidden">meet the founders</span>
-              <span className="max-desk:hidden">our story</span>
+              <span className="desk:hidden">
+                {text["home.about.buttonPhone"]}
+              </span>
+              <span className="max-desk:hidden">
+                {text["home.about.button"]}
+              </span>
             </CtaLink>
           </div>
         </div>
@@ -532,7 +534,13 @@ function AboutSection({ photo }: { photo: ResolvedSitePhoto }) {
 // Was 100% hardcoded lorem-ipsum placeholder with href="#" dead links (see
 // docs/OPEN_DECISIONS.md's SEO entry), now backed by the real Article
 // model. "Explore blogs" opens the /journal index.
-function JournalSection({ articles }: { articles: ArticleListItem[] }) {
+function JournalSection({
+  articles,
+  text,
+}: {
+  articles: ArticleListItem[];
+  text: SiteTextMap;
+}) {
   if (articles.length === 0) return null;
 
   return (
@@ -564,8 +572,12 @@ function JournalSection({ articles }: { articles: ArticleListItem[] }) {
             }}
             className="bg-onwei-blue text-onwei-beige max-desk:py-2.5"
           >
-            <span className="desk:hidden">view all blogs</span>
-            <span className="max-desk:hidden">explore blogs</span>
+            <span className="desk:hidden">
+              {text["home.journal.buttonPhone"]}
+            </span>
+            <span className="max-desk:hidden">
+              {text["home.journal.button"]}
+            </span>
           </CtaLink>
         </div>
 
@@ -620,7 +632,7 @@ function JournalSection({ articles }: { articles: ArticleListItem[] }) {
                   href={`/journal/${post.slug}`}
                   className="font-display text-[length:max(1rem,11px)] capitalize leading-[1.3] tracking-[0.012rem] underline"
                 >
-                  Read More
+                  {text["home.journal.readMore"]}
                 </TrackedLink>
               </div>
             </article>
@@ -631,12 +643,14 @@ function JournalSection({ articles }: { articles: ArticleListItem[] }) {
   );
 }
 
-export const metadata: Metadata = {
-  title: "Home",
-  description:
-    "Sports and Fitness accessories for everyday movers, from Onwei.",
-  alternates: { canonical: "/" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { text } = await getSiteContentForRequest();
+  return {
+    title: text["seo.home.title"],
+    description: text["seo.home.description"],
+    alternates: { canonical: "/" },
+  };
+}
 
 // No live Instagram feed integration exists, photos are CMS-editable
 // (InstagramPhoto) rather than a real feed, but no longer hardcoded here.
@@ -653,6 +667,7 @@ export default async function HomePage() {
     settings,
     hiddenSlugs,
     photos,
+    { text },
   ] = await Promise.all([
     listActiveProductsByCategorySlug("pickleball"),
     listActiveProductsByCategorySlug("pilates"),
@@ -665,6 +680,7 @@ export default async function HomePage() {
     getSiteSetting(),
     cachedListHiddenCategorySlugs(),
     cachedSitePhotos(),
+    getSiteContentForRequest(),
   ]);
   // Figma draws two states of this row, "pickle ball" picked (758:2325) and
   // the second tab picked (758:2632). Each tab shows its own category's
@@ -672,8 +688,8 @@ export default async function HomePage() {
   const allShopTabs: ShopTab[] = [
     {
       key: "pickleball",
-      label: "pickle ball",
-      mobileLabel: "pickleball",
+      label: text["home.shop.tabPickleball"],
+      mobileLabel: text["home.shop.tabPickleballPhone"],
       panel: (
         <ShopPanel
           products={(pickleballCollection?.products ?? []).slice(0, 3)}
@@ -681,25 +697,25 @@ export default async function HomePage() {
           tilePhoto={photos["home.tile.pickleball"]}
           textAtTop
           fallback={{
-            line: "Made for everyday play",
+            line: text["home.shop.tilePickleball"],
             href: "/collection/pickleball",
-            cta: "Shop pickleball",
+            cta: text["home.shop.tilePickleballButton"],
           }}
         />
       ),
     },
     {
       key: "pilates",
-      label: "pilates",
+      label: text["home.shop.tabPilates"],
       panel: (
         <ShopPanel
           products={(pilatesCollection?.products ?? []).slice(0, 3)}
           testimonial={heroTestimonial[0]}
           tilePhoto={photos["home.tile.pilates"]}
           fallback={{
-            line: "Movement, your own way",
+            line: text["home.shop.tilePilates"],
             href: "/collection/pilates",
-            cta: "Shop pilates",
+            cta: text["home.shop.tilePilatesButton"],
           }}
         />
       ),
@@ -717,15 +733,31 @@ export default async function HomePage() {
   return (
     <main>
       <SiteHeader />
-      <HeroSection marqueeItems={heroMarqueeItems} photos={photos} />
+      <HeroSection
+        marqueeItems={heroMarqueeItems}
+        photos={photos}
+        text={text}
+      />
       {/* Client feedback 2026-11-16: About right after the banners, then the
           products, then reviews, then the video. */}
-      <AboutSection photo={photos["home.about"]} />
-      {shopTabs.length ? <ShopTabs tabs={shopTabs} /> : null}
+      <AboutSection photo={photos["home.about"]} text={text} />
+      {shopTabs.length ? (
+        <ShopTabs
+          tabs={shopTabs}
+          kicker={text["home.shop.kicker"]}
+          title={[text["home.shop.title1"], text["home.shop.title2"]]}
+        />
+      ) : null}
       <ReviewWall
         photos={[photos["reviews.photo1"], photos["reviews.photo2"]]}
         reviews={wallReviews}
-        heading={<MoversHeading count={settings.moversCount} />}
+        heading={
+          <MoversHeading
+            count={settings.moversCount}
+            before={text["home.reviews.title1"]}
+            after={text["home.reviews.title2"]}
+          />
+        }
         writeReview={
           <WriteReviewButton
             products={reviewProducts}
@@ -738,11 +770,25 @@ export default async function HomePage() {
         valueProps={valueProps}
         desktopVideoUrl={youtubeEmbedFromLink(settings.homeVideoDesktopUrl)}
         mobileVideoUrl={youtubeEmbedFromLink(settings.homeVideoMobileUrl)}
+        text={text}
       />
-      <JoinMovementSection />
-      <JournalSection articles={articles} />
-      <InstagramGrid photos={instagramPhotos} mobileHeading="@onwei" />
-      <SiteFooter desktopHeading={["Move with", "Onwei"]} />
+      <JoinMovementSection
+        title={text["home.join.title"]}
+        body={[
+          text["home.join.body1"],
+          text["home.join.body2"],
+          text["home.join.body3"],
+        ]}
+        buttonLabel={text["home.join.button"]}
+        mobileButtonLabel={text["home.join.buttonPhone"]}
+      />
+      <JournalSection articles={articles} text={text} />
+      <InstagramGrid
+        photos={instagramPhotos}
+        heading={text["home.instagram.handle"]}
+        mobileHeading={text["home.instagram.handlePhone"]}
+      />
+      <SiteFooter homeHeading />
     </main>
   );
 }

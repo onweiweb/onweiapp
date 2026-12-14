@@ -6,12 +6,21 @@ import { CtaLink } from "./CtaLink";
 // Collection page too, only the button label differs there ("Move With
 // Onwei" vs Homepage's "Find Your Wei").
 export function JoinMovementSection({
+  title = "Join the Movement",
+  body = [
+    "Movement events, community sessions, early",
+    "access, product testing, and exclusive rewards -",
+    "and a say in what we build next!",
+  ],
   buttonLabel = "Find Your Wei",
   // Figma's mobile frame (761:5152) says "move with onwei" where the
   // Homepage desktop frame says "find your wei".
   mobileButtonLabel = "Move With Onwei",
   buttonHref = "/insiders",
 }: {
+  title?: string;
+  /** Three lines: computers break after each, phones only after the second. */
+  body?: readonly [string, string, string];
   buttonLabel?: string;
   mobileButtonLabel?: string;
   buttonHref?: string;
@@ -32,15 +41,15 @@ export function JoinMovementSection({
         />
         <div className="flex w-full flex-col items-center justify-between gap-6 desk:flex-row desk:items-start desk:gap-8">
           <p className="w-[12.9375rem] text-center font-display text-[2.5rem] font-bold uppercase leading-[0.9] text-onwei-blue desk:w-auto desk:max-w-[36.125rem] desk:text-left desk:text-[4.375rem]">
-            Join the Movement
+            {title}
           </p>
           <div className="relative flex flex-col items-center gap-6 desk:items-start">
             <div className="relative">
               <p className="max-w-[22.25rem] text-center font-grotesk text-body text-onwei-blue desk:max-w-[30.25rem] desk:text-left">
-                Movement events, community sessions, early{" "}
-                <br className="max-desk:hidden" />
-                access, product testing, and exclusive rewards - <br />
-                and a say in what we build next!
+                {body[0]} <br className="max-desk:hidden" />
+                {`${body[1]} `}
+                <br />
+                {body[2]}
               </p>
               <Image
                 src="/images/about2/underline.svg"
