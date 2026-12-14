@@ -21,6 +21,9 @@ const ALWAYS_ALLOWED_PREFIXES = [
   // Newsletter unsubscribe page and one-click link (signed token checked).
   "/newsletter/unsubscribe",
   "/api/newsletter/unsubscribe",
+  // Unsubscribe page and one-click link in admin Email sends (signed token).
+  "/email/unsubscribe",
+  "/api/email/unsubscribe",
   // Razorpay's server-to-server webhook (signature checked in the route) and
   // the scheduled clean-up of unpaid orders (CRON_SECRET checked).
   "/api/payments/razorpay/webhook",

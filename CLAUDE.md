@@ -604,6 +604,19 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
     Shopify after the pre-order campaign (`docs/SHOPIFY_BUILD_PLAN.md`).
   - The sitemap lists every published blog post and Shop all (same push).
 
+- Admin Email (owner, 2026-12-14; built, not pushed, migration `20261223100000_email_campaigns`): Audience > Email
+  (`/email`, `newsletter:view` to see, `newsletter:manage` to send) sends an uploaded HTML email to Insiders, customers
+  and newsletter subscribers merged by lowercased address (core `email/contacts.ts`, like WhatsApp contacts). Rules in
+  one place (`emailAllowed`): MARKETING only to Insiders and consented subscribers, never anyone unsubscribed anywhere
+  (`EmailSuppression`, Insider or newsletter `unsubscribedAt`); SERVICE to Insiders and buyers. The HTML is cleaned
+  and checked in core `email/campaignHtml.ts` (emails `cleanCampaignHtml` keeps tables and `<style>`, removes
+  scripts, forms, iframes, on* attributes); images upload to Blob `email/` (JPEG, PNG, GIF) and are matched by file
+  name. Merge fields `{{first_name}}`, `{{full_name}}`, `{{insider_code}}`, `{{unsubscribe_url}}`; the AI prompt
+  staff copy is `EMAIL_AI_PROMPT` (core `email/campaignShared.ts`, browser import `@onwei/core/email-shared`).
+  Sends go 50 per request through Resend's batch API (`createCampaignSender`), one `EmailDelivery` row per address
+  claims it first. Unsubscribe links: `/email/unsubscribe` and one-click `/api/email/unsubscribe` (web, token purpose
+  `email`, the id is the address in base64url).
+
 Rules learned the hard way:
 
 - Any new `SiteSetting` (and `StoreSetting`, categories) column must be migrated on prod before the push:

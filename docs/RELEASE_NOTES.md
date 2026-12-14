@@ -9,6 +9,29 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-14: Email: send your own designed emails from admin (not live yet)
+
+Staff can send an email designed elsewhere to Insiders, customers and newsletter subscribers.
+
+**For staff (admin, Audience > Email):**
+
+- New email: pick the kind (offers and news, or about their order or membership), add the subject and preview line,
+  upload the HTML file (or paste it) and its images. Images are matched to the HTML by file name.
+- Blanks filled per person: `{{first_name}}`, `{{full_name}}`, `{{insider_code}}`, `{{unsubscribe_url}}`. A "Copy AI
+  prompt" button gives a ready prompt to paste into ChatGPT, Claude or Gemini with the HTML, so it comes back with the
+  blanks in and fixed for Gmail and Outlook.
+- Each upload is checked: missing images, unknown blanks, Gmail's 100KB cut-off, images without descriptions, http
+  links. Scripts, forms and embedded videos are removed. Live preview at computer and phone width.
+- Choose people from one list (each email address once), send yourself a test, then send with a progress bar and Stop.
+- Sent emails: every send with how many went out, failed or didn't finish, the email as sent, and "Send again to the
+  ones that failed".
+
+**Who gets what:** offers go only to Insiders and newsletter subscribers who agreed and haven't unsubscribed;
+order and membership emails go to Insiders and anyone who bought. Offers carry an unsubscribe link (one click in Gmail
+and Apple Mail); unsubscribing stops offers everywhere (this tool, Insider emails, the newsletter), never order emails.
+
+**Before it goes live:** the owner runs the prod database migration (see `docs/OPEN_DECISIONS.md`).
+
 ## 2026-12-14: Site text, Phase 1, and blog posts in the sitemap (live, 8f2bb5e)
 
 Staff can change the words on the site without a developer.

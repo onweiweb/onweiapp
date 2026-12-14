@@ -43,6 +43,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         "/review",
         "/insider/",
         "/newsletter/",
+        "/email/",
       ],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,

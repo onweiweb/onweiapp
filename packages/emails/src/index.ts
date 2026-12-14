@@ -12,9 +12,11 @@ export {
   createEmailSender,
   createInsiderEmailSender,
   createNewsletterSender,
+  createCampaignSender,
   sendEmailSafely,
+  EMAIL_BATCH_MAX,
 } from "./sender/emailSender";
-export type { EmailSender } from "./sender/emailSender";
+export type { EmailSender, BatchEmailSender } from "./sender/emailSender";
 export {
   renderOrderConfirmationEmail,
   renderNewOrderAlertEmail,
@@ -61,3 +63,17 @@ export {
   renderReviewRequestEmail,
   type ReviewRequestEmailInput,
 } from "./templates/reviewRequestEmail";
+export {
+  CAMPAIGN_MERGE_FIELDS,
+  campaignImageSources,
+  campaignPlainText,
+  cleanCampaignHtml,
+  fillMergeFields,
+  imageFileKey,
+  mergeFieldsIn,
+  renderCampaignEmail,
+  rewriteCampaignImages,
+  type CampaignEmailInput,
+  type CampaignMergeField,
+  type CleanedCampaignHtml,
+} from "./templates/campaignEmail";

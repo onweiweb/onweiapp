@@ -28,6 +28,14 @@ export const IMAGE_PRESETS = {
     quality: 0.85,
     accepts: WEB_TYPES,
   },
+  // Emails: JPEG, PNG or GIF (Outlook can't show WebP). 1600px covers a
+  // 600px email on sharp screens; small PNGs and GIFs are kept as they are.
+  email: {
+    maxEdge: 1600,
+    type: "image/jpeg",
+    quality: 0.85,
+    accepts: ["image/jpeg", "image/png", "image/gif"],
+  },
   // WhatsApp takes only JPEG or PNG in a template header.
   whatsapp: {
     maxEdge: 1600,

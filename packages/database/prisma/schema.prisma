@@ -1218,6 +1218,64 @@ enum NewsletterDeliveryStatus {
   FAILED
 }
 
+/// An email designed outside (uploaded HTML) and sent from admin Email to
+/// Insiders, customers and newsletter subscribers (owner, 2026-12-14). Who
+/// may get what is decided in core (email/contacts.ts).
+model EmailCampaign {
+  id            String            @id @default(cuid())
+  subject       String
+  /// The short line inboxes show after the subject.
+  preheader     String            @default("")
+  /// The uploaded HTML after the safety pass, images pointing at Blob,
+  /// merge fields ({{first_name}}...) still in place.
+  html          String
+  kind          EmailCampaignKind
+  /// Plain description of who it was for, e.g. "Insiders, minus 2 unticked".
+  audienceLabel String
+  plannedCount  Int
+  createdById   String?
+  createdAt     DateTime          @default(now())
+  deliveries    EmailDelivery[]
+
+  @@index([createdAt])
+}
+
+enum EmailCampaignKind {
+  /// Offers and news: only people who agreed and haven't unsubscribed.
+  MARKETING
+  /// About their order or membership: Insiders and anyone who bought.
+  SERVICE
+}
+
+/// One person's copy of a campaign. The unique pair is the claim: nobody
+/// gets the same email twice, even if two sends overlap.
+model EmailDelivery {
+  id              String                   @id @default(cuid())
+  campaignId      String
+  campaign        EmailCampaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  /// Lowercased.
+  email           String
+  waitlistEntryId String?
+  customerId      String?
+  status          NewsletterDeliveryStatus @default(SENDING)
+  error           String?
+  sentAt          DateTime?
+  createdAt       DateTime                 @default(now())
+
+  @@unique([campaignId, email])
+  @@index([campaignId, status])
+}
+
+/// Addresses that unsubscribed from an admin Email link. Every marketing
+/// email checks this, beside the Insider and newsletter unsubscribe dates.
+model EmailSuppression {
+  /// Lowercased.
+  email     String   @id
+  /// "link" (unsubscribe page or one-click) or "staff".
+  source    String
+  createdAt DateTime @default(now())
+}
+
 // Pre-launch signups from the /waitlist page, distinct from
 // NewsletterSubscriber because this is a real identity capture (name +
 // phone required, not just email) used to seed launch-day access, not a

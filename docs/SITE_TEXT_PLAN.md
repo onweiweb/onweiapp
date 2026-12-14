@@ -172,7 +172,10 @@ Notes from building Phase 1:
 migrated by the owner, both Vercel builds ready, live site checked (pages load, words unchanged, sitemap lists the
 blog posts and Shop all, preview route refuses bad links, no table errors in the build log).
 
-**Next steps, in order.**
+**Parked (owner, 2026-12-14).** Nothing more is planned on Site text for now. Phase 1 stays live and staff can use it.
+Pick up from the steps below only if the owner asks.
+
+**Next steps, in order (parked).**
 
 1. Owner signs in to admin.onwei.in > Website content > Site text, publishes one small change, checks it on the site
    with Preview and live, then puts it back (History > Go back to this). This is the only part not yet tried on prod.

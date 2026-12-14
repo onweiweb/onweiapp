@@ -776,3 +776,4 @@ export {
 } from "./dates/ordinalDates";
 export { listProductOffers, type ProductOffer } from "./catalog/productOffers";
 export * from "./invoices";
+export * from "./email";

@@ -55,7 +55,15 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 ## Owner set-up in admin (no code needed)
 
-- **Site text (live 2026-12-14, 8f2bb5e):** publish one small change in admin Site text, check it with Preview and on
+- **Admin Email (built 2026-12-14, not pushed):** before the push, the owner runs the prod migration
+  `20261223100000_email_campaigns` (`DIRECT_URL="<prod>" npx prisma migrate deploy` from `packages/database`). After
+  it is live: send one test to yourself from Email > New email, open it in Gmail on a phone and a computer, then send a
+  small real email. Defaults taken without a decision (change any time): customers who only bought get "About their
+  order or membership" emails but not offers (no email-offers tick exists; checkout's tick is WhatsApp only); opens and
+  clicks are not tracked (Resend webhooks, later if wanted); no drafts saved on the server (the upload in progress is
+  kept in that browser).
+
+- **Site text (live 2026-12-14, 8f2bb5e; parked by the owner the same day):** when picked up again, publish one small change in admin Site text, check it with Preview and on
   the live site, then put it back (History). Staff guide: `docs/SITE_TEXT_GUIDE.md`. Phases 2 to 4 are stopped
   (moving to Shopify after pre-orders).
 - **Search Console (in progress 2026-12-14):** Domain property `onwei.in` verified. Request a recrawl of robots.txt

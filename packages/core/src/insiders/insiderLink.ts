@@ -8,8 +8,10 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * a link for another member. Secret: INSIDER_LINK_SECRET (web and admin).
  */
 // "newsletter": a newsletter subscriber's unsubscribe link (the id is the
-// NewsletterSubscriber's), signed with the same secret.
-export type InsiderLinkPurpose = "address" | "unsubscribe" | "newsletter";
+// NewsletterSubscriber's), signed with the same secret. "email": the
+// unsubscribe link in admin Email sends (the id is the address, base64url).
+export type InsiderLinkPurpose =
+  "address" | "unsubscribe" | "newsletter" | "email";
 
 const ADDRESS_LINK_DAYS = 90;
 // Unsubscribe links must keep working for as long as the email exists.
