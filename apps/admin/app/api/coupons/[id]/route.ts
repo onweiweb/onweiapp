@@ -1,5 +1,6 @@
 import { deleteCoupon, updateCoupon } from "@onwei/core";
 import { NextResponse } from "next/server";
+import { triggerCatalogRevalidate } from "../../_lib/triggerCatalogRevalidate";
 import { z } from "zod";
 import { defineAdminRoute } from "../../_lib/defineAdminRoute";
 import { optionalDate } from "../../_lib/schemas";
@@ -31,6 +32,8 @@ export const PATCH = defineAdminRoute<typeof bodySchema, { id: string }>(
       const coupon = await updateCoupon(params.id, body, {
         staffUserId: staff.staffUserId,
       });
+      // Product pages show prices and the Offers & gifts row from coupons.
+      await triggerCatalogRevalidate();
       return NextResponse.json({ ok: true, coupon });
     } catch (error) {
       console.error(error);
@@ -50,7 +53,11 @@ export const DELETE = defineAdminRoute<never, { id: string }>(
     const result = await deleteCoupon(params.id, {
       staffUserId: staff.staffUserId,
     });
-    if (result.ok) return NextResponse.json({ ok: true });
+    if (result.ok) {
+      // Product pages show prices and the Offers & gifts row from coupons.
+      await triggerCatalogRevalidate();
+      return NextResponse.json({ ok: true });
+    }
     return NextResponse.json(
       {
         ok: false,

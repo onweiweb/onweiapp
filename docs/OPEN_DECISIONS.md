@@ -51,16 +51,29 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 | Ship date after it passes | Pre-orders placed after the campaign's ship date show today + 2 working days (`shopperShipDate`); staff keep the campaign date | 2026-12-12 |
 | Sign-in IP limit          | 60 code requests per IP per 10 minutes (was 10; shared mobile IPs), 3 per number unchanged                                     | 2026-12-12 |
 | Site mode during outage   | The storefront gate keeps the last mode it read; API calls are never sent to the waitlist page                                 | 2026-12-12 |
+| Offers & gifts row        | Product pages list the lap gift, Insider gift (locked) and coupons ticked "Show on product pages"                              | 2026-12-14 |
 
 ## Owner set-up in admin (no code needed)
 
 - **Launch:** prod is in PREORDERS mode since 2026-12-10. Next is LIVE (admin Settings, site mode) when the normal shop
-  opens. Check Homepage, a collection page and a product page right after: those pages are prebuilt.
+  opens. Check Homepage, a collection page and a product page right after: those pages are prebuilt. **The last lap ends
+  11 Jan 2027 00:00 IST:** after that the bag and checkout stay shut (PREORDER_CLOSED) until someone flips to LIVE.
+- **Lap names:** the public laps are named "Tier 1/2/3" on prod and every page's ribbon shows them. Rename them in
+  Coupons and discounts > Pre-order (audit 2026-12-12).
+- **Pre-order stock:** pre-orders hold real Inventory stock; a product at 0 shows out of stock mid-campaign, and unpaid
+  checkouts hold stock for 15 minutes. Keep prod Inventory at what you're willing to pre-sell.
+- **Google Search Console (in progress, 2026-12-14):** Google still shows "No information is available" for onwei.in
+  because it last crawled while the WAITLIST robots.txt blocked everything. Owner is adding a Domain property for
+  `onwei.in` (DNS TXT record; nameservers are Google Cloud, likely Squarespace Domains; keep the existing SPF TXT). Then
+  submit `https://www.onwei.in/sitemap.xml` and request indexing for `/`, `/collection/pickleball`, `/collection/pilates`.
+- **Copy fixes in admin (audit 2026-12-12):** a long dash in the value card "You show up (long dash) between work, life..."
+  (homepage, collections, every product page); product names read "OnWei" (brand is "Onwei"); Sweat-heart compare row
+  "its rubber and weight keeps it flat" (keep); footer Spotify link carries share junk (`utm_source=whatsapp&dlsi=...`).
 - **Shop all "Find your wei" box:** off (owner, 2026-12-10). Switch it on under Website content, Homepage sections,
   "Reviews number and videos" once the quiz exists (the Start quiz button links nowhere yet).
 - **Design approval:** built at the owner's request with no Figma frame (2026-12-10), get the designer's OK: the header
   search box, the Insider card on My Account, the product photo viewer (click zoom, arrows and preview rows, magnifier
-  badge), the "Onwei loves" pill, the pre-order ribbon's lap dates row on phones, the squiggle
+  badge), the "Onwei loves" pill, the product page Offers & gifts row, the pre-order ribbon's lap dates row on phones, the squiggle
   page loader and loading placeholders, and the Site photos admin "keep in view" crops.
 - **Site photos, first real upload:** replace one photo in admin Website content > Site photos on prod and check it on
   the site (uploads can't run locally). Back to original undoes it.
@@ -143,8 +156,7 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 - **Launch pop-up figure:** the owner's reference shows a figure doing the splits on a mat; the pop-up uses the existing
   player drawing until that illustration is sent (PNG, SVG or Figma node).
-- **Lap names:** the banner shows lap names as set in admin; the reference writes "Insider week" (small w). Rename the
-  lap in admin if wanted.
+- **Lap names:** the reference writes "Insider week" (small w); see Owner set-up for the "Tier" names.
 
 - **Login, journal article and 404** have no Figma frame.
 - **Mobile Homepage** hides the "Designed to Move." heading, "at your pace" note and marquee because the mobile frame
@@ -167,3 +179,8 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   (then remove `RETIRED_PURPOSES`). Check prod has no RESERVED orders first.
 - Dashboard counts may move to summary tables (schema change); `InventoryLog.productVariantId` can be made required in a
   later migration.
+- From the 2026-12-12 audit, offered and not approved yet: the homepage `<title>` is just "Home" (the "| Onwei" template
+  isn't applied) and no page has og:/twitter preview tags; checkout says "3 to 5 working days" (hardcoded in
+  `deliveryLine` and `ResultParts`) while Refunds says 2 days to dispatch plus 3 to 7; the product page's second button
+  shows "buy now" until `/api/preorder/status` loads, then "pre-order now" (pass the server's status in as `initial`);
+  a Content-Security-Policy header (do carefully: Razorpay, PostHog, Meta, YouTube).

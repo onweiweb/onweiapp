@@ -21,6 +21,7 @@ import {
   listValueProps,
   getPreorderPublicStatus,
   getSitePhotos,
+  listProductOffers,
   type PreorderPublicStatus,
 } from "@onwei/core";
 
@@ -170,5 +171,14 @@ export const cachedPreorderStatus = unstable_cache(
 export const cachedSitePhotos = unstable_cache(
   getSitePhotos,
   ["catalog:sitePhotos"],
+  { revalidate: REVALIDATE_SECONDS, tags: TAGS },
+);
+
+// The product page's Offers & gifts row: same 60s window and "catalog" tag,
+// so saving a coupon in admin refreshes it straight away.
+export const cachedListProductOffers = unstable_cache(
+  (productId: string, categoryId: string) =>
+    listProductOffers({ id: productId, categoryId }),
+  ["catalog:listProductOffers"],
   { revalidate: REVALIDATE_SECONDS, tags: TAGS },
 );

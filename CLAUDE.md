@@ -298,8 +298,8 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 
 ## Current phase
 
-**Status (updated 2026-12-12).** Everything below is pushed and live; prod and dev are migrated (latest migration
-`20261219110000_pick_badge_label`). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
+**Status (updated 2026-12-14).** Everything below is pushed and live; prod and dev are migrated (latest migration
+`20261220100000_coupon_show_on_product_page`). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
 takes real pre-orders. **Every open item lives in
 `docs/OPEN_DECISIONS.md`** (owner set-up, waiting on outside services, decisions, design gaps, loose ends). Keep it
 current instead of adding pending lists here.
@@ -538,6 +538,24 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   product photos: fixed square previews (all photos, the shown one outlined), arrows and arrow keys, click-only zoom (no
   hover magnifier). Shopper dates use ordinals ("10th-15th Dec", core `dates/ordinalDates.ts`, `@onwei/core/dates`):
   pre-order ribbon, laps, pop-up, pre-order and delivery lines. Admin, emails and WhatsApp keep their own formats.
+
+- Audit round 2026-12-12 evening (live, `23859ac`): a pre-order's ship date shown to shoppers is never in the past
+  (`shopperShipDate`, core `dates/ordinalDates.ts`: the campaign's date while ahead, then today + 2 working days, Sundays
+  skipped); applied where views are built (cart `shipsFrom`, public status, order detail, pre-order email, WhatsApp),
+  while admin and the Orders board keep the campaign's own date. Sign-in code limit per IP 60 per 10 minutes (shared
+  mobile IPs), 3 per number. `proxy.ts` keeps the last site mode it read: a DB blip no longer sends shoppers or API calls
+  (payment confirmations) to the waitlist page; a server that never read it lets `/api/` through and sends pages to
+  `/ontheway`. `/api/auth/sign-in-options` cached 30s at the edge (`/api/preorder/status` already was). Raleway not
+  preloaded. robots.txt hides checkout, login, search, review, `/insider/` and `/newsletter/`; `/insiders` is in the
+  sitemap. Open items from the audit are in `docs/OPEN_DECISIONS.md`.
+- Offers & gifts on product pages (owner, 2026-12-14, Nykaa reference, no Figma): a row under the price
+  (`ProductOffers`, web) from `listProductOffers` (core `catalog/productOffers.ts`, cached as
+  `cachedListProductOffers`): the live lap's gift drawn like the bag's gift line (gift product name, lap gift text,
+  Free), the campaign's Insider gift, and coupons with `Coupon.showOnProductPage` (admin coupon tick, off by default;
+  migration `20261220100000_coupon_show_on_product_page`). Same rules as the bag (dates, on, uses left, scope, order
+  kind); personal codes and credits never show; gifts with no stock hide; Insiders-only items show locked for everyone
+  (the page is prebuilt). Saving or switching a coupon pings the storefront to revalidate. Events
+  `product_offer_code_copied` (compact cards with a Copy button, no details box, owner 2026-12-14).
 
 Rules learned the hard way:
 

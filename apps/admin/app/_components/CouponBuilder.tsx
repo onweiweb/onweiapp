@@ -90,6 +90,7 @@ export const EMPTY_DRAFT: CouponDraft = {
   autoApply: false,
   combinableWithCoupons: false,
   prepaidOnly: false,
+  showOnProductPage: false,
   priority: 0,
   appliesTo: "ORDERS",
 };
@@ -945,6 +946,20 @@ export function CouponBuilder({
             disabled={locked}
             onChange={(v) => set("prepaidOnly", v)}
             label="Online payment only (not cash on delivery)"
+          />
+          <Check
+            checked={draft.showOnProductPage}
+            onChange={(v) => set("showOnProductPage", v)}
+            label={
+              draft.autoApply
+                ? "Show this offer on product pages"
+                : "Show this code on product pages"
+            }
+            hint={
+              draft.audience === "SPECIFIC"
+                ? "Codes for named people are never shown, so this one stays hidden."
+                : "Listed under Offers & gifts on the product pages it covers, while it's on and has uses left. Leave off for private codes."
+            }
           />
           <Field
             label="Priority"

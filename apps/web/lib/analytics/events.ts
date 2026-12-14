@@ -53,6 +53,8 @@ export interface AnalyticsEvents {
   variant_selected: { product_slug: string; variant_id: string };
   // The full-screen photo viewer was opened (product photos or review photos).
   product_image_zoomed: { product_slug: string; source: "gallery" | "review" };
+  // "Copy" on an Offers & gifts card (a code staff chose to show).
+  product_offer_code_copied: { product_slug: string; code: string };
   collection_viewed: { category_slug: string; product_count: number };
   collection_sorted: { category_slug: string; sort: string };
   add_to_cart: { product_slug: string; variant_id: string };

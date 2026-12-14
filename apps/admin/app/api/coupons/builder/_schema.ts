@@ -43,6 +43,7 @@ export const couponDraftSchema = z.object({
   autoApply: z.boolean(),
   combinableWithCoupons: z.boolean(),
   prepaidOnly: z.boolean(),
+  showOnProductPage: z.boolean().default(false),
   priority: z.number(),
   appliesTo: z.enum(["ORDERS", "PREORDERS", "BOTH"]),
 });

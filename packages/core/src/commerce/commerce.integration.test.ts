@@ -61,6 +61,7 @@ function draft(overrides: Partial<CouponDraft>): CouponDraft {
     autoApply: false,
     combinableWithCoupons: false,
     prepaidOnly: false,
+    showOnProductPage: false,
     priority: 0,
     appliesTo: "ORDERS",
     ...overrides,

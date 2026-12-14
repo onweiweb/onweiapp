@@ -60,6 +60,8 @@ export interface CouponDraft {
   autoApply: boolean;
   combinableWithCoupons: boolean;
   prepaidOnly: boolean;
+  /** Listed in the Offers & gifts row on product pages it covers. */
+  showOnProductPage: boolean;
   priority: number;
   /** Normal orders, pre-orders or both. */
   appliesTo: CouponOrderKind;
@@ -344,6 +346,7 @@ export async function saveCoupon(
     autoApply: draft.autoApply,
     combinableWithCoupons: draft.combinableWithCoupons,
     prepaidOnly: draft.prepaidOnly,
+    showOnProductPage: draft.showOnProductPage,
     priority: draft.priority,
     appliesTo: draft.appliesTo,
   };
@@ -443,6 +446,7 @@ export async function loadCouponDraft(couponId: string): Promise<{
       autoApply: coupon.autoApply,
       combinableWithCoupons: coupon.combinableWithCoupons,
       prepaidOnly: coupon.prepaidOnly,
+      showOnProductPage: coupon.showOnProductPage,
       priority: coupon.priority,
       appliesTo: coupon.appliesTo,
     },

@@ -737,6 +737,9 @@ model Coupon {
   appliesTo             CouponOrderKind @default(ORDERS)
   // CREDIT: a personal coupon made from a cancelled pre-order's reserve.
   kind                  CouponKind      @default(STANDARD)
+  // "Show this code on product pages" (owner, 2026-12-14): the Offers & gifts
+  // row lists it. Off by default so private codes stay private.
+  showOnProductPage     Boolean         @default(false)
   createdAt             DateTime        @default(now())
   updatedAt             DateTime        @default(now()) @updatedAt
 

@@ -20,6 +20,7 @@ import {
   cachedListInstagramPhotos as listInstagramPhotos,
   cachedListAllActiveProductSlugsForSitemap as listAllActiveProductSlugs,
   cachedListValueProps as listValueProps,
+  cachedListProductOffers as listProductOffers,
 } from "../../../lib/cachedCatalog";
 import { buildProductMetadata } from "../../../lib/seo/metadata";
 import { JsonLd } from "../../../lib/seo/jsonLd";
@@ -48,6 +49,7 @@ import { FeatureChips } from "@/_components/FeatureChips";
 import { BulletText, PointsText } from "@/_components/PointsText";
 import { TrustStrip } from "@/_components/TrustStrip";
 import { MetaEvent } from "@/_components/MetaEvent";
+import { ProductOffers } from "@/_components/ProductOffers";
 
 // Client feedback 2026-12-09 (annotated screenshots, plus the mat content
 // sheet) reworked the info panel: rating only with this product's own
@@ -123,6 +125,7 @@ export default async function ProductPage({
     displayPrices,
     storeSettings,
     siteSetting,
+    offers,
   ] = await Promise.all([
     listSurfaceReviews({ surface: "PRODUCT_WALL", productId: product.id }),
     listRelatedProducts(product.id, 4),
@@ -138,6 +141,8 @@ export default async function ProductPage({
     }),
     getStoreSettings(),
     getSiteSetting(),
+    // A failed read hides the row instead of breaking the page.
+    listProductOffers(product.id, product.category.id).catch(() => []),
   ]);
   const pickBadgeLabel = siteSetting.pickBadgeLabel;
 
@@ -263,6 +268,10 @@ export default async function ProductPage({
               </div>
 
               <VariantPrice blocks={priceBlocks} />
+
+              {/* Right under the price, where it's seen without scrolling
+                  (owner, 2026-12-14). */}
+              <ProductOffers offers={offers} productSlug={product.slug} />
 
               <FeatureChips chips={product.featureChips} />
 
