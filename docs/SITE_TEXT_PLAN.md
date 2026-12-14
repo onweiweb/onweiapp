@@ -151,12 +151,12 @@ Phase 1 about 5 to 6 days, Phase 2 about 4 to 5, Phase 3 about 3 to 4, Phase 4 a
 
 ## Status
 
-| Phase                                               | State                                                                                               |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 1. Engine, preview, menus, header, footer, homepage | Built and tested locally (2026-12-14). Not pushed. Prod migration `20261222100000_site_text` first. |
-| 2. Other marketing pages                            | Stopped: the store moves to Shopify after pre-orders (owner, 2026-12-14)                            |
-| 3. Section order                                    | Stopped (same reason)                                                                               |
-| 4. Shopping-flow lines                              | Stopped (same reason)                                                                               |
+| Phase                                               | State                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------ |
+| 1. Engine, preview, menus, header, footer, homepage | Live (pushed 8f2bb5e, 2026-12-14). Prod migrated, live site checked.     |
+| 2. Other marketing pages                            | Stopped: the store moves to Shopify after pre-orders (owner, 2026-12-14) |
+| 3. Section order                                    | Stopped (same reason)                                                    |
+| 4. Shopping-flow lines                              | Stopped (same reason)                                                    |
 
 Notes from building Phase 1:
 
@@ -168,14 +168,16 @@ Notes from building Phase 1:
 
 ## Parked here (2026-12-14): where we stopped and how to pick it up
 
-**State.** Phase 1 is built and tested locally, dev DB migrated, nothing committed or pushed. Prod still needs the
-migration `20261222100000_site_text` (owner runs it) before the push.
+**State (updated 2026-12-14).** Phase 1 is live: pushed in 8f2bb5e with the blog posts added to the sitemap, prod
+migrated by the owner, both Vercel builds ready, live site checked (pages load, words unchanged, sitemap lists the
+blog posts and Shop all, preview route refuses bad links, no table errors in the build log).
 
 **Next steps, in order.**
 
-1. Owner runs the prod migration, then commit and push Phase 1 (only when asked), then check Home, a collection, a
-   product page and checkout on www.onwei.in, and publish one small change in admin and put it back.
-2. Phase 2 (other marketing pages), Phase 3 (section order), Phase 4 (~40 shopping-flow lines), as planned above.
+1. Owner signs in to admin.onwei.in > Website content > Site text, publishes one small change, checks it on the site
+   with Preview and live, then puts it back (History > Go back to this). This is the only part not yet tried on prod.
+2. Phases 2 to 4 are stopped: the store moves to Shopify after the pre-order campaign (`docs/SHOPIFY_BUILD_PLAN.md`).
+   Build them only if that decision changes.
 
 **Open decisions raised in this round** (all in `docs/OPEN_DECISIONS.md`):
 

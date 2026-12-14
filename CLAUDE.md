@@ -303,9 +303,8 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 
 ## Current phase
 
-**Status (updated 2026-12-14).** Everything below is pushed and live unless marked otherwise; prod is migrated to
-`20261221100000_gst_invoices`, dev to `20261222100000_site_text` (Site text, built locally, NOT pushed, prod migration
-first). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
+**Status (updated 2026-12-14).** Everything below is pushed and live unless marked otherwise; prod and dev are migrated
+(latest migration `20261222100000_site_text`). Prod is in PREORDERS mode since 2026-12-10: the storefront is public and
 takes real pre-orders. **Every open item lives in
 `docs/OPEN_DECISIONS.md`** (owner set-up, waiting on outside services, decisions, design gaps, loose ends). Keep it
 current instead of adding pending lists here.
@@ -583,7 +582,7 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   (`/api/account/orders/invoice`). Permission `invoice:manage`; viewing needs `order:view`. Migration
   `20261221100000_gst_invoices`.
 
-- Site text, Phase 1 (owner, 2026-12-14, client handover; built locally, not pushed): admin Website content > Site text
+- Site text, Phase 1 (owner, 2026-12-14, client handover; live, 8f2bb5e): admin Website content > Site text
   (`/content/text`, `content:manage`) edits storefront words, the main menu and footer link names, order and show/hide,
   with Save draft, Preview, Publish and History (go back to any publish). Tabs: Header and menus, Footer, Homepage,
   Search and SEO, History. Approved plan and phases: `docs/SITE_TEXT_PLAN.md`; staff guide: `docs/SITE_TEXT_GUIDE.md`.
@@ -601,7 +600,9 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
     zero-change check in `docs/TEST_PLAN.md` (Site text) before pushing.
   - Words with hand-drawn art placed on them (About headline, "from the playbook", the footer marker line) are `locked`
     in admin; lines with art nearby carry a "keep about the same length" note.
-  - Phases 2 to 4 (other marketing pages, section order, ~40 shopping-flow lines) are not built yet.
+  - Phases 2 to 4 (other marketing pages, section order, ~40 shopping-flow lines) are stopped: the store moves to
+    Shopify after the pre-order campaign (`docs/SHOPIFY_BUILD_PLAN.md`).
+  - The sitemap lists every published blog post and Shop all (same push).
 
 Rules learned the hard way:
 

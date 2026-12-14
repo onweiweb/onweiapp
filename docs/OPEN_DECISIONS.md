@@ -55,11 +55,12 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 ## Owner set-up in admin (no code needed)
 
-- **Site text (built 2026-12-14, not pushed):** before the push, the owner runs the prod migration
-  `20261222100000_site_text` (`DIRECT_URL="<prod>" npx prisma migrate deploy` from `packages/database`, or
-  `apply-migrations.mjs --apply`). After the push, check Home, a collection, a product page and checkout, then publish
-  one small change in admin Site text and put it back. Staff guide: `docs/SITE_TEXT_GUIDE.md`. Phases 2 to 4 are
-  approved and not built (`docs/SITE_TEXT_PLAN.md`).
+- **Site text (live 2026-12-14, 8f2bb5e):** publish one small change in admin Site text, check it with Preview and on
+  the live site, then put it back (History). Staff guide: `docs/SITE_TEXT_GUIDE.md`. Phases 2 to 4 are stopped
+  (moving to Shopify after pre-orders).
+- **Search Console (in progress 2026-12-14):** Domain property `onwei.in` verified. Request a recrawl of robots.txt
+  once the report fills in, resubmit the sitemap (it now lists blog posts), and request indexing for the homepage,
+  collections, products, `/about` and both blog posts.
 - **Handover checklist (raised 2026-12-14, nothing decided yet):** move billing and owner roles for Vercel, Neon,
   Upstash, PostHog, Resend, Razorpay, MSG91, Gupshup, iThink, Meta and the domain registrar to the client (developer
   stays a member), with 2FA everywhere; rotate secrets the developer has handled (`VERCEL_TOKEN`, session secrets,

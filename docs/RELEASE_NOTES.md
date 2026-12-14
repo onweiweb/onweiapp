@@ -9,7 +9,7 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
-## Not live yet: Site text, Phase 1 (built 2026-12-14)
+## 2026-12-14: Site text, Phase 1, and blog posts in the sitemap (live, 8f2bb5e)
 
 Staff can change the words on the site without a developer.
 
@@ -26,13 +26,12 @@ Staff can change the words on the site without a developer.
 **For shoppers:** nothing changes until someone publishes. With nothing published, every page was checked to be
 identical to today, word for word and pixel for pixel, on phone and computer.
 
-**Before it goes live:**
+**Google:** the sitemap now lists every published blog post and Shop all, so Search Console finds them. Resubmit
+`https://www.onwei.in/sitemap.xml` in Search Console.
 
-1. The owner runs the database update on prod (`20261222100000_site_text`, adds three new tables, changes nothing
-   that exists).
-2. Push. Both apps rebuild once (shared code changed).
-3. Check Home, a collection, a product page and checkout on www.onwei.in, then make and publish one small change in
-   admin and put it back.
+**Done to go live:** prod database updated by the owner (`20261222100000_site_text`, three new tables), pushed, both
+apps rebuilt, live pages checked. **Still to do:** the owner publishes one small change in admin and puts it back, to
+try the full flow on prod.
 
 **What's next:** Phases 2 to 4 of Site text are stopped. The owner has told the client that once pre-orders are done,
 normal orders go live on Shopify (plan: `docs/SHOPIFY_BUILD_PLAN.md`). Phase 1 is still worth pushing: it gives the
