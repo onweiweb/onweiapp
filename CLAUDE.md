@@ -431,9 +431,10 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   - Printed Insider cards: "Make more cards" (Insiders > Printed cards, `fillInsiderCodePool({ addCount })`, route
     `printed-cards/batch`) adds a numbered batch on top of the pool, members without a card first; each batch downloads
     on its own (`export?from=&to=`, batches read from the audit log by `listCardBatches`).
-  - Loading (owner: page changes felt frozen, then abrupt): `NavigationLoader` (root layout) shows `SquiggleLoader` (the
-    squiggle draws itself) over a lightly faded page from a tap until the next page arrives (120ms delay, 15s give-up,
-    `data-no-loader` opts a link out). `loading.tsx` placeholders (`LoadingBlocks`) for My Account, order page, checkout
+  - Loading (owner: page changes felt frozen, then abrupt): `NavigationLoader` (root layout) shows a thin navy progress
+    bar along the top and a small `SquiggleLoader` pill at the bottom from a tap until the next page arrives (120ms
+    delay, `data-no-loader` opts a link out). The page is never faded (2026-12-15: the old 50% fade read as "the site
+    broke" on slow phones). `loading.tsx` placeholders (`LoadingBlocks`) for My Account, order page, checkout
     and search; account orders, addresses and invites load in their own Suspense. Product photos still loading fade in.
     Reduce-motion pulses instead.
   - The pre-order banner is server-rendered (`SiteHeader` passes `cachedPreorderStatus()` as `initial`), so it no longer
@@ -480,8 +481,13 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
     shopper's email and address (it kept the empty values). Email falls back to the last order's (`lastOrderEmail`).
     Applied Insider ID shows small in the order summary, not as a box. Delivery date line sits in the summary.
   - Speed: phones saw 30 to 50s page changes that a refresh fixed (cause not found; server, DB region, DNS ruled out).
-    `NavigationLoader` loads the page fully if a tapped page hasn't arrived in 6s. Speed tracker events (only slow cases):
-    `slow_navigation`, `slow_request` (bag and session calls), `web_vital` (poor only). Phone videos tap to play.
+    `NavigationLoader` loads the page fully if a tapped page hasn't arrived in 6s, and hides itself first so the
+    browser's own loading bar shows (keeping it up made a slow reload look stuck, 2026-12-15); that `slow_navigation`
+    report goes as an instant beacon (`track(..., { beforeUnload: true })`). Every event carries `in_app` (instagram,
+    facebook, webview, none; `inAppBrowser` in `lib/analytics/speed.ts`). `WarmPages` (root layout) prefetches the
+    three shops and every header and footer link once the page is idle (skipped on Data Saver and 2G). A mouse drag
+    along a row never starts the loader (`isDragReleaseClick` from `DragScroll`). Speed tracker events (only slow
+    cases): `slow_navigation`, `slow_request` (bag and session calls), `web_vital` (poor only). Phone videos tap to play.
   - Admin Orders (Shopify/Amazon/Shiprocket style): tabs To ship, Pre-orders (paid, before the campaign's
     `expectedShipDate`; then they move to To ship), In transit, Delivered, Returns & refunds, Cancelled, Unpaid
     checkouts, All. Separate Payment and Delivery labels, rules and tab filters in core `commerce/orderBoard.ts`

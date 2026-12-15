@@ -3,18 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { SquiggleLoader } from "./SquiggleLoader";
+import { isDragReleaseClick } from "./DragScroll";
 import { track } from "../../lib/analytics/track";
 import { SLOW_MS, connectionType } from "../../lib/analytics/speed";
 
-// Shows the squiggle loader over a lightly faded page from the moment a
-// shopper taps a link (or submits a search) until the next page is on
-// screen (owner, 2026-12-10: page changes felt frozen, then abrupt). Waits
-// 120ms before showing, so fast, prefetched pages never flash it.
+// Shows a thin progress bar along the top and a small squiggle from the
+// moment a shopper taps a link (or submits a search) until the next page is
+// on screen (owner, 2026-12-10: page changes felt frozen, then abrupt). Waits
+// 120ms before showing, so fast, prefetched pages never flash it. The page
+// itself is never faded (2026-12-15: a faded page on slow phones read as
+// "the site is broken").
 const SHOW_AFTER_MS = 120;
 // A tapped page that hasn't arrived by now is loaded the plain way (a full
 // page load), which always works: on some phones and mobile networks the
 // in-app page change stalled for 30 to 50 seconds while a refresh was
-// instant (owner, 2026-12-11).
+// instant (owner, 2026-12-11). Our loader goes away then and the browser's
+// own loading bar takes over: keeping it up made a slow reload look stuck.
 const GIVE_UP_MS = 6000;
 
 // Runs in the capture phase, before next/link's own handler (which always
@@ -22,6 +26,8 @@ const GIVE_UP_MS = 6000;
 // be used. A link that sometimes stays put marks itself data-no-loader.
 function isInternalNavigation(event: MouseEvent): boolean {
   if (event.button !== 0) return false;
+  // The end of a mouse drag along a row: DragScroll cancels this click.
+  if (isDragReleaseClick()) return false;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
     return false;
   }
@@ -104,21 +110,21 @@ export function NavigationLoader() {
         const tap = pending.current;
         pending.current = null;
         if (!tap) return;
-        track("slow_navigation", {
-          from_path: tap.from,
-          to_path: tap.to,
-          ms: GIVE_UP_MS,
-          gave_up: true,
-          connection: connectionType(),
-        });
-        if (tap.href) {
-          // Keep the loader up and give the report a moment to go out.
-          setVisible(true);
-          setTimeout(() => {
-            // Unless the page change finished in the meantime.
-            if (window.location.pathname === tap.from)
-              window.location.assign(tap.href);
-          }, 300);
+        // Sent at once as a beacon: a full page load may follow right away.
+        track(
+          "slow_navigation",
+          {
+            from_path: tap.from,
+            to_path: tap.to,
+            ms: GIVE_UP_MS,
+            gave_up: true,
+            connection: connectionType(),
+          },
+          { beforeUnload: true },
+        );
+        // Unless the page change finished in the meantime.
+        if (tap.href && window.location.pathname === tap.from) {
+          window.location.assign(tap.href);
         }
       }, GIVE_UP_MS);
     }
@@ -154,11 +160,19 @@ export function NavigationLoader() {
   }, []);
 
   return (
-    <div
-      aria-hidden={!visible}
-      className={`pointer-events-none fixed inset-0 z-[80] flex items-center justify-center bg-onwei-beige/50 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}
-    >
-      {visible ? <SquiggleLoader size="lg" label="Loading the page" /> : null}
+    <div aria-hidden={!visible} className="pointer-events-none">
+      <div
+        className={`fixed inset-x-0 top-0 z-[80] h-[max(0.1875rem,2px)] overflow-hidden transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}
+      >
+        {visible ? (
+          <div className="nav-progress h-full w-full bg-onwei-blue" />
+        ) : null}
+      </div>
+      {visible ? (
+        <div className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-[80] flex -translate-x-1/2 items-center justify-center rounded-full bg-onwei-beige px-[1rem] py-[0.625rem] shadow-[0_0.25rem_1rem_rgba(0,0,0,0.15)]">
+          <SquiggleLoader size="sm" label="Loading the page" />
+        </div>
+      ) : null}
     </div>
   );
 }

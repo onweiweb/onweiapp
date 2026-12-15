@@ -16,6 +16,7 @@ import { CartDrawer } from "./_components/commerce/CartDrawer";
 import { EntryPopup } from "./_components/commerce/EntryPopup";
 import { PreorderPopupSlot } from "./_components/preorder/PreorderPopupSlot";
 import { NavigationLoader } from "./_components/NavigationLoader";
+import { WarmPages } from "./_components/WarmPages";
 import { WebVitals } from "./_components/WebVitals";
 import { DragScroll } from "./_components/DragScroll";
 import { Suspense } from "react";
@@ -116,6 +117,7 @@ export default function RootLayout({
         <AnalyticsProvider />
         <WebVitals />
         <DragScroll />
+        <WarmPages />
         <MetaPixel />
         <CookieBanner />
         {/* Staff previewing unpublished Site text only. */}

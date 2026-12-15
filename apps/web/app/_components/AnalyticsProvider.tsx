@@ -8,6 +8,7 @@ import {
   getVisitId,
 } from "../../lib/analytics/attribution";
 import { pageTypeFromPath } from "../../lib/analytics/pageType";
+import { inAppBrowser } from "../../lib/analytics/speed";
 import { markAnalyticsReady, track } from "../../lib/analytics/track";
 
 const SCROLL_STEPS = [25, 50, 75, 100] as const;
@@ -52,6 +53,8 @@ function ensurePosthog(key: string): Promise<PostHog> {
     posthog.register({
       environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? "development",
       visit_id: getVisitId(),
+      // Instagram, Facebook or another app's built-in browser, on every event.
+      in_app: inAppBrowser(),
     });
     markAnalyticsReady();
     return posthog;

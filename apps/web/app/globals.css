@@ -162,7 +162,28 @@ body {
   stroke-dasharray: 1;
   animation: onwei-squiggle-draw 1.4s ease-in-out infinite;
 }
+/* Page-change progress bar (NavigationLoader.tsx): fills fast, then slows
+   and never quite finishes, so a slow page still shows movement. */
+@keyframes onwei-nav-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  30% {
+    transform: scaleX(0.5);
+  }
+  100% {
+    transform: scaleX(0.92);
+  }
+}
+.nav-progress {
+  transform-origin: left;
+  animation: onwei-nav-progress 6s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
 @media (prefers-reduced-motion: reduce) {
+  .nav-progress {
+    animation: none;
+    transform: scaleX(0.6);
+  }
   .squiggle-loader path {
     stroke-dasharray: none;
     fill-opacity: 1;

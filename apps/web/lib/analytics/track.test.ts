@@ -25,4 +25,25 @@ describe("track", () => {
     markAnalyticsReady();
     expect(capture).toHaveBeenCalledTimes(20);
   });
+
+  it("sends a report made just before a page reload at once, as a beacon", async () => {
+    const { track, markAnalyticsReady } = await import("./track");
+    markAnalyticsReady();
+    track(
+      "slow_navigation",
+      {
+        from_path: "/",
+        to_path: "/collection/all",
+        ms: 6000,
+        gave_up: true,
+        connection: "3g",
+      },
+      { beforeUnload: true },
+    );
+    expect(capture).toHaveBeenCalledWith(
+      "slow_navigation",
+      expect.objectContaining({ gave_up: true }),
+      { send_instantly: true, transport: "sendBeacon" },
+    );
+  });
 });

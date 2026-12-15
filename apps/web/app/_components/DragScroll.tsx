@@ -11,6 +11,13 @@ import { useEffect } from "react";
 
 const MOVE_BEFORE_DRAG = 6;
 
+// True for the click that ends a drag. The page-change loader reads it too:
+// that click is cancelled, so no page change follows.
+let swallowClick = false;
+export function isDragReleaseClick(): boolean {
+  return swallowClick;
+}
+
 function scrollableRow(start: Element | null): HTMLElement | null {
   for (let el = start; el && el !== document.body; el = el.parentElement) {
     if (!(el instanceof HTMLElement)) continue;
@@ -30,7 +37,6 @@ export function DragScroll() {
     let startX = 0;
     let startScroll = 0;
     let dragging = false;
-    let swallowClick = false;
 
     function onPointerDown(event: PointerEvent) {
       if (event.pointerType !== "mouse" || event.button !== 0) return;

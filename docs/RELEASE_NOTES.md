@@ -9,6 +9,20 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-15: Page changes no longer fade the whole page (not live yet)
+
+Shoppers on slow phone connections saw the whole page fade with a squiggle in the middle, sometimes for half a minute,
+and thought the site had broken.
+
+**For shoppers:** tapping a link now shows a thin navy bar along the top and a small squiggle at the bottom; the page
+stays fully visible. If a page hasn't arrived in 6 seconds it loads the normal way with the browser's own loading bar,
+instead of keeping the faded screen up. The shops and the header and footer links are loaded in the background once a
+page settles, so tapping them is instant on most connections. On computers, dragging a row of products with the mouse
+no longer opens the card under the mouse a few seconds later.
+
+**For the team:** speed reports now say when a visitor is inside Instagram's or Facebook's own browser (`in_app` on
+every PostHog event), and the "gave up, reloaded" report is sent before the reload so it isn't lost.
+
 ## 2026-12-14: Email: send your own designed emails from admin (not live yet)
 
 Staff can send an email designed elsewhere to Insiders, customers and newsletter subscribers.
