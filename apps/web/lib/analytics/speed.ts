@@ -34,3 +34,74 @@ export function inAppBrowser(
   }
   return "none";
 }
+
+/**
+ * Where a slow page change spent its time (owner, 2026-12-17: a Pixel 7a
+ * waited seconds after a tap while lab tests took under a second):
+ * - dataMs: tap to the page's data arriving (null: still waiting, or it came
+ *   from the prefetch cache, see `prefetched`),
+ * - busyMs: how long the phone's processor was blocked by long tasks since
+ *   the tap (Chrome only; 0 elsewhere).
+ */
+export interface NavigationTiming {
+  dataMs: number | null;
+  prefetched: boolean;
+  busyMs: number;
+}
+
+// Long tasks (over 50ms) seen on this page, kept short: only recent ones
+// matter for a page change.
+const longTasks: { start: number; end: number }[] = [];
+let watching = false;
+
+/** Starts noting long tasks (once per page load; a no-op elsewhere). */
+export function watchLongTasks(): void {
+  if (watching || typeof PerformanceObserver === "undefined") return;
+  watching = true;
+  try {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        longTasks.push({
+          start: entry.startTime,
+          end: entry.startTime + entry.duration,
+        });
+      }
+      if (longTasks.length > 200) longTasks.splice(0, longTasks.length - 200);
+    }).observe({ type: "longtask", buffered: true });
+  } catch {
+    // Not supported (Safari, Firefox): busyMs stays 0.
+  }
+}
+
+/** Blocked time between `from` and `to` (performance.now() values). */
+export function busyBetween(from: number, to: number): number {
+  let busy = 0;
+  for (const task of longTasks) {
+    const start = Math.max(task.start, from);
+    const end = Math.min(task.end, to);
+    if (end > start) busy += end - start;
+  }
+  return Math.round(busy);
+}
+
+/** Reads the timing of a page change that started at `at` towards `path`. */
+export function navigationTiming(at: number, path: string): NavigationTiming {
+  const now = performance.now();
+  let dataMs: number | null = null;
+  let requested = false;
+  try {
+    for (const entry of performance.getEntriesByType(
+      "resource",
+    ) as PerformanceResourceTiming[]) {
+      if (entry.startTime < at - 20) continue;
+      const url = new URL(entry.name, window.location.href);
+      if (url.pathname !== path || !url.searchParams.has("_rsc")) continue;
+      requested = true;
+      if (entry.responseEnd > 0) dataMs = Math.round(entry.responseEnd - at);
+      break;
+    }
+  } catch {
+    // No resource timing: leave it unknown.
+  }
+  return { dataMs, prefetched: !requested, busyMs: busyBetween(at, now) };
+}

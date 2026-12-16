@@ -2,14 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { SquiggleLoader } from "./SquiggleLoader";
 import { isDragReleaseClick } from "./DragScroll";
 import { track } from "../../lib/analytics/track";
-import { SLOW_MS, connectionType } from "../../lib/analytics/speed";
+import {
+  SLOW_MS,
+  connectionType,
+  navigationTiming,
+  watchLongTasks,
+} from "../../lib/analytics/speed";
 
-// Shows a thin progress bar along the top and a small squiggle from the
-// moment a shopper taps a link (or submits a search) until the next page is
-// on screen (owner, 2026-12-10: page changes felt frozen, then abrupt). Waits
+// Shows a thin progress bar along the top from the moment a shopper taps a
+// link (or submits a search) until the next page is on screen (owner,
+// 2026-12-10: page changes felt frozen, then abrupt). The squiggle that sat
+// over the page was removed (owner, 2026-12-17): over a product photo a
+// short wait looked like a stuck page. Waits
 // 120ms before showing, so fast, prefetched pages never flash it. The page
 // itself is never faded (2026-12-15: a faded page on slow phones read as
 // "the site is broken").
@@ -82,19 +88,25 @@ export function NavigationLoader() {
     pending.current = null;
     if (tap) {
       const ms = Math.round(performance.now() - tap.at);
-      if (ms > SLOW_MS)
+      if (ms > SLOW_MS) {
+        const timing = navigationTiming(tap.at, tap.to);
         track("slow_navigation", {
           from_path: tap.from,
           to_path: tap.to,
           ms,
           gave_up: false,
           connection: connectionType(),
+          data_ms: timing.dataMs,
+          prefetched: timing.prefetched,
+          busy_ms: timing.busyMs,
         });
+      }
     }
     return clear;
   }, [url]);
 
   useEffect(() => {
+    watchLongTasks();
     function start(to: string, href = "") {
       clear();
       pending.current = {
@@ -119,6 +131,14 @@ export function NavigationLoader() {
             ms: GIVE_UP_MS,
             gave_up: true,
             connection: connectionType(),
+            ...(() => {
+              const timing = navigationTiming(tap.at, tap.to);
+              return {
+                data_ms: timing.dataMs,
+                prefetched: timing.prefetched,
+                busy_ms: timing.busyMs,
+              };
+            })(),
           },
           { beforeUnload: true },
         );
@@ -168,11 +188,10 @@ export function NavigationLoader() {
           <div className="nav-progress h-full w-full bg-onwei-blue" />
         ) : null}
       </div>
-      {visible ? (
-        <div className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-1/2 z-[80] flex -translate-x-1/2 items-center justify-center rounded-full bg-onwei-beige px-[1rem] py-[0.625rem] shadow-[0_0.25rem_1rem_rgba(0,0,0,0.15)]">
-          <SquiggleLoader size="sm" label="Loading the page" />
-        </div>
-      ) : null}
+      {/* For screen readers; nothing on screen but the bar. */}
+      <p role="status" className="sr-only">
+        {visible ? "Loading the page" : ""}
+      </p>
     </div>
   );
 }

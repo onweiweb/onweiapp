@@ -9,6 +9,19 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-17: Quieter page changes, Meta pixel loads later, better slow-tap reports (not live yet)
+
+**For shoppers:** a tap that takes a moment shows only the thin bar at the top (the squiggle over the page is gone).
+Taps in the first seconds after a page opens wait less: Meta's 940KB pixel script now arrives about 3 seconds after the
+page loads instead of at once (lab, slowed Pixel 7: early taps up to 1.9s with it, about 0.9s without).
+
+**For the marketing team:** every Meta event is still queued from the first moment and sent when the script arrives, so
+visitors who stay are counted as before. Visitors who leave within about the first 3 seconds after the page loads may
+not reach Meta's browser pixel (server events are unchanged). Watch "landing page views" against link clicks.
+
+**For the team:** slow page change reports in PostHog (`slow_navigation`) now say whether the time went to waiting for
+the page's data (`data_ms`, `prefetched`) or to a busy phone (`busy_ms`).
+
 ## 2026-12-16: Pay from the bag, quicker Insider sign-in, account page layout (not live yet)
 
 **For shoppers:** the bag shows one button per way to pay ("Pay ₹2,232", "Pay ₹199 now, rest on delivery",

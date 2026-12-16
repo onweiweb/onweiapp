@@ -36,6 +36,12 @@ export interface AnalyticsEvents {
     ms: number;
     gave_up: boolean;
     connection: string;
+    /** Tap to the page's data arriving; null when not (yet) arrived. */
+    data_ms: number | null;
+    /** The page's data came from the prefetch cache (no request). */
+    prefetched: boolean;
+    /** Processor blocked by long tasks during the wait (Chrome only). */
+    busy_ms: number;
   };
   /** A bag or sign-in call took over 3s, or failed. */
   slow_request: {

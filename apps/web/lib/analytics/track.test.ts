@@ -37,6 +37,9 @@ describe("track", () => {
         ms: 6000,
         gave_up: true,
         connection: "3g",
+        data_ms: null,
+        prefetched: false,
+        busy_ms: 0,
       },
       { beforeUnload: true },
     );

@@ -199,7 +199,9 @@ PostHog Cloud (US, project 649503), cookieless. Privacy notes in `docs/SECURITY_
   `NEXT_PUBLIC_POSTHOG_KEY`. Every event carries `in_app` (instagram, facebook, webview, none).
 - Add an event: declare it in `apps/web/lib/analytics/events.ts`, then `track()` or `<TrackView>`. Forms use
   `useFormTracking(name, FIELDS)`. Speed events (slow cases only): `slow_navigation`, `slow_request`, `web_vital`;
-  `page_ready` (ms until the page answers taps) is sent on every full page load. `cookie_choice` (accepted or declined)
+  `page_ready` (ms until the page answers taps) is sent on every full page load. `slow_navigation` also says where
+  the time went (2026-12-17): `data_ms` (tap to the page's data, null if not arrived), `prefetched`, `busy_ms` (processor
+  blocked by long tasks, Chrome only). Page changes show only the thin top bar (the squiggle was removed 2026-12-17). `cookie_choice` (accepted or declined)
   when the cookie bar's buttons are tapped.
 - Read side: core `analytics/` (`posthogClient`, `queries`, `attribution`, `utmBuilder`, `sourceLabels`,
   `salesReports`, `range`). Filter by `properties.environment`; use `properties.visit_id`, not `$session_id`.
@@ -232,7 +234,9 @@ Marketing guide (for the marketing team): https://claude.ai/artifact/TrVykRLqTW1
 - Web: forms send `metaEventId` with their own request (cart, quick add, place, contact, newsletter, verify-otp) and the
   route calls `sendMetaFromRequest` (`app/api/_lib/metaServer.ts`, after the response). Product view, start checkout and
   search post to `/api/meta/event` (three names only, rate limited, prices worked out on the server).
-- The pixel loader is in `<head>` (`MetaPixelHead`); `MetaPixel` sends one PageView per new address.
+- The pixel loader is in `<head>` (`MetaPixelHead`); `MetaPixel` sends one PageView per new address. The `fbq` queue,
+  init and PageView start at once; Meta's script (about 940KB) is fetched 3s after the page's load event when idle
+  (2026-12-17: it doubled how long phones were blocked in the first seconds). Never fetched on a tap.
 - Matching: `/api/auth/session` sets `onwei_mm` (hashed details, 30 days, cleared on sign-out and Decline), passed to
   `fbq("init")`. Ad landings (`fbclid`) get `_fbc`/`_fbp` for 90 days from `proxy.ts` (only on those responses: a
   Set-Cookie on every page would stop caching).
