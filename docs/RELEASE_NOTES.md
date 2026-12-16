@@ -9,9 +9,7 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
-## 2026-12-16: Meta ads tracking page, product catalog for Meta, WhatsApp "Finish your order" (not live yet)
-
-Needs the database update (migration `20261224100000_meta_tracking`) on prod before the push.
+## 2026-12-16: Meta ads tracking page, product catalog for Meta, WhatsApp "Finish your order" (live, a3d6813)
 
 **For the marketing team:**
 
@@ -30,14 +28,14 @@ link to checkout (the items are still in the shopper's bag). Only to Insiders an
 offers, once a day per shopper. The template is drafted in `docs/WHATSAPP_ORDER_TEMPLATES.md` (submit as Marketing in
 Gupshup), then pick it and switch it on in WhatsApp, Automatic messages.
 
-## 2026-12-16: Visitors for a single day
+## 2026-12-16: Visitors for a single day (live, 26f3a7b)
 
 **For the team:** admin Visitors (both tabs) has Today, Yesterday and "Pick a day" next to Last 7, 30 and 90 days.
 Every report on the page (visitors, sources, devices, pages, forms, places, shop funnel, journeys, products, sales by
 source) then shows just that day, midnight to midnight India time. On a single day the page views chart is per hour.
 Today's numbers are "so far" and refresh every minute.
 
-## 2026-12-16: Meta tracking for every shopping step
+## 2026-12-16: Meta tracking for every shopping step (live, 6230f6a)
 
 The marketing team saw no "Add to Cart" in Meta Ads Manager. Adding from a product card (search, shop pages) told Meta
 nothing; only the product page's button did. Other steps reached Meta only from the browser, which ad blockers, iPhones
@@ -59,7 +57,7 @@ send directly), and tag every ad with UTM values. Suggested privacy page line (e
 sign in or buy, we send Meta a scrambled (hashed) copy of your email, phone, name and delivery area so it can measure
 our ads. Tap Decline on the cookie bar to stop this."
 
-## 2026-12-16: No more "tick this box" on forms
+## 2026-12-16: No more "tick this box" on forms (live, f692f5e)
 
 Shoppers were stopped at sign-in by a required "I agree" tick box they hadn't noticed.
 
@@ -70,7 +68,7 @@ agreement. The optional "Send me offers on WhatsApp" box at checkout stays, unti
 **For the team:** nothing to do. Agreements are still saved the same way; new waitlist and Insider rows carry the
 versions `waitlist-v3` and `insiders-v2`.
 
-## 2026-12-15: Page changes no longer fade the whole page (not live yet)
+## 2026-12-15: Page changes no longer fade the whole page (live, 13b809d)
 
 Shoppers on slow phone connections saw the whole page fade with a squiggle in the middle, sometimes for half a minute,
 and thought the site had broken.
@@ -84,7 +82,7 @@ no longer opens the card under the mouse a few seconds later.
 **For the team:** speed reports now say when a visitor is inside Instagram's or Facebook's own browser (`in_app` on
 every PostHog event), and the "gave up, reloaded" report is sent before the reload so it isn't lost.
 
-## 2026-12-14: Email: send your own designed emails from admin (not live yet)
+## 2026-12-14: Email: send your own designed emails from admin (live, 3ada26b; prod migrated 2026-12-16)
 
 Staff can send an email designed elsewhere to Insiders, customers and newsletter subscribers.
 

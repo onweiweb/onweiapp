@@ -56,20 +56,17 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 
 ## Owner set-up in admin (no code needed)
 
-- **Admin Email (built 2026-12-14, not pushed):** before the push, the owner runs the prod migration
-  `20261223100000_email_campaigns` (`DIRECT_URL="<prod>" npx prisma migrate deploy` from `packages/database`). After
-  it is live: send one test to yourself from Email > New email, open it in Gmail on a phone and a computer, then send a
-  small real email. Defaults taken without a decision (change any time): customers who only bought get "About their
-  order or membership" emails but not offers (no email-offers tick exists; checkout's tick is WhatsApp only); opens and
-  clicks are not tracked (Resend webhooks, later if wanted); no drafts saved on the server (the upload in progress is
-  kept in that browser).
+- **Admin Email (live 2026-12-16):** send one test to yourself from Email > New email, open it in Gmail on a phone and
+  a computer, then send a small real email. Defaults taken without a decision: customers who only bought get "About
+  their order or membership" emails but not offers; opens and clicks are not tracked; no drafts saved on the server.
 
 - **Site text (live 2026-12-14, 8f2bb5e; parked by the owner the same day):** when picked up again, publish one small change in admin Site text, check it with Preview and on
   the live site, then put it back (History). Staff guide: `docs/SITE_TEXT_GUIDE.md`. Phases 2 to 4 are stopped
   (moving to Shopify after pre-orders).
-- **Search Console (in progress 2026-12-14):** Domain property `onwei.in` verified. Request a recrawl of robots.txt
-  once the report fills in, resubmit the sitemap (it now lists blog posts), and request indexing for the homepage,
-  collections, products, `/about` and both blog posts.
+- **Google Search Console (in progress 2026-12-14):** Domain property `onwei.in` verified. Google last crawled while
+  the WAITLIST robots.txt blocked everything: request a recrawl of robots.txt once the report fills in, submit
+  `https://www.onwei.in/sitemap.xml` (lists blog posts), and request indexing for the homepage, collections, products,
+  `/about` and both blog posts.
 - **Handover checklist (raised 2026-12-14, nothing decided yet):** move billing and owner roles for Vercel, Neon,
   Upstash, PostHog, Resend, Razorpay, MSG91, Gupshup, iThink, Meta and the domain registrar to the client (developer
   stays a member), with 2FA everywhere; rotate secrets the developer has handled (`VERCEL_TOKEN`, session secrets,
@@ -81,17 +78,13 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   11 Jan 2027 00:00 IST:** after that the bag and checkout stay shut (PREORDER_CLOSED) until someone flips to LIVE.
 - **Costs (audit 2026-12-14):** Vercel billed only the $20 plan in the last 30 days (usage about $15, inside the
   included $20 credit). Still to do by the owner: Vercel spend alerts (about $40) and a hard cap (about $100) in Team
-  Settings > Billing > Spend Management (the API can't read it); in Neon, check plan, max compute size (0.25 to 1) and
-  monthly compute hours, and let the dev database sleep when idle; set PostHog's billing limit to $0; drop Resend to the
+  Settings > Billing > Spend Management (the API can't read it); Neon is on the Launch plan (2026-12-16): confirm it
+  covers the prod project (Singapore), keep scale-to-zero on, cap max compute size (0.25 to 1); set PostHog's billing limit to $0; drop Resend to the
   free plan if no newsletter or Insider blasts are planned.
 - **Lap names:** the public laps are named "Tier 1/2/3" on prod and every page's ribbon shows them. Rename them in
   Coupons and discounts > Pre-order (audit 2026-12-12).
 - **Pre-order stock:** pre-orders hold real Inventory stock; a product at 0 shows out of stock mid-campaign, and unpaid
   checkouts hold stock for 15 minutes. Keep prod Inventory at what you're willing to pre-sell.
-- **Google Search Console (in progress, 2026-12-14):** Google still shows "No information is available" for onwei.in
-  because it last crawled while the WAITLIST robots.txt blocked everything. Owner is adding a Domain property for
-  `onwei.in` (DNS TXT record; nameservers are Google Cloud, likely Squarespace Domains; keep the existing SPF TXT). Then
-  submit `https://www.onwei.in/sitemap.xml` and request indexing for `/`, `/collection/pickleball`, `/collection/pilates`.
 - **Copy fixes in admin (audit 2026-12-12):** a long dash in the value card "You show up (long dash) between work, life..."
   (homepage, collections, every product page); product names read "OnWei" (brand is "Onwei"); Sweat-heart compare row
   "its rubber and weight keeps it flat" (keep); footer Spotify link carries share junk (`utm_source=whatsapp&dlsi=...`).
@@ -166,14 +159,12 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 - **Error monitoring:** nothing alerts on server errors, failed crons or webhooks today (no Sentry or log drain).
   Raised for the handover; needs a yes (new dependency).
 
-- **Meta follow-ups (2026-12-16 round):** every shop step goes from browser and server (see CLAUDE.md). Still to do:
-  (1) add `NEXT_PUBLIC_META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN` to the admin Vercel project (same values as web) so
-  delivered and cancelled events from admin go out; (2) marketing team: turn on Automatic Advanced Matching (all
-  fields), do NOT click "Connect now" on "Conversions API with Meta" (that is Meta's hosted gateway; we send directly,
-  and it would double the work), add UTM tags to every ad; (3) privacy page line about sending hashed contact details
-  to Meta (draft in the release notes, owner edits it in admin); (4) stages 3 and 4 built 2026-12-16 (Meta ads tracking page, log and resends, domain tag, catalog feed); after
-  the push the marketing team adds the catalog feed in Commerce Manager and the domain code in admin. (5) WhatsApp "Finish
-  your order": submit the drafted template (Marketing) in Gupshup, then switch it on in admin. Google Ads purchase tracking needs the owner's conversion ID.
+- **Meta (2026-12-16, all built and live; guide: https://claude.ai/artifact/TrVykRLqTW16mgxFAKLFZZ, share it with
+  the marketing team):** marketing team to add the catalog feed in Commerce Manager, paste the domain code in admin
+  Meta ads tracking and press Verify, turn on Automatic Advanced Matching, tag ads with UTMs, and leave "Conversions API
+  with Meta, Connect now" alone. Owner to run `update-privacy-meta.ts --apply` on prod (Privacy page Meta text). WhatsApp
+  "Finish your order": submit the drafted template (Marketing) in Gupshup, then switch it on in admin. Google Ads
+  purchase tracking needs the owner's conversion ID.
 - **Phone page stalls:** shoppers saw 30 to 50s page changes on phones (2026-12-11), cause unknown. A 6s full-reload
   fallback is live; read `slow_navigation`, `slow_request` and `web_vital` in PostHog to find the cause.
 - **GST invoicing:** built 2026-12-14 (admin Invoices), off until the owner sets it up. To go live: add the GSTIN (its
