@@ -64,7 +64,9 @@ export default async function OrderPage({
 
   // Unpaid online order: within the hold it can still be paid; after it,
   // it's about to be cancelled and was never paid.
-  const unpaid = order.status === "PENDING" && order.paymentMethod !== "COD";
+  // (A part payment order is PENDING until its advance is paid.)
+  const unpaid = order.status === "PENDING";
+  const partCod = order.paymentMethod === "COD" && order.codAdvance > 0;
   const heading = order.awaitingPayment
     ? "Waiting for payment"
     : unpaid
@@ -122,6 +124,7 @@ export default async function OrderPage({
               cancelled={
                 order.status === "CANCELLED" || order.status === "REFUNDED"
               }
+              cashOnDelivery={order.payOnDelivery > 0}
             />
           ) : null}
 
@@ -252,8 +255,10 @@ export default async function OrderPage({
           {order.canCancel ? (
             <CancelOrder
               orderNumber={order.orderNumber}
-              total={order.total}
-              paidOnline={order.paymentMethod === "RAZORPAY"}
+              // What comes back: everything paid online (a part payment's
+              // advance, or the full total).
+              total={partCod ? order.codAdvance : order.total}
+              paidOnline={Boolean(order.paidAt)}
             />
           ) : null}
           <HelpCard
@@ -265,18 +270,22 @@ export default async function OrderPage({
           <OrderSummaryCard
             order={order}
             badge={
-              order.paymentMethod === "COD"
-                ? "Cash on delivery"
-                : unpaid
-                  ? "Not paid"
-                  : "Paid"
+              partCod && !unpaid
+                ? "Part paid"
+                : order.paymentMethod === "COD" && !unpaid
+                  ? "Cash on delivery"
+                  : unpaid
+                    ? "Not paid"
+                    : "Paid"
             }
             totalLabel={
-              order.paymentMethod === "COD"
-                ? "To pay on delivery"
-                : unpaid
-                  ? "Total"
-                  : "Total paid"
+              partCod
+                ? "Total"
+                : order.paymentMethod === "COD"
+                  ? "To pay on delivery"
+                  : unpaid
+                    ? "Total"
+                    : "Total paid"
             }
           />
         </div>

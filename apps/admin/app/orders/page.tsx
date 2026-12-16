@@ -80,7 +80,7 @@ export default async function OrdersPage({
   const page = parsePage(params.page);
   const tab: OrderViewId = filterOneOf(params.tab, VIEW_IDS) ?? "to_ship";
   const kindFilter = filterOneOf(params.kind, ["PREORDER", "STANDARD"]);
-  const payFilter = filterOneOf(params.pay, ["RAZORPAY", "COD"]);
+  const payFilter = filterOneOf(params.pay, ["RAZORPAY", "COD", "PART_COD"]);
   const flagFilter = filterOneOf(params.flag, ["attention"]);
   const query = filterText(params.q);
   const placed = istDayRange(params.from, params.to);
@@ -90,7 +90,12 @@ export default async function OrdersPage({
 
   const filters: Prisma.OrderWhereInput = {
     ...(kindFilter ? { kind: kindFilter } : {}),
-    ...(payFilter ? { paymentMethod: payFilter } : {}),
+    // "Cash on delivery" lists every cash order, part payments included.
+    ...(payFilter === "PART_COD"
+      ? { paymentMethod: "COD", codAdvance: { gt: 0 } }
+      : payFilter
+        ? { paymentMethod: payFilter }
+        : {}),
     ...(flagFilter ? { needsAttention: { not: null } } : {}),
     ...(placed ? { placedAt: placed } : {}),
     ...(query
@@ -166,7 +171,8 @@ export default async function OrdersPage({
             },
           ],
         },
-        _sum: { total: true },
+        // Part payments: only what's left after the advance is cash.
+        _sum: { total: true, codAdvance: true },
         _count: { _all: true },
       }),
       prisma.order.aggregate({
@@ -259,7 +265,10 @@ export default async function OrdersPage({
         />
         <AdminStat
           label="Cash to collect"
-          value={formatInr(codDue._sum.total ?? 0)}
+          value={formatInr(
+            Number(codDue._sum.total ?? 0) -
+              Number(codDue._sum.codAdvance ?? 0),
+          )}
           note={`${codDue._count._all} cash on delivery order${codDue._count._all === 1 ? "" : "s"}`}
           href="/orders?tab=all&pay=COD"
         />
@@ -292,7 +301,8 @@ export default async function OrdersPage({
           defaultValue={payFilter}
           options={[
             { value: "RAZORPAY", label: "Paid online" },
-            { value: "COD", label: "Cash on delivery" },
+            { value: "COD", label: "Cash on delivery (full or part)" },
+            { value: "PART_COD", label: "Part payment only" },
           ]}
         />
         <FilterSelect

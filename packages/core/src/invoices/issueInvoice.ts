@@ -92,6 +92,7 @@ function sourceFor(
     orderNumber: order.orderNumber,
     orderDate: order.placedAt,
     paymentMethod: order.paymentMethod,
+    codAdvance: toMinorUnits(order.codAdvance),
     seller,
     buyer: {
       name: buyerName,

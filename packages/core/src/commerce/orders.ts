@@ -26,7 +26,8 @@ import { leadImageInclude, leadImageUrl } from "./leadImage";
 import { isValidEmail } from "../validation/email";
 import { getCustomerIdentity } from "./customerIdentity";
 import type { MetaAdsContext } from "../analytics/metaPurchase";
-import { codAllowedFor, getStoreSettings } from "./storeSettings";
+import { getStoreSettings } from "./storeSettings";
+import type { PaymentChoice } from "./paymentChoice";
 
 /**
  * Placing and paying for orders. docs/COMMERCE_BUILD_PLAN.md section 10.
@@ -50,7 +51,9 @@ export type PlaceOrderResult =
       orderId: string;
       orderNumber: string;
       total: number;
-      paymentMethod: "RAZORPAY" | "COD";
+      paymentMethod: PaymentChoice;
+      /** Paise paid online now (the advance on a part payment). */
+      payNow: number;
       razorpay?: {
         keyId: string;
         orderId: string;
@@ -123,7 +126,9 @@ export async function supersedePendingOrders(
   razorpay: RazorpayConfig | null = getRazorpayConfig(),
 ): Promise<void> {
   const pending = await prisma.order.findMany({
-    where: { customerId, status: "PENDING", paymentMethod: "RAZORPAY" },
+    // Every PENDING order waits for an online payment (full, or a part
+    // payment's advance); cash on delivery orders are confirmed at once.
+    where: { customerId, status: "PENDING" },
     select: { id: true, razorpayOrderId: true },
   });
   for (const order of pending) {
@@ -169,7 +174,7 @@ export function cleanOrderSource(
 export async function placeOrder(input: {
   customerId: string;
   addressId: string;
-  paymentMethod: "RAZORPAY" | "COD";
+  paymentMethod: PaymentChoice;
   /** The total the customer saw on the review step, paise. */
   expectedTotal: number;
   razorpay: RazorpayConfig | null;
@@ -211,7 +216,7 @@ export async function placeOrder(input: {
   if (service && !service.deliverable) {
     return { ok: false, reason: "PIN_NOT_SERVICEABLE" };
   }
-  if (input.paymentMethod === "COD" && service && !service.cod) {
+  if (input.paymentMethod !== "RAZORPAY" && service && !service.cod) {
     return { ok: false, reason: "COD_NOT_AVAILABLE_HERE" };
   }
 
@@ -227,13 +232,15 @@ export async function placeOrder(input: {
   if (!view.canCheckout)
     return { ok: false, reason: "CART_NEEDS_ATTENTION", view };
   const preorder = view.preorder;
-  if (
-    input.paymentMethod === "COD" &&
-    (preorder || !codAllowedFor(settings, view.pricing.total))
-  ) {
-    return { ok: false, reason: "COD_NOT_AVAILABLE", view };
-  }
-  if (input.paymentMethod === "RAZORPAY" && !input.razorpay) {
+  // Each cash option is switched on per order type (owner, 2026-12-16).
+  const cashProblem =
+    input.paymentMethod === "COD"
+      ? view.cash.cod
+      : input.paymentMethod === "PART_COD"
+        ? view.cash.partCod
+        : null;
+  if (cashProblem) return { ok: false, reason: "COD_NOT_AVAILABLE", view };
+  if (input.paymentMethod !== "COD" && !input.razorpay) {
     return { ok: false, reason: "PAYMENT_UNAVAILABLE", view };
   }
   if (view.pricing.total !== input.expectedTotal) {
@@ -252,7 +259,11 @@ export async function placeOrder(input: {
     postalCode: address.postalCode,
     country: address.country,
   };
+  // Full cash on delivery is confirmed at once. Part payment waits for its
+  // advance online, like a normal online order, then ships as COD.
   const isCod = input.paymentMethod === "COD";
+  const isPartCod = input.paymentMethod === "PART_COD";
+  const payNow = view.payNow;
   const now = new Date();
   const holdUntil = new Date(
     now.getTime() + settings.paymentHoldMinutes * 60 * 1000,
@@ -385,7 +396,8 @@ export async function placeOrder(input: {
               orderNumber,
               customerId: identity.id,
               status: isCod ? "CONFIRMED" : "PENDING",
-              paymentMethod: input.paymentMethod,
+              paymentMethod: isCod || isPartCod ? "COD" : "RAZORPAY",
+              codAdvance: toRupees(isPartCod ? payNow : 0),
               ...(preorder
                 ? {
                     kind: "PREORDER" as const,
@@ -491,9 +503,11 @@ export async function placeOrder(input: {
                     status: "PENDING",
                     note: isCod
                       ? "Cash on delivery"
-                      : preorder
-                        ? "Pre-order, waiting for payment"
-                        : "Waiting for payment",
+                      : isPartCod
+                        ? `Part payment, waiting for the ₹${(payNow / 100).toLocaleString("en-IN")} advance`
+                        : preorder
+                          ? "Pre-order, waiting for payment"
+                          : "Waiting for payment",
                     changedBy: "customer",
                   },
                   ...(isCod
@@ -562,12 +576,13 @@ export async function placeOrder(input: {
       orderNumber: order.orderNumber,
       total: pricing.total,
       paymentMethod: "COD",
+      payNow: 0,
     };
   }
 
   try {
     const rzp = await createRazorpayOrder(input.razorpay!, {
-      amountPaise: pricing.total,
+      amountPaise: payNow,
       receipt: order.orderNumber,
       // Shown in Razorpay's dashboard and search, so a payment can be
       // matched to the order and customer there (owner, 2026-12-10).
@@ -588,11 +603,12 @@ export async function placeOrder(input: {
       orderId: order.id,
       orderNumber: order.orderNumber,
       total: pricing.total,
-      paymentMethod: "RAZORPAY",
+      paymentMethod: input.paymentMethod,
+      payNow,
       razorpay: {
         keyId: input.razorpay!.keyId,
         orderId: rzp.id,
-        amount: pricing.total,
+        amount: payNow,
         currency: "INR",
         holdEndsAt: holdUntil.toISOString(),
       },
@@ -696,8 +712,8 @@ export async function releaseExpiredOrdersDetailed(
   const confirmed: string[] = [];
   const expired = await prisma.order.findMany({
     where: {
+      // Online orders and part payment advances (COD orders are never PENDING).
       status: "PENDING",
-      paymentMethod: "RAZORPAY",
       reservationExpiresAt: { lt: now },
     },
     select: { id: true, razorpayOrderId: true, reservationExpiresAt: true },
@@ -766,7 +782,10 @@ export type MarkPaidResult =
  * order is flagged for staff, who check and refund. Nothing is refunded
  * automatically (owner, 2026-12-10, after the same payment was refunded).
  */
-/** Which order a Razorpay order pays for, and what it should pay (its total). */
+/**
+ * Which order a Razorpay order pays for, and what it should pay: its total,
+ * or the advance on a part payment order.
+ */
 async function paymentTarget(razorpayOrderId: string) {
   const order = await prisma.order.findFirst({
     where: { razorpayOrderId },
@@ -776,14 +795,28 @@ async function paymentTarget(razorpayOrderId: string) {
       total: true,
       status: true,
       customerId: true,
+      paymentMethod: true,
+      codAdvance: true,
     },
   });
   if (!order) return null;
   return {
     order,
-    expected: toMinorUnits(order.total),
+    expected: onlineAmountOf(order),
+    partCod: order.paymentMethod === "COD",
     waitingStatus: "PENDING",
   } as const;
+}
+
+/** Paise a PENDING order asks online: the total, or a part payment's advance. */
+function onlineAmountOf(order: {
+  paymentMethod: "RAZORPAY" | "COD";
+  total: Prisma.Decimal;
+  codAdvance: Prisma.Decimal;
+}): number {
+  return order.paymentMethod === "COD"
+    ? toMinorUnits(order.codAdvance)
+    : toMinorUnits(order.total);
 }
 
 export async function markOrderPaid(input: {
@@ -801,7 +834,7 @@ export async function markOrderPaid(input: {
   // however often it's reported (audit 2026-12-10).
   if (input.amountPaise !== target.expected) {
     const note =
-      "A payment came in for a different amount than the order total. Check it in Razorpay before shipping, and refund or ask for the difference.";
+      "A payment came in for a different amount than the order asked for online. Check it in Razorpay before shipping, and refund or ask for the difference.";
     const added = await prisma.$transaction(async (tx) => {
       await upsertPayment(tx, order.id, input, "SUCCESS");
       return flagOrder(tx, order.id, note);
@@ -865,7 +898,9 @@ export async function markOrderPaid(input: {
         data: {
           orderId: order.id,
           status: "CONFIRMED",
-          note: "Paid online",
+          note: target.partCod
+            ? "Advance paid online, the rest is cash on delivery"
+            : "Paid online",
           changedBy: "system",
         },
       });
@@ -1251,12 +1286,13 @@ export async function getRetryPayment(
       customerId,
       orderNumber,
       status: "PENDING",
-      paymentMethod: "RAZORPAY",
     },
     select: {
       id: true,
       razorpayOrderId: true,
       total: true,
+      paymentMethod: true,
+      codAdvance: true,
       reservationExpiresAt: true,
       orderNumber: true,
     },
@@ -1284,7 +1320,7 @@ export async function getRetryPayment(
   return {
     keyId: razorpay.keyId,
     orderId: order.razorpayOrderId,
-    amount: toMinorUnits(order.total),
+    amount: onlineAmountOf(order),
     orderNumber: order.orderNumber,
     holdEndsAt: holdEndsAt?.toISOString() ?? null,
   };
@@ -1299,7 +1335,7 @@ export type ConfirmPaymentResult =
  * Works out what happened to a Razorpay payment and acts on it. Used by the
  * checkout success handler and the webhook. If Razorpay only authorized the
  * payment (auto-capture off on the account), we capture it here, but only
- * when the order is still waiting and the amount is exactly the order total.
+ * when the order is still waiting and the amount is exactly what it asks online.
  * A payment for an order that's no longer waiting is left uncaptured, and
  * Razorpay gives the money back by itself.
  */

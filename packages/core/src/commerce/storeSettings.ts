@@ -13,6 +13,13 @@ export interface StoreSettings {
   codFee: number;
   codMinOrder: number | null;
   codMaxOrder: number | null;
+  /** Cash on delivery on pre-orders (codEnabled is normal orders). */
+  codPreorderEnabled: boolean;
+  /** Part payment: advance online, rest in cash at the door. */
+  partCodEnabled: boolean;
+  partCodPreorderEnabled: boolean;
+  partCodAdvance: number;
+  partCodFee: number;
   paymentHoldMinutes: number;
   returnWindowDays: number;
   returnsAllowRefund: boolean;
@@ -38,6 +45,11 @@ function toSettings(row: Row): StoreSettings {
     codFee: toMinorUnits(row.codFee),
     codMinOrder: row.codMinOrder ? toMinorUnits(row.codMinOrder) : null,
     codMaxOrder: row.codMaxOrder ? toMinorUnits(row.codMaxOrder) : null,
+    codPreorderEnabled: row.codPreorderEnabled,
+    partCodEnabled: row.partCodEnabled,
+    partCodPreorderEnabled: row.partCodPreorderEnabled,
+    partCodAdvance: toMinorUnits(row.partCodAdvance),
+    partCodFee: toMinorUnits(row.partCodFee),
     paymentHoldMinutes: row.paymentHoldMinutes,
     returnWindowDays: row.returnWindowDays,
     returnsAllowRefund: row.returnsAllowRefund,
@@ -77,16 +89,6 @@ export function clearStoreSettingsCache(): void {
   cached = null;
 }
 
-/** Whether cash on delivery is offered for an order of this total (paise). */
-export function codAllowedFor(settings: StoreSettings, total: number): boolean {
-  if (!settings.codEnabled) return false;
-  if (settings.codMinOrder !== null && total < settings.codMinOrder)
-    return false;
-  if (settings.codMaxOrder !== null && total > settings.codMaxOrder)
-    return false;
-  return true;
-}
-
 export interface UpdateStoreSettingsInput {
   /** Rupees. */
   freeShippingThreshold?: number;
@@ -95,6 +97,11 @@ export interface UpdateStoreSettingsInput {
   codFee?: number;
   codMinOrder?: number | null;
   codMaxOrder?: number | null;
+  codPreorderEnabled?: boolean;
+  partCodEnabled?: boolean;
+  partCodPreorderEnabled?: boolean;
+  partCodAdvance?: number;
+  partCodFee?: number;
   paymentHoldMinutes?: number;
   returnWindowDays?: number;
   returnsAllowRefund?: boolean;

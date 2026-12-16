@@ -122,6 +122,7 @@ export async function sendMetaOrderEvent(
         total: true,
         currency: true,
         paymentMethod: true,
+        codAdvance: true,
         kind: true,
         paidAt: true,
         placedAt: true,
@@ -198,7 +199,12 @@ export async function sendMetaOrderEvent(
           num_items: bought.reduce((n, item) => n + item.quantity, 0),
           order_id: order.orderNumber,
           order_kind: order.kind === "PREORDER" ? "preorder" : "standard",
-          payment_method: order.paymentMethod === "COD" ? "cod" : "online",
+          payment_method:
+            order.paymentMethod !== "COD"
+              ? "online"
+              : order.codAdvance.gt(0)
+                ? "part_cod"
+                : "cod",
           customer_type: earlier > 0 ? "returning" : "new",
         },
       },

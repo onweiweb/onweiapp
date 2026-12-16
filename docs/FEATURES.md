@@ -108,6 +108,17 @@ until the owner sends the mat illustration.
   webhook answers 503 when it can't check a payment so Razorpay retries.
 - "Ask to pay again" (order page, `order:refund`): a Razorpay payment link (`requestRepayment`); webhook event
   `payment_link.paid` must be ticked in Razorpay.
+- Cash options (owner, 2026-12-16), switched on in admin COD money > "Paying in cash", each for normal orders and
+  pre-orders on its own: full cash on delivery (fee) and part payment (a flat advance online, the rest in cash at the
+  door, its own fee). The COD min and max apply to both. Rules in core `commerce/paymentChoice.ts` (`PaymentChoice`
+  RAZORPAY / COD / PART_COD, `cashChoiceProblem`, `paymentSplit`); the cart view returns `cash`, `payNow` and
+  `payOnDelivery`. A part payment order is stored as `paymentMethod COD` with `Order.codAdvance` above 0: PENDING with a
+  stock hold until the advance is paid through Razorpay (`markOrderPaid` expects the advance), then CONFIRMED and sent
+  to iThink with `cod_amount` = total minus online payments. Cash collected, COD money payouts and "Cash to collect"
+  use total minus the advance. Cancel refunds the advance in full; a parcel coming back flags the order "refund the
+  advance" (staff press Refund, not automatic, because a returning parcel is sometimes delivered after another try).
+  Returns refund the advance through Razorpay first, the rest by UPI. "Prepaid only" coupons are refused for both cash
+  options. WhatsApp value `cashDue` fills "cash to pay on delivery". Plan: `docs/PARTIAL_COD_PLAN.md`.
 
 ## Orders, delivery and invoices
 

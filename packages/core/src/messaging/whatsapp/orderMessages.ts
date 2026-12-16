@@ -63,6 +63,8 @@ export async function orderMessageValues(
       fullName: name ?? undefined,
       orderNumber: order.orderNumber,
       orderTotal: rupees(order.total),
+      // Part payment or cash on delivery: what to keep ready for the courier.
+      cashDue: rupees(order.payOnDelivery),
       orderItems:
         bought
           .map((item) => `${item.productName} x ${item.quantity}`)
@@ -141,14 +143,16 @@ export async function sendCheckoutReminder(
       orderNumber: true,
       status: true,
       paymentMethod: true,
+      codAdvance: true,
       paidAt: true,
       deletedAt: true,
       customerId: true,
     },
   });
   if (!order || order.deletedAt) return { ok: false, reason: "NOT_FOUND" };
+  // An online checkout, or a part payment whose advance wasn't paid.
   const unpaid =
-    order.paymentMethod === "RAZORPAY" &&
+    (order.paymentMethod === "RAZORPAY" || order.codAdvance.gt(0)) &&
     !order.paidAt &&
     (order.status === "CANCELLED" || order.status === "PENDING");
   if (!unpaid) return { ok: false, reason: "NOT_UNPAID" };

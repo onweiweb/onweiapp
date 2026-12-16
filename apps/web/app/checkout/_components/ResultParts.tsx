@@ -168,9 +168,11 @@ export function OrderDetailsCard({
               {order.awaitingPayment || order.status === "PENDING" ? null : (
                 <>
                   <br />
-                  {order.paymentMethod === "COD"
-                    ? `${rupees(order.total)} to pay on delivery`
-                    : `${rupees(order.total)} paid`}
+                  {order.paymentMethod !== "COD"
+                    ? `${rupees(order.total)} paid`
+                    : order.codAdvance > 0
+                      ? `${rupees(order.codAdvance)} paid online, ${rupees(order.payOnDelivery)} to pay on delivery`
+                      : `${rupees(order.total)} to pay on delivery`}
                 </>
               )}
             </p>
@@ -246,7 +248,11 @@ export function OrderSummaryCard({
         </div>
         {order.codFee > 0 ? (
           <div className={row}>
-            <dt>Cash on delivery fee</dt>
+            <dt>
+              {order.codAdvance > 0
+                ? "Part payment fee"
+                : "Cash on delivery fee"}
+            </dt>
             <dd>{rupees(order.codFee)}</dd>
           </div>
         ) : null}
@@ -263,6 +269,19 @@ export function OrderSummaryCard({
           {rupees(order.total)}
         </span>
       </div>
+      {/* Part payment: what was paid online and what's left for the door. */}
+      {order.paymentMethod === "COD" && order.codAdvance > 0 ? (
+        <dl className="-mt-2 flex flex-col gap-1.5">
+          <div className={row}>
+            <dt>Paid online</dt>
+            <dd>{order.paidAt ? rupees(order.codAdvance) : "Not yet"}</dd>
+          </div>
+          <div className={`${row} font-bold`}>
+            <dt>To pay on delivery</dt>
+            <dd>{rupees(order.payOnDelivery)}</dd>
+          </div>
+        </dl>
+      ) : null}
     </Card>
   );
 }

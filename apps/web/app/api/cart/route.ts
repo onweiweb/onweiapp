@@ -40,7 +40,10 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const method = url.searchParams.get("payment");
   const cart = await getCartView(owner, {
-    paymentMethod: method === "COD" || method === "RAZORPAY" ? method : null,
+    paymentMethod:
+      method === "COD" || method === "RAZORPAY" || method === "PART_COD"
+        ? method
+        : null,
   });
   return NextResponse.json({ ok: true, cart });
 }

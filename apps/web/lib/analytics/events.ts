@@ -68,11 +68,17 @@ export interface AnalyticsEvents {
   collection_sorted: { category_slug: string; sort: string };
   add_to_cart: { product_slug: string; variant_id: string };
   checkout_started: { item_count: number; total: number };
-  order_placed: { payment_method: "RAZORPAY" | "COD"; total: number };
+  order_placed: {
+    payment_method: "RAZORPAY" | "COD" | "PART_COD";
+    total: number;
+  };
   /** Razorpay opened for this order (the "Opened payment" funnel step). */
   payment_opened: { total: number };
   /** The order page showed it confirmed: paid, or cash on delivery placed. */
-  purchase_completed: { payment_method: "RAZORPAY" | "COD"; total: number };
+  purchase_completed: {
+    payment_method: "RAZORPAY" | "COD" | "PART_COD";
+    total: number;
+  };
   payment_failed: { reason: string };
 
   // Pre-order events.

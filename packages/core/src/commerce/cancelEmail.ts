@@ -28,7 +28,8 @@ export async function sendOrderCancelledEmail(
         byCustomer: input.byCustomer,
         refundAmount: input.refundAmount,
         refunded: input.refunded,
-        paidOnline: order.paymentMethod === "RAZORPAY" && Boolean(order.paidAt),
+        // paidAt is set by online payments only (a part payment's advance too).
+        paidOnline: Boolean(order.paidAt),
         siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? process.env.WEB_APP_URL,
       }),
     );

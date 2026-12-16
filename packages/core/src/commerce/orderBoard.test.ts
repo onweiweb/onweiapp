@@ -42,6 +42,40 @@ describe("paymentLabel", () => {
       }).text,
     ).toBe("Refunded");
   });
+  it("part payment: waiting for the advance, cash due, refund owed on cancel", () => {
+    const part = {
+      ...base,
+      paymentMethod: "COD",
+      codAdvance: 199,
+      paidAt: null,
+      status: "PENDING",
+      payments: [],
+    };
+    expect(paymentLabel(part).text).toBe("Waiting for advance");
+    expect(paymentLabel({ ...part, status: "CANCELLED" }).text).toBe(
+      "Not paid",
+    );
+    const paid = {
+      ...part,
+      status: "CONFIRMED",
+      paidAt: new Date(),
+      payments: [{ status: "SUCCESS", refundedAmount: 0 }],
+    };
+    expect(paymentLabel(paid).text).toBe("Part paid, cash due");
+    expect(paymentLabel({ ...paid, status: "CANCELLED" }).text).toBe(
+      "Advance to refund",
+    );
+    expect(
+      paymentLabel({
+        ...paid,
+        status: "CANCELLED",
+        payments: [{ status: "REFUNDED", refundedAmount: 199 }],
+      }).text,
+    ).toBe("Refunded");
+    expect(paymentLabel({ ...paid, codCollectedAt: new Date() }).text).toBe(
+      "Cash collected",
+    );
+  });
   it("never paid", () =>
     expect(
       paymentLabel({ ...base, status: "CANCELLED", paidAt: null }).text,

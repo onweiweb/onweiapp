@@ -146,7 +146,7 @@ export function CancelOrderForm({
         const ok = await confirm({
           title: "Cancel this order?",
           message: paidOnline
-            ? "Stock goes back on sale, coupon uses are given back, and the full payment is refunded to the customer through Razorpay. This can't be undone."
+            ? "Stock goes back on sale, coupon uses are given back, and everything paid online (the full payment, or a part payment advance) is refunded through Razorpay. This can't be undone."
             : "Stock goes back on sale and coupon uses are given back. This can't be undone.",
           confirmLabel: "Cancel order",
           danger: true,

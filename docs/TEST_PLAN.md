@@ -130,6 +130,18 @@ features are built, not just written into the test files silently.
   left alone. Manual check after any change to `analytics/page.tsx`: switch filters and confirm the
   old numbers are replaced, not shown next to the new ones.
 
+## Part payment and cash options (`packages/core/src/commerce/paymentChoice.ts`)
+
+- Unit (`paymentChoice.test.ts`): part payment priced as cash; each option's own fee; switches per order type; limits
+  for both options; refused when the advance covers the order; the pay now and pay on delivery split. Also
+  `partCodParcel.test.ts` (iThink collects total minus the advance), `orderBoard.test.ts` (labels),
+  `unpaidCheckout.test.ts`, `invoices.test.ts` (payment line), emails `partPayment.test.ts`, admin
+  `api/settings/cod/route.test.ts`.
+- DB integration (`commerce.integration.test.ts`, "part payment"): place with a Razorpay order for the advance only;
+  paying the full total is refused; paying the advance confirms; cash collected records the rest; a full return
+  refunds the advance by Razorpay and the rest by UPI, once; a staff cancel refunds the advance; switched off is
+  refused.
+
 ## GST invoices (`packages/core/src/invoices` + `apps/admin` + `apps/web`)
 
 - Unit (`invoices.test.ts`): tax taken out of inclusive prices; IGST for another state, CGST + SGST split for the same

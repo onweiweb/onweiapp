@@ -170,8 +170,11 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   admin Visitors, "Page ready on phones", a few days after release; if the median is still over 3s, next steps are lazy
   photos in sideways rows and smaller hero photos. Owner: point Meta ads at `https://www.onwei.in/...` (not
   `onwei.in`), which saves every ad visitor a redirect.
-- **Partial COD:** a shopper asked for it (2026-12-16). Not decided: the advance amount, which orders, and what happens
-  to the advance if the parcel is refused.
+- **Part payment (partial COD):** built 2026-12-16 (owner decisions in `docs/PARTIAL_COD_PLAN.md`), not live yet. To go
+  live (prod migrated 2026-12-16 by the owner): switch it on in COD money;
+  update the legal pages on prod with `packages/core/scripts/update-part-payment-legal.ts` (dry run, then `--apply`); send
+  iThink the five questions (plan section 5); optionally add "Cash to pay on delivery" to the Order confirmed and Out
+  for delivery WhatsApp templates (Gupshup approval).
 - **GST invoicing:** built 2026-12-14 (admin Invoices), off until the owner sets it up. To go live: add the GSTIN (its
   first two digits set the business state), fill HSN codes and GST rates (Invoices > HSN and GST per product; rates
   given: yoga mats 18%, pickleball 5%), check Preview, then tick "Make invoices for orders". Defaults the CA should

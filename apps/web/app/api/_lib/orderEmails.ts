@@ -42,6 +42,7 @@ export function sendOrderEmailsInBackground(orderId: string): void {
         shippingFee: order.shippingFee,
         codFee: order.codFee,
         total: order.total,
+        codAdvance: order.codAdvance,
         address: order.address,
         siteUrl: process.env.NEXT_PUBLIC_SITE_URL,
       };

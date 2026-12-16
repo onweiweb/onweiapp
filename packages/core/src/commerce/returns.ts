@@ -305,7 +305,9 @@ export async function refundReturn(
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const row = await prisma.returnRequest.findUnique({
     where: { id: returnId },
-    include: { order: { select: { id: true, paymentMethod: true } } },
+    include: {
+      order: { select: { id: true, paymentMethod: true, codAdvance: true } },
+    },
   });
   if (!row) return { ok: false, message: "This return no longer exists." };
   if (row.status !== "RECEIVED")
@@ -318,17 +320,30 @@ export async function refundReturn(
   }
   const amount = toMinorUnits(row.refundAmount);
   let cashRefundId: string | null = null;
+  // Part payment (owner, 2026-12-16): the advance paid online goes back
+  // through Razorpay first, the rest by UPI like a cash on delivery order.
+  const partCod =
+    row.order.paymentMethod === "COD" && toMinorUnits(row.order.codAdvance) > 0;
+  let cashPart = row.order.paymentMethod === "RAZORPAY" ? 0 : amount;
 
-  if (row.order.paymentMethod === "RAZORPAY") {
+  const online =
+    row.order.paymentMethod === "RAZORPAY"
+      ? amount
+      : partCod
+        ? Math.min(amount, await onlineLeftToRefund(row.order.id))
+        : 0;
+  if (online > 0) {
     const refund = await refundPayment({
       orderId: row.order.id,
-      amountPaise: amount,
+      amountPaise: online,
       note: `Return ${returnId}`,
       razorpay,
       staffUserId: actor.staffUserId,
       returnRequestId: returnId,
     });
-    if (!refund.ok) {
+    // A part payment return whose online part went through on an earlier
+    // press goes on to the cash part below.
+    if (!refund.ok && !(partCod && refund.reason === "ALREADY_REFUNDED")) {
       return {
         ok: false,
         message:
@@ -341,14 +356,29 @@ export async function refundReturn(
                 : `Razorpay didn't accept the refund${refund.message ? `: ${refund.message}` : ""}.`,
       };
     }
-  } else {
+  }
+  if (partCod) {
+    // What went back online for this return (this press or an earlier one).
+    const sent = await prisma.refund.findMany({
+      where: {
+        returnRequestId: returnId,
+        method: "RAZORPAY",
+        status: { in: ["PENDING", "PROCESSED"] },
+      },
+      select: { amount: true },
+    });
+    cashPart =
+      amount - sent.reduce((sum, r) => sum + toMinorUnits(r.amount), 0);
+  }
+  if (cashPart > 0) {
     // One cash refund per return, even with two clicks at once.
-    const cashAmount = row.refundAmount;
+    const cashAmount = toRupees(cashPart);
     const made = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "ReturnRequest" WHERE id = ${returnId} FOR UPDATE`;
       const done = await tx.refund.count({
         where: {
           returnRequestId: returnId,
+          method: "MANUAL",
           status: { in: ["PENDING", "PROCESSED"] },
         },
       });
@@ -395,6 +425,22 @@ export async function markReturnExchanged(
     resolvedAt: new Date(),
   });
   await settleOrderAfterReturns(returnId);
+}
+
+/** Paise still refundable on an order's online payments. */
+async function onlineLeftToRefund(orderId: string): Promise<number> {
+  const payments = await prisma.payment.findMany({
+    where: {
+      orderId,
+      provider: "razorpay",
+      status: { in: ["SUCCESS", "REFUNDED"] },
+    },
+    select: { amount: true, refundedAmount: true },
+  });
+  return payments.reduce(
+    (sum, p) => sum + toMinorUnits(p.amount) - toMinorUnits(p.refundedAmount),
+    0,
+  );
 }
 
 /** When every return on an order is finished, the order reads "Returned". */

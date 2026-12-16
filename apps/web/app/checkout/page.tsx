@@ -105,10 +105,13 @@ export default async function CheckoutPage({
         preferCod={pay === "cod"}
         states={INDIAN_STATES}
         cod={{
-          enabled: settings.codEnabled,
           fee: settings.codFee,
           min: settings.codMinOrder,
           max: settings.codMaxOrder,
+        }}
+        partCod={{
+          fee: settings.partCodFee,
+          advance: settings.partCodAdvance,
         }}
       />
     </CheckoutShell>

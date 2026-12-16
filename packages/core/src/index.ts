@@ -543,10 +543,22 @@ export {
 export {
   getStoreSettings,
   updateStoreSettings,
-  codAllowedFor,
   type StoreSettings,
   type UpdateStoreSettingsInput,
 } from "./commerce/storeSettings";
+export {
+  PAYMENT_CHOICES,
+  cashChoiceOn,
+  cashChoiceProblem,
+  cashDueAtDoor,
+  cashFeeFor,
+  engineMethodOf,
+  isPartCod,
+  paymentSplit,
+  type CashProblem,
+  type CashRules,
+  type PaymentChoice,
+} from "./commerce/paymentChoice";
 export {
   getCustomerIdentity,
   getInsiderStatus,

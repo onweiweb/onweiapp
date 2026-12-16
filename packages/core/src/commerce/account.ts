@@ -1,3 +1,5 @@
+import { cashDueAtDoor } from "./paymentChoice";
+import { UNPAID_CHECKOUT_WHERE } from "./unpaidCheckout";
 import { shopperShipDate } from "../dates/ordinalDates";
 import { prisma, type OrderStatus, type ReturnStatus } from "@onwei/database";
 import { cleanVariantLabel } from "./variantLabel";
@@ -352,12 +354,8 @@ export async function listCustomerOrders(
       // includes ones whose hold ran out but the clean-up hasn't cancelled
       // yet (it runs every 15 minutes).
       NOT: [
-        { status: "CANCELLED", paymentMethod: "RAZORPAY", paidAt: null },
-        {
-          status: "PENDING",
-          paymentMethod: "RAZORPAY",
-          reservationExpiresAt: { lt: new Date() },
-        },
+        UNPAID_CHECKOUT_WHERE,
+        { status: "PENDING", reservationExpiresAt: { lt: new Date() } },
       ],
     },
     orderBy: { placedAt: "desc" },
@@ -403,9 +401,9 @@ export async function listCustomerOrders(
         : null,
       paymentMethod: order.paymentMethod,
       isCurrent: CURRENT.includes(order.status),
+      // PENDING always means an online payment (or advance) is open.
       awaitingPayment:
         order.status === "PENDING" &&
-        order.paymentMethod === "RAZORPAY" &&
         (order.reservationExpiresAt?.getTime() ?? 0) > now,
       isPreorder: order.kind === "PREORDER",
     };
@@ -460,6 +458,10 @@ export interface OrderDetail {
   shippingFee: number;
   codFee: number;
   total: number;
+  /** Part payment: the advance asked online (0 otherwise). Paise. */
+  codAdvance: number;
+  /** Cash to pay at the door (0 for online orders). Paise. */
+  payOnDelivery: number;
   trackingNumber: string | null;
   courierName: string | null;
   /** The courier's tracking page, when the parcel went through iThink. */
@@ -596,14 +598,21 @@ export async function getCustomerOrder(
   }
 
   const payment = order.payments[0];
+  const codAdvance = toMinorUnits(order.codAdvance);
   const paymentLabel =
-    order.paymentMethod === "COD"
+    order.paymentMethod === "COD" && codAdvance > 0
       ? order.codCollectedAt
-        ? "Cash on delivery (paid)"
-        : "Cash on delivery"
-      : payment
-        ? (PAYMENT_METHOD_LABELS[payment.method ?? ""] ?? "Paid online")
-        : "Not paid yet";
+        ? "Part payment (paid)"
+        : order.paidAt
+          ? "Part payment, rest on delivery"
+          : "Part payment, advance not paid"
+      : order.paymentMethod === "COD"
+        ? order.codCollectedAt
+          ? "Cash on delivery (paid)"
+          : "Cash on delivery"
+        : payment
+          ? (PAYMENT_METHOD_LABELS[payment.method ?? ""] ?? "Paid online")
+          : "Not paid yet";
 
   // One entry per status, the first time it was reached.
   const timeline: { status: OrderStatus; at: Date }[] = [];
@@ -636,6 +645,12 @@ export async function getCustomerOrder(
     shippingFee: toMinorUnits(order.shippingTotal),
     codFee: toMinorUnits(order.codFee),
     total: toMinorUnits(order.total),
+    codAdvance,
+    payOnDelivery: cashDueAtDoor({
+      paymentMethod: order.paymentMethod,
+      total: toMinorUnits(order.total),
+      codAdvance,
+    }),
     trackingNumber: order.trackingNumber,
     courierName: order.courierName,
     trackingUrl:
@@ -659,7 +674,6 @@ export async function getCustomerOrder(
     returnWindowEndsAt: windowEnds,
     awaitingPayment:
       order.status === "PENDING" &&
-      order.paymentMethod === "RAZORPAY" &&
       (order.reservationExpiresAt?.getTime() ?? 0) > Date.now(),
     canCancel: order.status === "CONFIRMED" || order.status === "PACKED",
     holdExpiresAt: order.reservationExpiresAt ?? null,

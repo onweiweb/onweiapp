@@ -30,10 +30,10 @@ export async function getOrderDeliveryEmail(orderId: string): Promise<{
       name: order.customerName ?? order.address?.fullName ?? null,
       orderNumber: order.orderNumber,
       paymentMethod: order.paymentMethod,
+      // Cash still to hand the courier (after any part payment advance).
       amountDue:
-        order.paymentMethod === "COD" &&
-        order.paymentLabel !== "Cash on delivery (paid)"
-          ? order.total
+        order.paymentMethod === "COD" && !order.paymentLabel.endsWith("(paid)")
+          ? order.payOnDelivery
           : 0,
       courierName: order.courierName,
       trackingNumber: order.trackingNumber,

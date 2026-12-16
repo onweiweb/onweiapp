@@ -27,6 +27,8 @@ export interface OrderEmailInput {
   shippingFee: number;
   codFee: number;
   total: number;
+  /** Part payment: the advance paid online (paise). Missing or 0 otherwise. */
+  codAdvance?: number;
   address: {
     fullName: string;
     line1: string;
@@ -41,6 +43,24 @@ export interface OrderEmailInput {
 function rupees(paise: number): string {
   const hide = paise % 100 === 0;
   return `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: hide ? 0 : 2, maximumFractionDigits: hide ? 0 : 2 })}`;
+}
+
+/** The closing money lines: what was paid and what's left for the door. */
+function totalLines(input: OrderEmailInput): [string, string, boolean][] {
+  const advance = input.codAdvance ?? 0;
+  if (input.paymentMethod === "COD" && advance > 0)
+    return [
+      ["Total", rupees(input.total), false],
+      ["Paid online", rupees(advance), false],
+      ["To pay on delivery", rupees(Math.max(0, input.total - advance)), true],
+    ];
+  return [
+    [
+      input.paymentMethod === "COD" ? "To pay on delivery" : "Total paid",
+      rupees(input.total),
+      true,
+    ],
+  ];
 }
 
 function rows(input: OrderEmailInput): string {
@@ -65,10 +85,8 @@ function rows(input: OrderEmailInput): string {
     ...(input.codFee > 0
       ? [line("Cash on delivery fee", rupees(input.codFee))]
       : []),
-    line(
-      input.paymentMethod === "COD" ? "To pay on delivery" : "Total paid",
-      rupees(input.total),
-      true,
+    ...totalLines(input).map(([label, value, bold]) =>
+      line(label, value, bold),
     ),
   ].join("");
 }
@@ -119,7 +137,7 @@ ${addressHtml ? `<p style="margin:20px 0 4px;font-family:${BODY_FONT};font-size:
     ...(input.codFee > 0
       ? [`Cash on delivery fee: ${rupees(input.codFee)}`]
       : []),
-    `${input.paymentMethod === "COD" ? "To pay on delivery" : "Total paid"}: ${rupees(input.total)}`,
+    ...totalLines(input).map(([label, value]) => `${label}: ${value}`),
     "",
     `Track your order: ${trackUrl}`,
     "Questions? Just reply to this email.",
@@ -141,7 +159,11 @@ export function renderNewOrderAlertEmail(
 ): RenderedEmail {
   const siteUrl = input.siteUrl ?? DEFAULT_SITE_URL;
   const paid =
-    input.paymentMethod === "COD" ? "cash on delivery" : "paid online";
+    input.paymentMethod !== "COD"
+      ? "paid online"
+      : (input.codAdvance ?? 0) > 0
+        ? "part payment"
+        : "cash on delivery";
   const subject = `New order #${input.orderNumber}: ${rupees(input.total)} (${paid})`;
   const a = input.address;
   const addressHtml = a

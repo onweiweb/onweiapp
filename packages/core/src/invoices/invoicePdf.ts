@@ -80,6 +80,15 @@ function wrap(
   return lines.length ? lines : [""];
 }
 
+/** "Paid online", "Cash on delivery", or the part payment split. */
+export function paymentText(invoice: InvoiceSnapshot): string {
+  if (invoice.paymentMethod !== "COD") return "Paid online";
+  const advance = invoice.codAdvance ?? 0;
+  if (advance <= 0 || invoice.type === "CREDIT_NOTE") return "Cash on delivery";
+  const rest = Math.max(0, invoice.totals.total - advance);
+  return `Rs. ${money(advance)} paid online, Rs. ${money(rest)} cash on delivery`;
+}
+
 export async function renderInvoicePdf(
   invoice: InvoiceSnapshot,
 ): Promise<Uint8Array> {
@@ -145,7 +154,7 @@ export async function renderInvoicePdf(
   const meta = [
     `Date: ${date(invoice.issuedAt)}`,
     `Order: ${invoice.orderNumber} (${date(invoice.orderDate)})`,
-    `Payment: ${invoice.paymentMethod === "COD" ? "Cash on delivery" : "Paid online"}`,
+    `Payment: ${paymentText(invoice)}`,
     invoice.creditFor
       ? `Against invoice: ${invoice.creditFor.number} (${date(invoice.creditFor.issuedAt)})`
       : "",

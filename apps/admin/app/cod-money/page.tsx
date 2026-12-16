@@ -58,7 +58,7 @@ export default async function CodMoneyPage({
     <main className="flex flex-col gap-6">
       <PageHeader
         title="COD money"
-        description="iThink collects cash on delivery and pays it into your bank in payouts. Press Update from iThink to read the payouts of the last 14 days: each cash on delivery order is marked as paid out, and an amount that doesn't match is flagged on the order."
+        description="iThink collects cash on delivery (and the rest of part payment orders) and pays it into your bank in payouts. Press Update from iThink to read the payouts of the last 14 days: each cash on delivery order is marked as paid out, and an amount that doesn't match is flagged on the order."
         actions={canImport && connected ? <ImportCodButton /> : undefined}
       />
       <CodSettingsForm
@@ -70,6 +70,11 @@ export default async function CodMoneyPage({
             store.codMinOrder === null ? null : rupees(store.codMinOrder),
           codMaxOrder:
             store.codMaxOrder === null ? null : rupees(store.codMaxOrder),
+          codPreorderEnabled: store.codPreorderEnabled,
+          partCodEnabled: store.partCodEnabled,
+          partCodPreorderEnabled: store.partCodPreorderEnabled,
+          partCodAdvance: rupees(store.partCodAdvance),
+          partCodFee: rupees(store.partCodFee),
         }}
       />
       {!connected ? (

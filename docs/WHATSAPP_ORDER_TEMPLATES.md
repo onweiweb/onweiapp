@@ -100,6 +100,10 @@ Please keep your phone close so the courier can reach you.
 | {{2}}        | Order number (also the end of a View order button link) | ONW1021 |
 | Button {{1}} | Order number (also the end of a View order button link) | ONW1021 |
 
+Part payment and cash on delivery (2026-12-16): every order message can also fill "Cash to pay on delivery" (`cashDue`,
+₹0 when paid online). To use it, add a line such as "Please keep {{3}} ready for the courier." to a new version of this
+template (and of Order confirmed) and submit it to Gupshup.
+
 ### 5. Delivered (`ORDER_DELIVERED`)
 
 Name: `onwei_order_delivered`

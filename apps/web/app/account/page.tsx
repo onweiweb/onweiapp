@@ -251,7 +251,10 @@ async function Orders({ customerId }: { customerId: string }) {
               </span>
               {order.isPreorder && order.status !== "PENDING" ? (
                 <span className="block font-grotesk text-[length:max(0.75rem,11px)]">
-                  Pre-order · paid in full
+                  Pre-order ·{" "}
+                  {order.paymentMethod === "COD"
+                    ? "pay on delivery"
+                    : "paid in full"}
                 </span>
               ) : null}
             </span>

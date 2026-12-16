@@ -83,6 +83,13 @@ export const WHATSAPP_VALUES = [
     onlyFor: "order messages",
   },
   {
+    key: "cashDue",
+    label: "Cash to pay on delivery (₹0 when paid online)",
+    sample: "₹1,101",
+    group: "The order",
+    onlyFor: "order messages",
+  },
+  {
     key: "orderItems",
     label: "What they ordered",
     sample: "OnWei Flow Pose-itive x 1",

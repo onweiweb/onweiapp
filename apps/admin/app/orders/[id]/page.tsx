@@ -109,6 +109,10 @@ export default async function OrderDetailPage({
     !["CANCELLED", "FAILED", "RETURNED", "LOST"].includes(shipment.status);
   const sendable = order.status === "CONFIRMED" || order.status === "PACKED";
   const isCod = order.paymentMethod === "COD";
+  // Part payment (owner, 2026-12-16): an advance online, the rest in cash.
+  const advance = Number(order.codAdvance);
+  const isPartCod = isCod && advance > 0;
+  const cashDue = Number(order.total) - advance;
   // Staff move orders forward here; shipping has its own form (it needs the
   // tracking number) and cancelling has its own (it refunds).
   const simpleNext = nextStatuses(order.status).filter(
@@ -125,7 +129,7 @@ export default async function OrderDetailPage({
       <PageHeader
         back={{ href: "/orders", label: "Orders" }}
         title={`Order ${order.orderNumber}`}
-        description={`${order.customer.name ?? order.contactEmail ?? order.contactPhone ?? "Customer"} · ${order.placedAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} · ${isCod ? "Cash on delivery" : "Paid online"}`}
+        description={`${order.customer.name ?? order.contactEmail ?? order.contactPhone ?? "Customer"} · ${order.placedAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} · ${isPartCod ? "Part payment" : isCod ? "Cash on delivery" : "Paid online"}`}
         actions={
           <span className="flex flex-wrap items-center gap-2">
             <AdminBadge tone={orderStatusTone(order.status)}>
@@ -143,7 +147,7 @@ export default async function OrderDetailPage({
       />
 
       {canUpdate &&
-      order.paymentMethod === "RAZORPAY" &&
+      (order.paymentMethod === "RAZORPAY" || isPartCod) &&
       !order.paidAt &&
       (order.status === "CANCELLED" || order.status === "PENDING") ? (
         <AdminCard className="flex flex-wrap items-center justify-between gap-3">
@@ -345,7 +349,9 @@ export default async function OrderDetailPage({
             </div>
             {Number(order.codFee) > 0 ? (
               <div className="flex justify-between">
-                <dt>Cash on delivery fee</dt>
+                <dt>
+                  {isPartCod ? "Part payment fee" : "Cash on delivery fee"}
+                </dt>
                 <dd>{money(order.codFee)}</dd>
               </div>
             ) : null}
@@ -364,6 +370,21 @@ export default async function OrderDetailPage({
               <dt>Total</dt>
               <dd>{money(order.total)}</dd>
             </div>
+            {isPartCod ? (
+              <>
+                <div className="flex justify-between">
+                  <dt>
+                    Advance online
+                    {order.paidAt ? "" : " (not paid yet)"}
+                  </dt>
+                  <dd>{money(advance)}</dd>
+                </div>
+                <div className="flex justify-between font-semibold">
+                  <dt>Cash at the door</dt>
+                  <dd>{money(cashDue)}</dd>
+                </div>
+              </>
+            ) : null}
           </dl>
           {isCod ? (
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
@@ -387,7 +408,7 @@ export default async function OrderDetailPage({
                       path="cod-collected"
                       label="Cash collected"
                       confirmTitle="Mark cash as collected?"
-                      confirmMessage={`Confirm the courier handed over ${money(order.total)}.`}
+                      confirmMessage={`Confirm the courier handed over ${money(cashDue)}.`}
                       done="Marked as collected."
                     />
                   ) : null}
@@ -592,10 +613,12 @@ export default async function OrderDetailPage({
             <RepayButton orderId={order.id} owedRupees={owed / 100} />
           </div>
         ) : null}
-        {canRefund && !isCod && left > 0 ? (
+        {canRefund && (!isCod || isPartCod) && left > 0 ? (
           <div className="mt-4 border-t border-onwei-blue/10 pt-4">
             <p className="mb-2 text-sm text-onwei-blue/70">
-              Give money back without a return (for example, goodwill).
+              {isPartCod
+                ? "Refund the advance paid online (for example, the parcel was refused and is coming back)."
+                : "Give money back without a return (for example, goodwill)."}
             </p>
             <RefundForm orderId={order.id} maxRupees={left / 100} />
           </div>
@@ -608,7 +631,7 @@ export default async function OrderDetailPage({
           <Heading>Cancel order</Heading>
           <CancelOrderForm
             orderId={order.id}
-            paidOnline={!isCod && Boolean(order.paidAt)}
+            paidOnline={Boolean(order.paidAt)}
           />
         </AdminCard>
       ) : null}

@@ -13,6 +13,7 @@ import {
   ResultTag,
 } from "../_components/ResultParts";
 import { AutoRefresh } from "../_components/RetryPayment";
+import { rupees } from "../../../lib/messages/commerce";
 
 export const metadata: Metadata = {
   title: "Order confirmed",
@@ -39,6 +40,12 @@ export default async function CheckoutSuccessPage({
   // 2026-12-10).
   const paidLate = order.status === "CANCELLED";
   const preorder = order.preorder && !confirming ? order.preorder : null;
+  // Part payment (owner, 2026-12-16): the advance is paid, the rest is cash.
+  const partPaid = order.paymentMethod === "COD" && order.codAdvance > 0;
+  const cashLine =
+    order.payOnDelivery > 0
+      ? ` Keep ${rupees(order.payOnDelivery)} ready for the courier, in cash or UPI.`
+      : "";
 
   return (
     <CheckoutShell>
@@ -83,10 +90,9 @@ export default async function CheckoutSuccessPage({
             </>
           ) : preorder ? (
             <p className="font-grotesk text-[length:max(0.9375rem,13px)] leading-[1.6]">
-              It&apos;s paid in full
-              {preorder.tierLabel
-                ? ` at the ${preorder.tierLabel} price`
-                : ""}.{" "}
+              {order.payOnDelivery > 0 ? "It's confirmed" : "It's paid in full"}
+              {preorder.tierLabel ? ` at the ${preorder.tierLabel} price` : ""}.
+              {cashLine}{" "}
               {order.contactEmail
                 ? `We've sent the details to ${order.contactEmail}. `
                 : ""}
@@ -103,7 +109,7 @@ export default async function CheckoutSuccessPage({
                 ? `We've sent your confirmation to ${order.contactEmail}. `
                 : ""}
               We&apos;re packing your order now and you&apos;ll get tracking
-              details as soon as it ships.
+              details as soon as it ships.{cashLine}
             </p>
           )}
           {confirming || paidLate ? null : (
@@ -111,7 +117,13 @@ export default async function CheckoutSuccessPage({
               orderNumber={order.orderNumber}
               eventId={purchaseEventId(order.orderNumber)}
               total={order.total}
-              paymentMethod={order.paymentMethod === "COD" ? "COD" : "RAZORPAY"}
+              paymentMethod={
+                order.paymentMethod !== "COD"
+                  ? "RAZORPAY"
+                  : partPaid
+                    ? "PART_COD"
+                    : "COD"
+              }
               metaParams={{
                 // Same details our server sends Meta for this purchase.
                 ...metaCartData(
@@ -129,7 +141,11 @@ export default async function CheckoutSuccessPage({
                 order_id: order.orderNumber,
                 order_kind: order.preorder ? "preorder" : "standard",
                 payment_method:
-                  order.paymentMethod === "COD" ? "cod" : "online",
+                  order.paymentMethod !== "COD"
+                    ? "online"
+                    : partPaid
+                      ? "part_cod"
+                      : "cod",
               }}
             />
           )}
@@ -158,16 +174,22 @@ export default async function CheckoutSuccessPage({
           <OrderSummaryCard
             order={order}
             badge={
-              order.paymentMethod === "COD"
-                ? "Cash on delivery"
-                : confirming
+              partPaid
+                ? confirming
                   ? "Confirming"
-                  : "Paid"
+                  : "Part paid"
+                : order.paymentMethod === "COD"
+                  ? "Cash on delivery"
+                  : confirming
+                    ? "Confirming"
+                    : "Paid"
             }
             totalLabel={
-              order.paymentMethod === "COD"
-                ? "To pay on delivery"
-                : "Total paid"
+              partPaid
+                ? "Total"
+                : order.paymentMethod === "COD"
+                  ? "To pay on delivery"
+                  : "Total paid"
             }
           />
         </div>

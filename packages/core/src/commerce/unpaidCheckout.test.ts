@@ -36,4 +36,14 @@ describe("isUnpaidCheckout", () => {
       }),
     ).toBe(false);
   });
+  it("is a part payment order whose advance was never paid", () => {
+    expect(
+      isUnpaidCheckout({
+        status: "CANCELLED",
+        paymentMethod: "COD",
+        paidAt: null,
+        codAdvance: 199,
+      }),
+    ).toBe(true);
+  });
 });

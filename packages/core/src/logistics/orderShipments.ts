@@ -499,6 +499,11 @@ const ATTENTION: Partial<Record<ShipmentStatus, string>> = {
     "The courier booking was cancelled in the iThink portal. Send it again from Delivery, or cancel the order.",
 };
 
+/** Added to the "coming back" note on a part payment order. */
+export function partCodAdvanceRefundNote(advancePaise: number): string {
+  return `The customer paid a ₹${(advancePaise / 100).toLocaleString("en-IN")} advance online: refund it in full (Refund on this page) once the parcel is on its way back.`;
+}
+
 export type OrderEvent = {
   orderId: string;
   /** OUT_FOR_DELIVERY has no email, only the WhatsApp update. */
@@ -522,10 +527,29 @@ async function moveOrderWithCourier(
 ): Promise<OrderEvent[]> {
   const order = await tx.order.findUnique({
     where: { id: orderId },
-    select: { status: true, needsAttention: true },
+    select: {
+      status: true,
+      needsAttention: true,
+      paymentMethod: true,
+      codAdvance: true,
+      paidAt: true,
+    },
   });
   if (!order) return [];
-  const note = ATTENTION[move.to];
+  const base = ATTENTION[move.to];
+  // Part payment refused at the door: the advance is refunded in full
+  // (owner, 2026-12-16). Staff refund it once the parcel is on its way back,
+  // not automatically: a parcel marked returning is sometimes delivered
+  // after another try.
+  const advance = toMinorUnits(order.codAdvance);
+  const note =
+    base &&
+    (move.to === "RETURNING" || move.to === "RETURNED") &&
+    order.paymentMethod === "COD" &&
+    advance > 0 &&
+    order.paidAt
+      ? `${base} ${partCodAdvanceRefundNote(advance)}`
+      : base;
   if (note) {
     if (
       !["CANCELLED", "REFUNDED"].includes(order.status) &&

@@ -1,3 +1,11 @@
+import {
+  cashChoiceProblem,
+  cashFeeFor,
+  engineMethodOf,
+  paymentSplit,
+  type CashProblem,
+  type PaymentChoice,
+} from "./paymentChoice";
 import { shopperShipDate } from "../dates/ordinalDates";
 import { prisma, type Prisma } from "@onwei/database";
 import { mapVariant } from "../catalog/mapProduct";
@@ -419,8 +427,15 @@ export interface CartView {
    * "join the Insiders" pop-up, checkout stays shut.
    */
   insidersOnly: boolean;
-  /** A lap is running: this bag is a pre-order, paid in full now. */
+  /** A lap is running: this bag is a pre-order. */
   preorder: CartPreorder | null;
+  /** The payment the view was priced for (null: not chosen yet). */
+  paymentMethod: PaymentChoice | null;
+  /** Paise. Paid online now, and in cash at the door, for that payment. */
+  payNow: number;
+  payOnDelivery: number;
+  /** Why each cash option can't be used for this bag, or null if it can. */
+  cash: { cod: CashProblem | null; partCod: CashProblem | null };
 }
 
 export interface CartPreorder {
@@ -463,7 +478,7 @@ export async function loadCartContext(owner: CartOwner): Promise<CartContext> {
 export async function getCartView(
   owner: CartOwner,
   options: {
-    paymentMethod?: "RAZORPAY" | "COD" | null;
+    paymentMethod?: PaymentChoice | null;
     context?: CartContext;
   } = {},
 ): Promise<CartView> {
@@ -477,6 +492,7 @@ export async function getCartView(
   const campaign =
     storefront.state === "PREORDER_OPEN" ? storefront.campaign : null;
   const tier = campaign ? liveTier(campaign) : null;
+  const choice = options.paymentMethod ?? null;
   // Pre-order mode: only campaign products count (bags are emptied when the
   // mode is switched on); with no lap running the bag shows nothing.
   const items = preorderOnly
@@ -570,13 +586,14 @@ export async function getCartView(
         }
       : {}),
     coupons: resolved.coupons,
-    // Pre-orders are paid online only.
-    paymentMethod: tier ? "RAZORPAY" : (options.paymentMethod ?? null),
+    // Cash options are switched on per order type (owner, 2026-12-16);
+    // placeOrder refuses one that's off.
+    paymentMethod: engineMethodOf(choice),
     shipping: {
       freeThreshold: context.settings.freeShippingThreshold,
       fee: context.settings.deliveryFee,
     },
-    codFee: context.settings.codFee,
+    codFee: cashFeeFor(context.settings, choice),
   });
 
   for (const priced of pricing.lines) {
@@ -673,6 +690,18 @@ export async function getCartView(
     preorderOnly,
     insidersOnly,
     preorder,
+    paymentMethod: choice,
+    ...paymentSplit(choice, pricing.total, context.settings.partCodAdvance),
+    cash: {
+      cod: cashChoiceProblem(context.settings, "COD", {
+        total: pricing.total - pricing.codFee + context.settings.codFee,
+        preorder: Boolean(tier),
+      }),
+      partCod: cashChoiceProblem(context.settings, "PART_COD", {
+        total: pricing.total - pricing.codFee + context.settings.partCodFee,
+        preorder: Boolean(tier),
+      }),
+    },
   };
 }
 

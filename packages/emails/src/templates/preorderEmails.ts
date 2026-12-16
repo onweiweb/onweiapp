@@ -1,7 +1,7 @@
 import { DEFAULT_SITE_URL, escapeHtml, firstNameOf } from "./layout";
 import type { RenderedEmail } from "./otpEmail";
 
-// Pre-order confirmation: paid in full, ships with its gifts around the
+// Pre-order confirmation: paid in full (or the rest on delivery), ships with its gifts around the
 // expected date. Transactional, so no unsubscribe link.
 
 const NAVY = "#161845";
@@ -76,8 +76,13 @@ export interface PreorderEmailInput {
   items: { label: string; quantity: number; total: number }[];
   tierLabel: string | null;
   gifts: string[];
-  /** Paise, paid in full. */
+  /** Paise, the order total. */
   total: number;
+  /**
+   * Cash on delivery or part payment: paise to pay at the door (missing or
+   * 0 when paid in full online). The rest was paid online.
+   */
+  payOnDelivery?: number;
   expectedShipDate: string | null;
   siteUrl?: string;
 }
@@ -95,13 +100,16 @@ export function renderPreorderConfirmedEmail(
   const siteUrl = input.siteUrl ?? DEFAULT_SITE_URL;
   const first = firstNameOf(input.name);
   const subject = `Your Onwei pre-order #${input.orderNumber} is confirmed`;
+  const due = Math.max(0, input.payOnDelivery ?? 0);
   const parts: Shell = {
     subject,
     siteUrl,
     kicker: `Pre-order #${input.orderNumber}`,
     heading: `${first ? `Thanks, ${escapeHtml(first)}!` : "Thank you!"}<br>Your pre-order is in.`,
     paragraphs: [
-      `It's paid in full${input.tierLabel ? ` at the ${input.tierLabel} price` : ""}. We'll pack it with its gifts and send it as soon as it's ready.`,
+      due > 0
+        ? `It's confirmed${input.tierLabel ? ` at the ${input.tierLabel} price` : ""}. Pay ${rupeesText(due)} in cash or UPI when it arrives. We'll pack it with its gifts and send it as soon as it's ready.`
+        : `It's paid in full${input.tierLabel ? ` at the ${input.tierLabel} price` : ""}. We'll pack it with its gifts and send it as soon as it's ready.`,
       ...(input.expectedShipDate
         ? [`Expected to ship around ${input.expectedShipDate}.`]
         : []),
@@ -109,7 +117,15 @@ export function renderPreorderConfirmedEmail(
     rows: [
       ...itemRows(input),
       ...input.gifts.map((g) => ({ label: g, value: "Free" })),
-      { label: "Paid", value: rupeesText(input.total), bold: true },
+      ...(due > 0
+        ? [
+            { label: "Total", value: rupeesText(input.total) },
+            ...(input.total - due > 0
+              ? [{ label: "Paid online", value: rupeesText(input.total - due) }]
+              : []),
+            { label: "To pay on delivery", value: rupeesText(due), bold: true },
+          ]
+        : [{ label: "Paid", value: rupeesText(input.total), bold: true }]),
     ],
     button: {
       label: "See your pre-order",

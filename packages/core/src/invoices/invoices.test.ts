@@ -11,7 +11,7 @@ import {
   fiscalYearOf,
   formatInvoiceNumber,
 } from "./invoiceNumber";
-import { renderInvoicePdf, safe } from "./invoicePdf";
+import { paymentText, renderInvoicePdf, safe } from "./invoicePdf";
 
 const TELANGANA_GSTIN = "36ABCDE1234F1Z5";
 
@@ -293,5 +293,24 @@ describe("renderInvoicePdf", () => {
     const pdf = await renderInvoicePdf(inv);
     expect(Buffer.from(pdf.slice(0, 5)).toString()).toBe("%PDF-");
     expect(safe("\u20b910 \u2014 ok")).toBe("Rs. 10 - ok");
+  });
+});
+
+describe("payment line on the invoice", () => {
+  it("shows the part payment split", () => {
+    const inv = buildInvoice(
+      source({ paymentMethod: "COD", codAdvance: 19900 }),
+    );
+    expect(inv.codAdvance).toBe(199);
+    expect(paymentText(inv)).toBe(
+      "Rs. 199.00 paid online, Rs. 2,500.00 cash on delivery",
+    );
+  });
+
+  it("says cash on delivery or paid online otherwise", () => {
+    expect(paymentText(buildInvoice(source({ paymentMethod: "COD" })))).toBe(
+      "Cash on delivery",
+    );
+    expect(paymentText(buildInvoice(source()))).toBe("Paid online");
   });
 });

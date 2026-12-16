@@ -100,6 +100,7 @@ export async function importCodRemittances(
             orderNumber: true,
             paymentMethod: true,
             total: true,
+            codAdvance: true,
             codRemittanceId: true,
             needsAttention: true,
           },
@@ -114,7 +115,9 @@ export async function importCodRemittances(
         continue;
       }
       if (order.paymentMethod !== "COD" || order.codRemittanceId) continue;
-      const expected = toMinorUnits(order.total);
+      // Part payment: iThink only collected what was left after the advance.
+      const expected =
+        toMinorUnits(order.total) - toMinorUnits(order.codAdvance);
       const paid = Math.round(line.amount * 100);
       const differs = paid !== expected;
       const done = await prisma.order.updateMany({
@@ -245,13 +248,20 @@ export async function listUnpaidCodOrders(
       ...(delivered ? { deliveredAt: delivered } : {}),
     },
     orderBy: [{ deliveredAt: { sort: "asc", nulls: "last" } }, { id: "asc" }],
-    select: { id: true, orderNumber: true, total: true, deliveredAt: true },
+    select: {
+      id: true,
+      orderNumber: true,
+      total: true,
+      codAdvance: true,
+      deliveredAt: true,
+    },
     ...page,
   });
   return rows.map((r) => ({
     id: r.id,
     orderNumber: r.orderNumber,
-    total: toMinorUnits(r.total),
+    // What iThink owes us: the cash collected (total minus any advance).
+    total: toMinorUnits(r.total) - toMinorUnits(r.codAdvance),
     deliveredAt: r.deliveredAt,
     daysSinceDelivery: r.deliveredAt
       ? Math.floor((now.getTime() - r.deliveredAt.getTime()) / DAY_MS)

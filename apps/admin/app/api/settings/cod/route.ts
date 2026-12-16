@@ -15,9 +15,18 @@ const bodySchema = z.object({
   codFee: money("the cash on delivery fee"),
   codMinOrder: money("the smallest cash on delivery order").nullable(),
   codMaxOrder: money("the largest cash on delivery order").nullable(),
+  codPreorderEnabled: z.boolean(),
+  partCodEnabled: z.boolean(),
+  partCodPreorderEnabled: z.boolean(),
+  partCodAdvance: money("the advance")
+    .min(1, "The advance must be at least ₹1.")
+    .max(100_000),
+  partCodFee: money("the part payment fee"),
 });
 
-// The cash on delivery switch and its rules, on the COD money page.
+// The cash on delivery and part payment switches and their rules, on the
+// COD money page (owner, 2026-12-16: each on its own for normal orders and
+// pre-orders).
 export const PATCH = defineAdminRoute(
   { permission: "settings:manage", body: bodySchema },
   async ({ staff, body }) => {

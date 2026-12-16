@@ -32,6 +32,11 @@ const off = {
   codFee: 49,
   codMinOrder: null,
   codMaxOrder: 5000,
+  codPreorderEnabled: false,
+  partCodEnabled: false,
+  partCodPreorderEnabled: false,
+  partCodAdvance: 199,
+  partCodFee: 0,
 };
 
 describe("PATCH /api/settings/cod", () => {
@@ -46,6 +51,26 @@ describe("PATCH /api/settings/cod", () => {
     expect(updateStoreSettings).toHaveBeenCalledWith(off, {
       staffUserId: "staff-1",
     });
+  });
+
+  it("saves part payment for pre-orders only, with its advance and fee", async () => {
+    const body = {
+      ...off,
+      partCodPreorderEnabled: true,
+      partCodAdvance: 299,
+      partCodFee: 20,
+    };
+    const response = await patch(body);
+    expect(response.status).toBe(200);
+    expect(updateStoreSettings).toHaveBeenCalledWith(body, {
+      staffUserId: "staff-1",
+    });
+  });
+
+  it("refuses an advance of ₹0", async () => {
+    const response = await patch({ ...off, partCodAdvance: 0 });
+    expect(response.status).toBe(400);
+    expect(updateStoreSettings).not.toHaveBeenCalled();
   });
 
   it("refuses a smallest order above the largest", async () => {

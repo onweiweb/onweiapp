@@ -46,6 +46,10 @@ export async function notifyPreorderConfirmed(
             `${i.freeReason ?? "Free"}: ${cleanVariantLabel(i.variantLabel) || i.productName}`,
         ),
       total: toMinorUnits(order.total),
+      payOnDelivery:
+        order.paymentMethod === "COD"
+          ? toMinorUnits(order.total) - toMinorUnits(order.codAdvance)
+          : 0,
       expectedShipDate: campaign?.expectedShipDate
         ? formatIstDate(shopperShipDate(campaign.expectedShipDate)!)
         : null,

@@ -2,6 +2,7 @@
 
 import { ConsentCheckbox } from "@/_components/ConsentCheckbox";
 import type { AddressView, CartView } from "@onwei/core";
+import type { PaymentChoice } from "@onwei/core/payment-choice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -39,7 +40,7 @@ import {
 } from "../../../lib/messages/commerce";
 import { Card, CheckoutSteps } from "./parts";
 
-type Method = "RAZORPAY" | "COD";
+type Method = PaymentChoice;
 
 export interface CheckoutAccount {
   name: string | null;
@@ -157,9 +158,13 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
           <dt>Shipping</dt>
           <dd>{p.shippingFee === 0 ? "Free" : rupees(p.shippingFee)}</dd>
         </div>
-        {method === "COD" && p.codFee > 0 ? (
+        {method !== "RAZORPAY" && p.codFee > 0 ? (
           <div className={row}>
-            <dt>Cash on delivery fee</dt>
+            <dt>
+              {method === "PART_COD"
+                ? "Part payment fee"
+                : "Cash on delivery fee"}
+            </dt>
             <dd>{rupees(p.codFee)}</dd>
           </div>
         ) : null}
@@ -176,6 +181,18 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
           {rupees(p.total)}
         </span>
       </div>
+      {method === "PART_COD" && view.paymentMethod === "PART_COD" ? (
+        <dl className="-mt-2 flex flex-col gap-1.5">
+          <div className={`${row} font-bold`}>
+            <dt>Pay now</dt>
+            <dd>{rupees(view.payNow)}</dd>
+          </div>
+          <div className={row}>
+            <dt>Pay on delivery</dt>
+            <dd>{rupees(view.payOnDelivery)}</dd>
+          </div>
+        </dl>
+      ) : null}
       {p.discountTotal + p.shippingSaved > 0 ? (
         <p className="rounded-[0.75rem] bg-onwei-green px-3 py-2 text-center font-grotesk text-[length:max(0.75rem,11px)]">
           You&apos;re saving {rupees(p.discountTotal + p.shippingSaved)} on this
@@ -199,6 +216,7 @@ export function CheckoutFlow({
 
   states,
   cod,
+  partCod,
   preferCod = false,
 }: {
   signedIn: boolean;
@@ -210,12 +228,13 @@ export function CheckoutFlow({
   /** From the payment failed page: open on payment with cash on delivery. */
   preferCod?: boolean;
   states: readonly string[];
+  /** Fees and limits for the cash options' help text. Paise. */
   cod: {
-    enabled: boolean;
     fee: number;
     min: number | null;
     max: number | null;
   };
+  partCod: { fee: number; advance: number };
 }) {
   const router = useRouter();
   const { cart: providerCart, refresh, refreshSession, setOpen } = useCart();
@@ -233,9 +252,9 @@ export function CheckoutFlow({
   const [email, setEmail] = useState(account?.contactEmail ?? "");
   const [editingEmail, setEditingEmail] = useState(!account?.contactEmail);
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
-  const [method, setMethod] = useState<Method>(
-    preferCod && cod.enabled ? "COD" : "RAZORPAY",
-  );
+  // A cash option that's off or can't be used here is put back to online
+  // once the bag says so (below).
+  const [method, setMethod] = useState<Method>(preferCod ? "COD" : "RAZORPAY");
   const [view, setView] = useState<CartView | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [placing, setPlacing] = useState(false);
@@ -262,8 +281,18 @@ export function CheckoutFlow({
       .catch(() => null)
       .then((data) => {
         if (!alive) return;
-        setView(data?.ok && !data.cart.empty ? data.cart : null);
+        const next = data?.ok && !data.cart.empty ? data.cart : null;
+        setView(next);
         setLoaded(true);
+        // The chosen cash option isn't offered for this bag (switched off
+        // for this kind of order, or outside the limits): back to online.
+        const problem =
+          method === "COD"
+            ? next?.cash.cod
+            : method === "PART_COD"
+              ? next?.cash.partCod
+              : null;
+        if (problem) setMethod("RAZORPAY");
       });
     return () => {
       alive = false;
@@ -386,17 +415,37 @@ export function CheckoutFlow({
   const address = addresses.find((a) => a.id === addressId) ?? null;
   const total = view?.pricing.total ?? 0;
   const preorder = view?.preorder ?? null;
-  const codBlocked = preorder
-    ? "Pre-orders are paid online."
-    : !cod.enabled
-      ? "Cash on delivery isn't offered right now."
-      : codOffForPin
-        ? "Cash on delivery isn't available at this PIN code."
-        : cod.max !== null && total > cod.max
-          ? `Cash on delivery is available for orders up to ${rupees(cod.max)}.`
-          : cod.min !== null && total < cod.min
-            ? `Cash on delivery is available for orders from ${rupees(cod.min)}.`
-            : null;
+  // Each cash option is switched on in admin for normal orders and
+  // pre-orders separately (owner, 2026-12-16); the bag says which apply.
+  const codShown = Boolean(view) && view!.cash.cod !== "OFF";
+  const partShown = Boolean(view) && view!.cash.partCod !== "OFF";
+  const cashBlocked = (
+    name: string,
+    problem: CartView["cash"]["cod"],
+  ): string | null =>
+    codOffForPin
+      ? `${name} isn't available at this PIN code.`
+      : problem === "ABOVE_MAX" && cod.max !== null
+        ? `${name} is available for orders up to ${rupees(cod.max)}.`
+        : problem === "BELOW_MIN" && cod.min !== null
+          ? `${name} is available for orders from ${rupees(cod.min)}.`
+          : problem === "ADVANCE_COVERS_TOTAL"
+            ? "This order is small enough to pay online in one go."
+            : problem
+              ? `${name} isn't available for this order.`
+              : null;
+  const codBlocked = view
+    ? cashBlocked("Cash on delivery", view.cash.cod)
+    : null;
+  const partBlocked = view
+    ? cashBlocked("Part payment", view.cash.partCod)
+    : null;
+  // The other options' totals, worked out from this one (fees differ).
+  const goodsTotal = total - (view?.pricing.codFee ?? 0);
+  const partTotal = goodsTotal + partCod.fee;
+  const partNow = Math.min(partCod.advance, partTotal);
+  const partLater = partTotal - partNow;
+  const payNow = view?.payNow ?? total;
 
   /**
    * Checks the PIN can be delivered to (and takes cash on delivery). False
@@ -423,7 +472,7 @@ export function CheckoutFlow({
     }
     const codOff = known && !data?.cod;
     setCodOffForPin(codOff);
-    if (codOff && method === "COD" && !preorder) {
+    if (codOff && method !== "RAZORPAY") {
       setMethod("RAZORPAY");
       setError(CHECKOUT_ERRORS.COD_NOT_AVAILABLE_HERE!);
       return false;
@@ -444,7 +493,7 @@ export function CheckoutFlow({
       body: JSON.stringify({
         addressId: address.id,
         email: email.trim(),
-        paymentMethod: preorder ? "RAZORPAY" : method,
+        paymentMethod: method,
         expectedTotal: view.pricing.total,
         whatsAppOffers: offers,
         // This visit's source, for sales by source in admin.
@@ -475,7 +524,7 @@ export function CheckoutFlow({
       return;
     }
     track("order_placed", {
-      payment_method: preorder ? "RAZORPAY" : method,
+      payment_method: method,
       total: data.total ?? 0,
     });
     // Meta: payment details given (online or cash on delivery). Our server
@@ -486,7 +535,11 @@ export function CheckoutFlow({
         {
           ...metaCartData(view.lines, data.total ?? view.pricing.total),
           payment_method:
-            (preorder ? "RAZORPAY" : method) === "COD" ? "cod" : "online",
+            method === "COD"
+              ? "cod"
+              : method === "PART_COD"
+                ? "part_cod"
+                : "online",
         },
         metaEventId,
       );
@@ -495,7 +548,7 @@ export function CheckoutFlow({
         tier: preorder.tierLabel,
         total: data.total ?? 0,
       });
-    if ((method === "COD" && !preorder) || !data.razorpay) {
+    if (method === "COD" || !data.razorpay) {
       void refresh();
       router.push(`/checkout/success?order=${data.orderNumber}`);
       return;
@@ -729,8 +782,8 @@ export function CheckoutFlow({
             )}
           </Card>
 
-          {/* Pre-orders are online only, so there's nothing to choose. */}
-          {preorder || !cod.enabled ? null : (
+          {/* Only online when no cash option is on for this kind of order. */}
+          {!codShown && !partShown ? null : (
             <fieldset className="flex flex-col gap-3">
               <legend className="sr-only">Payment method</legend>
               <label
@@ -739,7 +792,7 @@ export function CheckoutFlow({
                 <input
                   type="radio"
                   name="method"
-                  checked={method === "RAZORPAY" || Boolean(preorder)}
+                  checked={method === "RAZORPAY"}
                   onChange={() => setMethod("RAZORPAY")}
                   className="mt-1 accent-onwei-blue"
                 />
@@ -752,8 +805,33 @@ export function CheckoutFlow({
                   </span>
                 </span>
               </label>
+              {/* Part payment: a small advance now, the rest at the door
+                  (owner, 2026-12-16). Switched on on the COD money page. */}
+              {partShown ? (
+                <label
+                  className={`flex gap-3 rounded-[1.25rem] border bg-onwei-white p-5 ${partBlocked ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${method === "PART_COD" ? "border-onwei-blue ring-1 ring-onwei-blue" : "border-onwei-blue/30"}`}
+                >
+                  <input
+                    type="radio"
+                    name="method"
+                    disabled={Boolean(partBlocked)}
+                    checked={method === "PART_COD"}
+                    onChange={() => setMethod("PART_COD")}
+                    className="mt-1 accent-onwei-blue"
+                  />
+                  <span>
+                    <span className="block font-display text-[length:max(1rem,13px)] font-bold">
+                      Pay {rupees(partNow)} now, rest on delivery
+                    </span>
+                    <span className="block font-grotesk text-[length:max(0.75rem,11px)]">
+                      {partBlocked ??
+                        `Pay ${rupees(partLater)} in cash or UPI when it arrives.${partCod.fee > 0 ? ` Includes a ${rupees(partCod.fee)} fee.` : ""}`}
+                    </span>
+                  </span>
+                </label>
+              ) : null}
               {/* Switched off on the COD money page: online payment only. */}
-              {cod.enabled ? (
+              {codShown ? (
                 <label
                   className={`flex gap-3 rounded-[1.25rem] border bg-onwei-white p-5 ${codBlocked ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${method === "COD" ? "border-onwei-blue ring-1 ring-onwei-blue" : "border-onwei-blue/30"}`}
                 >
@@ -761,7 +839,7 @@ export function CheckoutFlow({
                     type="radio"
                     name="method"
                     disabled={Boolean(codBlocked)}
-                    checked={method === "COD" && !preorder}
+                    checked={method === "COD"}
                     onChange={() => setMethod("COD")}
                     className="mt-1 accent-onwei-blue"
                   />
@@ -804,7 +882,7 @@ export function CheckoutFlow({
           }
         >
           {view ? (
-            <Summary view={view} method={preorder ? "RAZORPAY" : method} />
+            <Summary view={view} method={method} />
           ) : (
             <Card>
               <p className="font-grotesk">Loading your bag...</p>
@@ -834,9 +912,11 @@ export function CheckoutFlow({
                 ? method === "COD"
                   ? "Placing your order..."
                   : "Opening payment..."
-                : method === "COD" && !preorder
+                : method === "COD"
                   ? `Place order (cash on delivery) - ${rupees(total)}`
-                  : `Pay ${rupees(total)}`}
+                  : method === "PART_COD"
+                    ? `Pay ${rupees(payNow)} and place order`
+                    : `Pay ${rupees(total)}`}
           </button>
           <p className="font-grotesk text-[length:max(0.6875rem,10px)]">
             By placing your order you agree to our{" "}

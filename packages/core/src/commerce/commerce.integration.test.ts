@@ -11,6 +11,8 @@ import {
 import { deleteCoupon, saveCoupon, type CouponDraft } from "./couponBuilder";
 import { markOrderPaid, placeOrder, releaseExpiredOrders } from "./orders";
 import { getCustomerOrder } from "./account";
+import { cancelOrderByStaff, markCodCollected } from "./adminOrders";
+import { clearStoreSettingsCache } from "./storeSettings";
 import {
   markReturnReceived,
   approveReturnRequest,
@@ -541,6 +543,211 @@ describe.skipIf(!process.env.DATABASE_URL)(
       expect(await stock()).toEqual({ onHand: 5, reserved: 0 });
       fetchStub.mockRestore();
     });
+
+    it("part payment: advance online, rest at the door, advance refunded on cancel", async () => {
+      await setStock(5);
+      const before = await prisma.storeSetting.findUniqueOrThrow({
+        where: { id: "singleton" },
+      });
+      await prisma.storeSetting.update({
+        where: { id: "singleton" },
+        data: { partCodEnabled: true, partCodAdvance: 199, partCodFee: 20 },
+      });
+      clearStoreSettingsCache();
+      const fetchStub = stubRazorpay();
+      try {
+        // Order 1: pay the advance, ship, collect the rest.
+        const buyer = await makeCustomer();
+        await addToCart({ customerId: buyer.id }, variantId, 2);
+        const view = await getCartView(
+          { customerId: buyer.id },
+          { paymentMethod: "PART_COD" },
+        );
+        expect(view.cash.partCod).toBeNull();
+        expect(view.pricing.codFee).toBe(2000);
+        expect(view.payNow).toBe(19900);
+        expect(view.payOnDelivery).toBe(view.pricing.total - 19900);
+
+        const result = await placeOrder({
+          customerId: buyer.id,
+          addressId: buyer.addressId,
+          paymentMethod: "PART_COD",
+          expectedTotal: view.pricing.total,
+          razorpay,
+        });
+        expect(result.ok).toBe(true);
+        if (!result.ok || !result.razorpay) return;
+        expect(result.razorpay.amount).toBe(19900);
+        const placed = await prisma.order.findUniqueOrThrow({
+          where: { id: result.orderId },
+        });
+        expect(placed.status).toBe("PENDING");
+        expect(placed.paymentMethod).toBe("COD");
+        expect(placed.codAdvance.toNumber()).toBe(199);
+
+        // Paying the full total instead of the advance never confirms it.
+        const wrong = await markOrderPaid({
+          razorpayOrderId: result.razorpay.orderId,
+          paymentId: `pay_${TAG}_part_wrong`,
+          amountPaise: result.total,
+          method: "upi",
+          razorpay,
+        });
+        expect(wrong).toMatchObject({ ok: false, reason: "AMOUNT_MISMATCH" });
+        await prisma.payment.deleteMany({
+          where: { providerPaymentId: `pay_${TAG}_part_wrong` },
+        });
+        await prisma.order.update({
+          where: { id: result.orderId },
+          data: { needsAttention: null },
+        });
+
+        const paid = await markOrderPaid({
+          razorpayOrderId: result.razorpay.orderId,
+          paymentId: `pay_${TAG}_part_1`,
+          amountPaise: 19900,
+          method: "upi",
+          razorpay,
+        });
+        expect(paid).toMatchObject({ ok: true, status: "CONFIRMED" });
+        const detail = await getCustomerOrder(buyer.id, result.orderNumber);
+        expect(detail?.paymentLabel).toBe("Part payment, rest on delivery");
+        expect(detail?.payOnDelivery).toBe(result.total - 19900);
+
+        await prisma.order.update({
+          where: { id: result.orderId },
+          data: { status: "SHIPPED" },
+        });
+        await markCodCollected(result.orderId, { staffUserId });
+        const cash = await prisma.payment.findFirstOrThrow({
+          where: { orderId: result.orderId, provider: "cod" },
+        });
+        expect(Math.round(cash.amount.toNumber() * 100)).toBe(
+          result.total - 19900,
+        );
+
+        // A full return after delivery: the advance back through Razorpay,
+        // the cash part by UPI. A second press refunds nothing more.
+        await prisma.order.update({
+          where: { id: result.orderId },
+          data: { status: "DELIVERED", deliveredAt: new Date() },
+        });
+        const delivered = await getCustomerOrder(buyer.id, result.orderNumber);
+        const line = delivered!.items[0]!;
+        const reasons = (
+          await prisma.storeSetting.findUniqueOrThrow({
+            where: { id: "singleton" },
+          })
+        ).returnReasons;
+        const asked = await requestReturn({
+          customerId: buyer.id,
+          orderNumber: result.orderNumber,
+          items: [{ orderItemId: line.id, quantity: 2 }],
+          reason: reasons[0]!,
+          resolution: "REFUND",
+          payoutUpi: "test@okaxis",
+        });
+        expect(asked).toEqual({ ok: true, count: 1 });
+        const request = await prisma.returnRequest.findFirstOrThrow({
+          where: { orderId: result.orderId },
+        });
+        await approveReturnRequest(request.id, { staffUserId });
+        await markReturnReceived(request.id, true, { staffUserId });
+        expect(
+          await refundReturn(request.id, { staffUserId }, razorpay),
+        ).toEqual({ ok: true });
+        const returnRefunds = await prisma.refund.findMany({
+          where: { returnRequestId: request.id },
+          orderBy: { createdAt: "asc" },
+        });
+        expect(
+          returnRefunds.map((r) => [
+            r.method,
+            Math.round(r.amount.toNumber() * 100),
+          ]),
+        ).toEqual([
+          ["RAZORPAY", 19900],
+          [
+            "MANUAL",
+            Math.round(request.refundAmount!.toNumber() * 100) - 19900,
+          ],
+        ]);
+        expect(
+          (await refundReturn(request.id, { staffUserId }, razorpay)).ok,
+        ).toBe(false);
+
+        // Order 2: pay the advance, then staff cancel: the advance goes back.
+        const second = await makeCustomer();
+        await addToCart({ customerId: second.id }, variantId, 1);
+        const view2 = await getCartView(
+          { customerId: second.id },
+          { paymentMethod: "PART_COD" },
+        );
+        const placed2 = await placeOrder({
+          customerId: second.id,
+          addressId: second.addressId,
+          paymentMethod: "PART_COD",
+          expectedTotal: view2.pricing.total,
+          razorpay,
+        });
+        if (!placed2.ok || !placed2.razorpay) throw new Error("not placed");
+        await markOrderPaid({
+          razorpayOrderId: placed2.razorpay.orderId,
+          paymentId: `pay_${TAG}_part_2`,
+          amountPaise: 19900,
+          method: "upi",
+          razorpay,
+        });
+        const cancelled = await cancelOrderByStaff(
+          placed2.orderId,
+          "Customer changed their mind",
+          { staffUserId },
+          razorpay,
+        );
+        expect(cancelled.refunded).toBe(true);
+        const refunds = await prisma.refund.findMany({
+          where: { orderId: placed2.orderId },
+        });
+        expect(refunds.map((r) => r.amount.toNumber())).toEqual([199]);
+
+        // Switched off for normal orders: refused.
+        await prisma.storeSetting.update({
+          where: { id: "singleton" },
+          data: { partCodEnabled: false },
+        });
+        clearStoreSettingsCache();
+        const third = await makeCustomer();
+        await addToCart({ customerId: third.id }, variantId, 1);
+        const view3 = await getCartView(
+          { customerId: third.id },
+          { paymentMethod: "PART_COD" },
+        );
+        expect(view3.cash.partCod).toBe("OFF");
+        const refused = await placeOrder({
+          customerId: third.id,
+          addressId: third.addressId,
+          paymentMethod: "PART_COD",
+          expectedTotal: view3.pricing.total,
+          razorpay,
+        });
+        expect(refused).toMatchObject({
+          ok: false,
+          reason: "COD_NOT_AVAILABLE",
+        });
+      } finally {
+        fetchStub.mockRestore();
+        await prisma.storeSetting.update({
+          where: { id: "singleton" },
+          data: {
+            partCodEnabled: before.partCodEnabled,
+            partCodAdvance: before.partCodAdvance,
+            partCodFee: before.partCodFee,
+          },
+        });
+        clearStoreSettingsCache();
+      }
+      // Many steps against the slow dev database.
+    }, 400000);
 
     it("lets only one of two buyers take the last item", async () => {
       await setStock(1);

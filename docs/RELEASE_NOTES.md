@@ -9,6 +9,27 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-16: Part payment (pay a small advance now, the rest on delivery) (pushed, off until switched on)
+
+A shopper asked to pay part online and the rest in cash. Both cash options can now be switched on for normal orders
+and for pre-orders separately.
+
+**For shoppers:** when switched on, checkout shows "Pay ₹199 now, rest on delivery". They pay the advance through
+Razorpay to confirm the order, and the courier collects the rest in cash or UPI. The order summary, success page,
+emails and My Orders show "Pay now" and "Pay on delivery". Cancelling before it ships refunds the advance in full.
+Cash on delivery and part payment can now be offered on pre-orders too.
+
+**For staff (admin):** COD money > "Paying in cash": switches for full cash on delivery and part payment, each for
+normal orders and pre-orders; the advance amount; the part payment fee; one set of order limits for both. Orders show
+"Part paid, cash due", have a "Part payment only" filter, and the order page shows the advance and the cash at the
+door. "Cash collected" and the COD money payout check use the amount after the advance. A parcel refused and coming
+back is flagged with "refund the advance": refund it from the order page. Returns refund the advance through Razorpay
+and the rest by UPI. WhatsApp templates can use "Cash to pay on delivery".
+
+**Before it goes live:** run migration `20261225100000_part_payment_cod` on prod before the push (shop settings are read
+on every cart view). Everything is off after the push; switch it on in COD money. Update the legal pages with
+`packages/core/scripts/update-part-payment-legal.ts` (dry run, then `--apply`; changes only the 3 sentences). Send iThink the questions in `docs/PARTIAL_COD_PLAN.md` section 5.
+
 ## 2026-12-16: Faster pages on phones, cookie choice counts (not live yet)
 
 Shoppers kept reporting that taps on phones froze for seconds. The cause: a phone needed about 6 seconds to download and

@@ -77,9 +77,13 @@ export async function markCodCollected(
         paymentMethod: true,
         codCollectedAt: true,
         total: true,
+        codAdvance: true,
         status: true,
       },
     });
+    // Part payment: the courier only collected what was left after the
+    // advance paid online.
+    const collected = order.total.minus(order.codAdvance);
     if (order.paymentMethod !== "COD")
       throw new OrderActionError("This order was paid online.");
     if (order.codCollectedAt)
@@ -104,7 +108,7 @@ export async function markCodCollected(
         orderId,
         provider: "cod",
         providerPaymentId: `cod-${orderId}`,
-        amount: order.total,
+        amount: collected,
         status: "SUCCESS",
         method: "cod",
       },
@@ -115,7 +119,7 @@ export async function markCodCollected(
         action: "order.codCollected",
         entityType: "Order",
         entityId: orderId,
-        afterState: { amount: order.total.toString() },
+        afterState: { amount: collected.toString() },
       },
       tx,
     );
@@ -255,8 +259,9 @@ async function cancelOrder(
   // Paid online: the order carries a "refund owed" note from the moment
   // it's cancelled until the refund is saved, so a crash in between can't
   // leave a paid, cancelled order unnoticed (audit 2026-12-10).
-  const owesRefund =
-    order.paymentMethod === "RAZORPAY" && Boolean(order.paidAt);
+  // paidAt is set by an online payment only: a paid online order, or a part
+  // payment order's advance (refunded in full on cancel, owner 2026-12-16).
+  const owesRefund = Boolean(order.paidAt);
   const refundNote =
     "Cancelled and the customer paid online: the refund hasn't been confirmed yet. If this note stays, refund it from this page.";
   await prisma.$transaction(async (tx) => {

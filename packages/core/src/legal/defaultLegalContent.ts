@@ -109,7 +109,7 @@ const TERMS: DefaultLegalPage = {
     },
     {
       heading: "Pre-orders",
-      body: "- The first pre-order lap (Insider week) is open to Onwei Insiders only; the laps after it are open to everyone, and Insiders get their extra discount on top. A pre-order is paid in full when you order, and the price, discount and any gifts are shown in your bag and at checkout before you pay.\n- The pre-order discount and gifts live when you pay are locked in for that order.\n- We ship your pre-order as soon as it is ready. The expected date shown is an estimate.\n- You can cancel a pre-order any time before it ships, from My Account or by writing to us at support@onwei.in. We refund the amount you paid to your original payment method.",
+      body: "- The first pre-order lap (Insider week) is open to Onwei Insiders only; the laps after it are open to everyone, and Insiders get their extra discount on top. A pre-order is paid in full when you order (or, when offered at checkout, by cash on delivery or part payment), and the price, discount and any gifts are shown in your bag and at checkout before you pay.\n- The pre-order discount and gifts live when you pay are locked in for that order.\n- We ship your pre-order as soon as it is ready. The expected date shown is an estimate.\n- You can cancel a pre-order any time before it ships, from My Account or by writing to us at support@onwei.in. We refund the amount you paid online to your original payment method.",
     },
     {
       heading: "Shipping and delivery",
@@ -204,7 +204,7 @@ const REFUNDS: DefaultLegalPage = {
     },
     {
       heading: "Payment",
-      body: "Orders are paid online at checkout (cards, UPI, net banking and wallets through Razorpay). Pre-orders are paid in full when you order. When cash on delivery is offered, it is shown at checkout with any fee.",
+      body: "Orders are paid online at checkout (cards, UPI, net banking and wallets through Razorpay). When cash on delivery is offered, it is shown at checkout with any fee. Part payment, when offered, means you pay a small advance online to confirm the order and the rest in cash or UPI when it arrives. If the order is cancelled, or the parcel is refused at delivery and comes back to us, the advance is refunded in full to your original payment method.",
     },
     {
       heading: "Cancelling an order",

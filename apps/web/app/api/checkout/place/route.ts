@@ -18,7 +18,7 @@ import { metaEventIdField, sendMetaFromRequest } from "../../_lib/metaServer";
 
 const bodySchema = z.object({
   addressId: z.string().min(1).max(64),
-  paymentMethod: z.enum(["RAZORPAY", "COD"]),
+  paymentMethod: z.enum(["RAZORPAY", "COD", "PART_COD"]),
   expectedTotal: z.number().int().nonnegative(),
   email: z.string().trim().max(200).optional(),
   // "Send me offers and news on WhatsApp", optional and unticked by default.
@@ -74,7 +74,12 @@ export async function POST(request: Request) {
     customData: {
       currency: "INR",
       value: result.total / 100,
-      payment_method: result.paymentMethod === "COD" ? "cod" : "online",
+      payment_method:
+        result.paymentMethod === "COD"
+          ? "cod"
+          : result.paymentMethod === "PART_COD"
+            ? "part_cod"
+            : "online",
     },
   });
   if (result.paymentMethod === "COD") afterOrderConfirmed(result.orderId);

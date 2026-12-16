@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { codAllowedFor, getStoreSettings } from "@onwei/core";
+import { cashChoiceProblem, getStoreSettings } from "@onwei/core";
 import {
   PAYMENT_OTHER_WAY_TIP,
   paymentFailureMessage,
@@ -57,8 +57,12 @@ export default async function CheckoutFailedPage({
     ? minutesUntil(order.holdExpiresAt)
     : null;
   const preorder = order.preorder !== null;
+  // Full cash on delivery for this order, if it's switched on for its kind.
   const codOffered =
-    !preorder && codAllowedFor(settings, order.total - order.codFee);
+    cashChoiceProblem(settings, "COD", {
+      total: order.total - order.codFee + settings.codFee,
+      preorder,
+    }) === null;
   return (
     <CheckoutShell>
       <div className="grid grid-cols-1 gap-8 desk:grid-cols-[1fr_27.5rem] desk:gap-14">

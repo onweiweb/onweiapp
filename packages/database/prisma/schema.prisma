@@ -196,21 +196,21 @@ model Category {
 }
 
 model Product {
-  id          String        @id @default(cuid())
-  name        String
-  slug        String        @unique
-  categoryId  String
-  category    Category      @relation(fields: [categoryId], references: [id])
-  description String?
-  status      ProductStatus @default(DRAFT)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  deletedAt   DateTime?
+  id           String        @id @default(cuid())
+  name         String
+  slug         String        @unique
+  categoryId   String
+  category     Category      @relation(fields: [categoryId], references: [id])
+  description  String?
+  status       ProductStatus @default(DRAFT)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
   // Shop order (admin Products > Order on the shop, owner 2026-12-12): lower
   // comes first within its category; ties fall back to newest first.
-  shopPosition Int     @default(0)
+  shopPosition Int           @default(0)
   // "Onwei loves" pill on the card and product page photo.
-  onweiLoves   Boolean @default(false)
+  onweiLoves   Boolean       @default(false)
 
   // PDP content, all optional, shared across variants (doesn't vary by
   // size/color). `specs` is an ordered [{label, value}] array: the key set
@@ -441,6 +441,10 @@ model Order {
   paymentMethod           PaymentMethod  @default(RAZORPAY)
   insiderDiscount         Decimal        @default(0) @db.Decimal(10, 2)
   codFee                  Decimal        @default(0) @db.Decimal(10, 2)
+  // Part payment: what was asked online before a COD order is confirmed.
+  // Above 0 marks a part payment order (still paymentMethod COD; the
+  // courier collects total minus this).
+  codAdvance              Decimal        @default(0) @db.Decimal(10, 2)
   contactEmail            String?
   contactPhone            String?
   // Copy of the address as it was when ordered, so editing or deleting a
@@ -1002,69 +1006,69 @@ enum SiteMode {
 // page. A fixed id enforces the single row instead of a generic key-value
 // table, three knobs don't need that abstraction yet.
 model SiteSetting {
-  id                      String   @id @default("singleton")
-  siteMode                SiteMode @default(WAITLIST)
+  id                        String    @id @default("singleton")
+  siteMode                  SiteMode  @default(WAITLIST)
   // Countdown target on /waitlist and the gate the PREORDERS mode switch
   // gets flipped by hand around, not derived, an admin sets it directly.
-  launchAt                DateTime
+  launchAt                  DateTime
   // When everyone else (not just Insiders) can buy. Shown on the waitlist
   // page as "Everyone else gets in on ...". Null hides that line.
-  publicLaunchAt          DateTime?
+  publicLaunchAt            DateTime?
   // false swaps the /waitlist countdown for a "Coming soon" message.
-  showCountdown           Boolean  @default(true)
+  showCountdown             Boolean   @default(true)
   // Whether WaitlistEntry.phone accepts any valid international number or
   // only Indian mobile numbers, see packages/core/src/validation/phone.ts.
-  allowInternationalPhone Boolean  @default(true)
+  allowInternationalPhone   Boolean   @default(true)
   // true adds a "From the playbook" row to /ontheway and lets /journal pages
   // through the WAITLIST gate. Off by default.
-  showBlogOnWaitlist      Boolean  @default(false)
+  showBlogOnWaitlist        Boolean   @default(false)
   // Shows the "Find your wei" quiz box on the Shop all page. Off by default
   // (owner, 2026-12-10: the quiz isn't built yet).
-  showFindYourWei         Boolean  @default(false)
+  showFindYourWei           Boolean   @default(false)
   // Social links shown in apps/web's SiteFooter and WaitlistFooter, null
   // means "don't show this icon" rather than a dead "#" link, which is
   // what every one of these defaulted to before this field existed.
-  instagramUrl            String?
-  linkedinUrl             String?
-  facebookUrl             String?
-  youtubeUrl              String?
-  spotifyUrl              String?
+  instagramUrl              String?
+  linkedinUrl               String?
+  facebookUrl               String?
+  youtubeUrl                String?
+  spotifyUrl                String?
   // Contact Us page "For more support" block, null hides that line.
-  contactAddress          String?
-  contactPhone            String?
-  contactEmail            String?
+  contactAddress            String?
+  contactPhone              String?
+  contactEmail              String?
   // Legal details shown subtly in the footer and on Contact/Terms (Companies
   // Act s.12(3)(c) and Rule 26; Consumer Protection (E-Commerce) Rules 2020).
   // Each piece shows only when filled in (admin Settings).
-  companyName             String?
-  companyCin              String?
-  registeredAddress       String?
-  grievanceOfficerName    String?
-  grievanceOfficerTitle   String?
-  grievanceOfficerEmail   String?
-  grievanceOfficerPhone   String?
+  companyName               String?
+  companyCin                String?
+  registeredAddress         String?
+  grievanceOfficerName      String?
+  grievanceOfficerTitle     String?
+  grievanceOfficerEmail     String?
+  grievanceOfficerPhone     String?
   // Sign-in code switches (admin Settings > Sign-in codes, owner 2026-12-12).
   // Turn one off when its provider is failing; at least one stays on.
-  signInEmail             Boolean  @default(true)
-  signInSms               Boolean  @default(true)
-  signInWhatsapp          Boolean  @default(true)
+  signInEmail               Boolean   @default(true)
+  signInSms                 Boolean   @default(true)
+  signInWhatsapp            Boolean   @default(true)
   // Text of the pill on products marked in Products > Order on the shop.
-  pickBadgeLabel          String   @default("Onwei loves")
+  pickBadgeLabel            String    @default("Onwei loves")
   // Unused since 2026-12-10 (the trust strip moved to Category). Drop in the
   // post-launch clean-up migration.
-  trustHeading            String?
-  trustPoints             String[] @default([])
+  trustHeading              String?
+  trustPoints               String[]  @default([])
   // Reviews heading "Chosen by N+ everyday movers". Null shows no number.
-  moversCount             Int?
+  moversCount               Int?
   // Homepage "Designed to Move and Play" video, YouTube links. Desktop is
   // 16:9, mobile a 9:16 Short. Null shows the poster with no play button.
-  homeVideoDesktopUrl     String?
-  homeVideoMobileUrl      String?
+  homeVideoDesktopUrl       String?
+  homeVideoMobileUrl        String?
   // Collection "Shop all" page video, same rules as the homepage one.
   collectionVideoDesktopUrl String?
   collectionVideoMobileUrl  String?
-  updatedAt               DateTime @updatedAt
-  updatedByStaffId        String?
+  updatedAt                 DateTime  @updatedAt
+  updatedByStaffId          String?
 }
 
 // A message sent from the storefront's Contact Us form. Staff read and mark
@@ -1122,32 +1126,40 @@ enum WarrantyClaimStatus {
 // Shop rules staff set in admin Settings: delivery fee, cash on delivery and
 // returns. One row ("singleton"). Money in rupees, GST inclusive.
 model StoreSetting {
-  id                    String   @id @default("singleton")
-  freeShippingThreshold Decimal  @default(999) @db.Decimal(10, 2)
-  deliveryFee           Decimal  @default(99) @db.Decimal(10, 2)
-  codEnabled            Boolean  @default(true)
-  codFee                Decimal  @default(49) @db.Decimal(10, 2)
-  codMinOrder           Decimal? @db.Decimal(10, 2)
-  codMaxOrder           Decimal? @default(5000) @db.Decimal(10, 2)
+  id                     String   @id @default("singleton")
+  freeShippingThreshold  Decimal  @default(999) @db.Decimal(10, 2)
+  deliveryFee            Decimal  @default(99) @db.Decimal(10, 2)
+  codEnabled             Boolean  @default(true)
+  codFee                 Decimal  @default(49) @db.Decimal(10, 2)
+  codMinOrder            Decimal? @db.Decimal(10, 2)
+  codMaxOrder            Decimal? @default(5000) @db.Decimal(10, 2)
+  // Part payment (owner, 2026-12-16): pay a flat advance online, the rest
+  // in cash at the door. Each cash option has its own switch for normal
+  // orders and pre-orders. The COD min and max apply to both cash options.
+  partCodEnabled         Boolean  @default(false)
+  partCodAdvance         Decimal  @default(199) @db.Decimal(10, 2)
+  partCodFee             Decimal  @default(0) @db.Decimal(10, 2)
+  codPreorderEnabled     Boolean  @default(false)
+  partCodPreorderEnabled Boolean  @default(false)
   // How long stock and coupon uses are held while a payment is open.
-  paymentHoldMinutes    Int      @default(15)
-  returnWindowDays      Int      @default(7)
-  returnsAllowRefund    Boolean  @default(true)
-  returnsAllowExchange  Boolean  @default(true)
-  returnSaleItems       Boolean  @default(true)
-  returnReasons         String[] @default(["Wrong size", "Damaged or faulty", "Not as described", "Changed my mind", "Other"])
-  returnConditionNote   String   @default("Unused, with tags attached and in the original packaging.")
-  returnShippingNote    String   @default("We'll arrange a pickup from your address.")
+  paymentHoldMinutes     Int      @default(15)
+  returnWindowDays       Int      @default(7)
+  returnsAllowRefund     Boolean  @default(true)
+  returnsAllowExchange   Boolean  @default(true)
+  returnSaleItems        Boolean  @default(true)
+  returnReasons          String[] @default(["Wrong size", "Damaged or faulty", "Not as described", "Changed my mind", "Other"])
+  returnConditionNote    String   @default("Unused, with tags attached and in the original packaging.")
+  returnShippingNote     String   @default("We'll arrange a pickup from your address.")
   // The parcel sent to the delivery partner for an order: one box size, and
   // the weight used for an item whose product has no weight set.
-  parcelLengthCm        Decimal  @default(30) @db.Decimal(6, 1)
-  parcelWidthCm         Decimal  @default(25) @db.Decimal(6, 1)
-  parcelHeightCm        Decimal  @default(5) @db.Decimal(6, 1)
-  defaultItemWeightKg   Decimal  @default(0.3) @db.Decimal(6, 3)
+  parcelLengthCm         Decimal  @default(30) @db.Decimal(6, 1)
+  parcelWidthCm          Decimal  @default(25) @db.Decimal(6, 1)
+  parcelHeightCm         Decimal  @default(5) @db.Decimal(6, 1)
+  defaultItemWeightKg    Decimal  @default(0.3) @db.Decimal(6, 3)
   // Pre-order cash refunds keep the payment gateway fee (stated in the terms).
-  refundKeepsGatewayFee Boolean  @default(true)
-  updatedAt             DateTime @updatedAt
-  updatedByStaffId      String?
+  refundKeepsGatewayFee  Boolean  @default(true)
+  updatedAt              DateTime @updatedAt
+  updatedByStaffId       String?
 }
 
 // ---------------------------------------------------------------------------
@@ -1482,7 +1494,7 @@ model PreorderTier {
   giftLabel     String?
   // Insider week (owner, 2026-12-10): only Insiders can pre-order in this
   // lap, and its percent is their whole discount (no Insider % on top).
-  insidersOnly  Boolean  @default(false)
+  insidersOnly  Boolean          @default(false)
 
   @@unique([campaignId, position])
 }
@@ -1632,7 +1644,9 @@ enum PhotoFocus {
 model SitePhoto {
   slot             String     @id
   imageUrl         String
-  /** Phone version, for spots whose phone layout crops differently. */
+  /**
+   * Phone version, for spots whose phone layout crops differently.
+   */
   mobileImageUrl   String?
   altText          String?
   focus            PhotoFocus @default(CENTER)

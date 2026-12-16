@@ -51,6 +51,7 @@ const ORDER: WhatsAppValueKey[] = [
   "fullName",
   "orderNumber",
   "orderTotal",
+  "cashDue",
   "orderItems",
   "orderLink",
 ];

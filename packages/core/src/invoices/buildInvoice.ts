@@ -36,6 +36,8 @@ export interface InvoiceSource {
   orderNumber: string;
   orderDate: Date;
   paymentMethod: "RAZORPAY" | "COD";
+  /** Part payment: the advance paid online, paise (missing or 0 otherwise). */
+  codAdvance?: number;
   seller: {
     name: string;
     address: string | null;
@@ -99,6 +101,8 @@ export interface InvoiceSnapshot {
   orderNumber: string;
   orderDate: string;
   paymentMethod: "RAZORPAY" | "COD";
+  /** Part payment advance, rupees. Missing on invoices issued before it. */
+  codAdvance?: number;
   seller: InvoiceSource["seller"] & { stateName: string | null };
   buyer: InvoiceSource["buyer"] & { stateCode: string | null };
   placeOfSupply: string;
@@ -339,6 +343,7 @@ function frame(
     orderNumber: source.orderNumber,
     orderDate: source.orderDate.toISOString(),
     paymentMethod: source.paymentMethod,
+    ...(source.codAdvance ? { codAdvance: rupees(source.codAdvance) } : {}),
     seller: {
       ...source.seller,
       stateName: gstStateName(source.seller.stateCode),

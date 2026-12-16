@@ -19,7 +19,7 @@ export function PurchaseBeacon({
   eventId: string;
   /** Paise. */
   total: number;
-  paymentMethod: "RAZORPAY" | "COD";
+  paymentMethod: "RAZORPAY" | "COD" | "PART_COD";
   /** What Meta hears: value, products, order kind (same as our server). */
   metaParams: Record<string, unknown>;
 }) {

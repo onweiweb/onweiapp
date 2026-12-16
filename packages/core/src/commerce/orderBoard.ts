@@ -33,6 +33,8 @@ export interface BoardOrderInput {
   paidAt: Date | null;
   codCollectedAt: Date | null;
   total: Num;
+  /** Part payment advance (0 or missing otherwise). */
+  codAdvance?: Num;
   courierName: string | null;
   trackingNumber: string | null;
   /** Pre-orders: when deliveries start (the campaign's expected ship date). */
@@ -48,13 +50,24 @@ export function paymentLabel(order: BoardOrderInput): BoardLabel {
   );
   const total = num(order.total);
   if (order.paymentMethod === "COD") {
+    const part = order.codAdvance !== undefined && num(order.codAdvance) > 0;
+    if (part && !order.paidAt)
+      return order.status === "PENDING"
+        ? { text: "Waiting for advance", tone: "pending" }
+        : { text: "Not paid", tone: "pending" };
     if (order.status === "CANCELLED")
-      return { text: "Nothing to collect", tone: "pending" };
+      return part && refunded === 0
+        ? { text: "Advance to refund", tone: "problem" }
+        : part
+          ? { text: "Refunded", tone: "active" }
+          : { text: "Nothing to collect", tone: "pending" };
     if (order.status === "REFUNDED" || refunded > 0)
       return { text: "Refunded", tone: "active" };
     if (order.codCollectedAt)
       return { text: "Cash collected", tone: "success" };
-    return { text: "Cash on delivery, due", tone: "pending" };
+    return part
+      ? { text: "Part paid, cash due", tone: "pending" }
+      : { text: "Cash on delivery, due", tone: "pending" };
   }
   if (!order.paidAt) {
     return order.status === "PENDING"
