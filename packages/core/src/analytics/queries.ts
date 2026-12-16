@@ -332,6 +332,64 @@ export function getEngagement(
   })();
 }
 
+// ---------------------------------------------------------- cookie choices
+
+export interface CookieChoices {
+  /** Visits where Okay was tapped on the cookie bar. */
+  accepted: number;
+  /** Visits where Decline was tapped. */
+  declined: number;
+}
+
+/** Taps on the cookie bar's buttons, counted once per visit (last tap wins). */
+export function getCookieChoices(
+  opts: AnalyticsQueryOptions,
+): Promise<CookieChoices> {
+  const s = scopeFor(opts);
+  return (async () => {
+    const rows = await s.run(
+      `SELECT choice, count() FROM (SELECT properties.visit_id AS sid, argMax(properties.choice, timestamp) AS choice FROM events WHERE event = 'cookie_choice' AND ${s.where} GROUP BY sid) GROUP BY choice`,
+    );
+    const out: CookieChoices = { accepted: 0, declined: 0 };
+    for (const r of rows) {
+      if (r[0] === "accepted") out.accepted = num(r[1]);
+      else if (r[0] === "declined") out.declined = num(r[1]);
+    }
+    return out;
+  })();
+}
+
+// ------------------------------------------------------------- page speed
+
+export interface PageReadySummary {
+  /** Typical (median) ms from opening a page until it answers taps, phones only. 0 when unknown. */
+  phoneMedianMs: number;
+  /** The slowest tenth of phone page loads take at least this long. */
+  phoneSlowMs: number;
+  /** Same median inside Instagram's or Facebook's own browser. */
+  inAppMedianMs: number;
+  phoneLoads: number;
+}
+
+export function getPageReady(
+  opts: AnalyticsQueryOptions,
+): Promise<PageReadySummary> {
+  const s = scopeFor(opts);
+  return (async () => {
+    const rows = await s.run(
+      `SELECT quantile(0.5)(ms), quantile(0.9)(ms), quantileIf(0.5)(ms, in_app IN ('instagram', 'facebook')), count() FROM (SELECT toFloat(properties.ms) AS ms, properties.in_app AS in_app FROM events WHERE event = 'page_ready' AND properties.$device_type = 'Mobile' AND ${s.where})`,
+    );
+    const r = rows[0] ?? [];
+    const loads = num(r[3]);
+    return {
+      phoneMedianMs: loads ? Math.round(num(r[0])) : 0,
+      phoneSlowMs: loads ? Math.round(num(r[1])) : 0,
+      inAppMedianMs: Math.round(num(r[2])),
+      phoneLoads: loads,
+    };
+  })();
+}
+
 // -------------------------------------------------------------- top pages
 
 export interface TopPageRow {

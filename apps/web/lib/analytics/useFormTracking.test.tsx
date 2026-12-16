@@ -13,7 +13,7 @@ const FIELDS = ["name", "email", "phone"] as const;
 
 beforeEach(() => {
   capture.mockReset();
-  markAnalyticsReady();
+  markAnalyticsReady({ capture } as never);
 });
 
 const names = () => capture.mock.calls.map((c) => c[0]);

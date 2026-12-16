@@ -58,7 +58,7 @@ export function ProductCard({
             src={product.image?.url}
             alt={product.image?.altText ?? product.name}
             fill
-            sizes="282px"
+            sizes="(min-width: 768px) 282px, 230px"
             loading={eager ? "eager" : "lazy"}
             className="object-contain p-6 desk:p-0"
           />

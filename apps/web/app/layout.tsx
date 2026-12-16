@@ -18,7 +18,6 @@ import { CartDrawer } from "./_components/commerce/CartDrawer";
 import { EntryPopup } from "./_components/commerce/EntryPopup";
 import { PreorderPopupSlot } from "./_components/preorder/PreorderPopupSlot";
 import { NavigationLoader } from "./_components/NavigationLoader";
-import { WarmPages } from "./_components/WarmPages";
 import { WebVitals } from "./_components/WebVitals";
 import { DragScroll } from "./_components/DragScroll";
 import { Suspense } from "react";
@@ -70,6 +69,10 @@ const summerMood = localFont({
   src: "../public/fonts/summer-mood/SummerMood.woff2",
   variable: "--font-caveat",
   display: "swap",
+  // Only small handwritten notes use it, mostly below the first screen, so
+  // it no longer holds up every page's first download on phones (41KB,
+  // 2026-12-16). It still loads as soon as a page shows one.
+  preload: false,
 });
 
 // metadataBase lets every route below use a relative path for URL-based
@@ -123,7 +126,6 @@ export default function RootLayout({
         <AnalyticsProvider />
         <WebVitals />
         <DragScroll />
-        <WarmPages />
         <MetaPixel />
         <CookieBanner />
         {/* Staff previewing unpublished Site text only. */}

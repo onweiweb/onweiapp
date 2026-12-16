@@ -12,6 +12,7 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "test:e2e": "playwright test",
+    "speed:phone": "node e2e/phone-speed.mjs",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "postinstall": "npm run db:generate",

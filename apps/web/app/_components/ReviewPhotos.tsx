@@ -2,8 +2,15 @@
 
 import { useState } from "react";
 import Image from "@/_components/ScaledImage";
-import { PhotoViewer } from "@/_components/PhotoViewer";
+import dynamic from "next/dynamic";
 import { track } from "../../lib/analytics/track";
+
+// The full-screen viewer (and its zoom library) loads only when a photo is
+// opened, not with the page (2026-12-16: phones waited on it before taps worked).
+const PhotoViewer = dynamic(
+  () => import("@/_components/PhotoViewer").then((m) => m.PhotoViewer),
+  { ssr: false },
+);
 
 const VIDEO = /\.(mp4|webm|mov)(\?|$)/i;
 

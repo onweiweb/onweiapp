@@ -13,7 +13,7 @@ describe("track", () => {
     const { track, markAnalyticsReady } = await import("./track");
     track("scroll_depth", { depth: 25 });
     expect(capture).not.toHaveBeenCalled();
-    markAnalyticsReady();
+    markAnalyticsReady({ capture } as never);
     expect(capture).toHaveBeenCalledWith("scroll_depth", { depth: 25 });
     track("scroll_depth", { depth: 50 });
     expect(capture).toHaveBeenCalledTimes(2);
@@ -22,13 +22,13 @@ describe("track", () => {
   it("keeps at most 20 early events", async () => {
     const { track, markAnalyticsReady } = await import("./track");
     for (let i = 0; i < 30; i++) track("scroll_depth", { depth: 25 });
-    markAnalyticsReady();
+    markAnalyticsReady({ capture } as never);
     expect(capture).toHaveBeenCalledTimes(20);
   });
 
   it("sends a report made just before a page reload at once, as a beacon", async () => {
     const { track, markAnalyticsReady } = await import("./track");
-    markAnalyticsReady();
+    markAnalyticsReady({ capture } as never);
     track(
       "slow_navigation",
       {

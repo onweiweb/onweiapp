@@ -294,6 +294,10 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 - React error #441 in the browser is the generic "server component failed"; read the Vercel runtime logs
   (`/v1/projects/<id>/deployments/<dpl>/runtime-logs`, streams live only, token `VERCEL_TOKEN` in `.env`).
 
+- Phone speed (2026-12-16): until a page's scripts arrive, a tap reloads the whole page, so the first download decides
+  how "frozen" phones feel. Never import `posthog-js` (or any big library) at the top of a shared module, React preloads
+  the first 10 non-lazy `<img>` ahead of the scripts (so `ScaledImage` sends `loading="eager"` at low priority), and only
+  a page's top photo gets `priority`. Check with `npm run speed:phone`.
 - A `div.contents` wrapper has no box (width 0): code that measures a row's children must look through it.
 - Lightning CSS turns `color-mix(... currentColor ...)` into a solid `currentColor` fallback for old browsers. Put
   color-mix in a custom property (`--ui-tint`) so old browsers drop it instead of painting a solid block.

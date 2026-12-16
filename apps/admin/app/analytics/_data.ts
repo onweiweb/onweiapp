@@ -2,6 +2,8 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import {
   getBlogReport,
+  getCookieChoices,
+  getPageReady,
   getDeviceSplit,
   getJourneys,
   getProductInterest,
@@ -96,6 +98,8 @@ export const topPages = cachedReport("top-pages", getTopPages);
 export const forms = cachedReport("forms", getFormFunnels);
 export const locations = cachedReport("locations", getLocations);
 export const blog = cachedReport("blog", getBlogReport);
+export const cookieChoices = cachedReport("cookie-choices", getCookieChoices);
+export const pageReady = cachedReport("page-ready", getPageReady);
 
 // Shop and journeys view (owner, 2026-12-11).
 export const funnelAll = cachedReport("funnel-all", (o) =>

@@ -66,8 +66,7 @@ function HeroSection({
         <div className="relative flex h-[29.6875rem] w-full flex-col justify-end gap-[1.125rem] overflow-hidden rounded-[1.25rem] px-6 py-24 desk:h-[39.6875rem] desk:gap-8 desk:rounded-[1.875rem] desk:px-14">
           <SitePhoto
             photo={photos["home.hero.pickleball"]}
-            priority
-            sizes="((min-width: 768px)) 45vw, 100vw"
+            sizes="(min-width: 768px) 45vw, 100vw"
           />
           <div className="absolute inset-0 bg-black/30" />
           {/* Client feedback 2026-11-16: the stamp on this banner too. */}
@@ -141,9 +140,11 @@ function HeroSection({
             right, underline under "own way", arrow and script bottom right.
             Client feedback 2026-11-16: Pilates comes first (order-first). */}
         <div className="relative order-first flex h-[29.6875rem] w-full flex-col justify-end gap-6 overflow-hidden rounded-[1.25rem] px-6 py-24 desk:h-[39.6875rem] desk:gap-8 desk:rounded-[1.875rem] desk:px-14">
+          {/* Shown first (order-first), so this is the photo to load first. */}
           <SitePhoto
             photo={photos["home.hero.pilates"]}
-            sizes="((min-width: 768px)) 45vw, 100vw"
+            priority
+            sizes="(min-width: 768px) 45vw, 100vw"
           />
           <div className="absolute inset-0 bg-black/30" />
           <Image

@@ -19,7 +19,16 @@ export interface AnalyticsEvents {
   submit_failed: { form_name: string; error: string };
   form_abandoned: { form_name: string; last_field: string };
 
-  // Speed (lib/analytics/speed.ts). Only slow cases are sent.
+  /** The visitor tapped Okay or Decline on the cookie bar. */
+  cookie_choice: { choice: "accepted" | "declined" };
+
+  // Speed (lib/analytics/speed.ts). Only slow cases are sent, except
+  // page_ready, sent once per page load.
+  /**
+   * How long after the link was opened this page started answering taps
+   * (before then a tap reloads the whole page). Once per full page load.
+   */
+  page_ready: { ms: number; page_path: string; connection: string };
   /** A tap on a link took over 3s to show the next page, or never did. */
   slow_navigation: {
     from_path: string;

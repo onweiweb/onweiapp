@@ -2,10 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ProductImage } from "@/_components/ProductImage";
-import { PhotoViewer } from "@/_components/PhotoViewer";
+import dynamic from "next/dynamic";
 import { PickBadge } from "@/_components/PickBadge";
 import type { ProductImageDTO } from "@onwei/core";
 import { track } from "../../lib/analytics/track";
+
+// The full-screen viewer (and its zoom library) loads only when a photo is
+// opened, not with the page (2026-12-16: phones waited on it before taps worked).
+const PhotoViewer = dynamic(
+  () => import("@/_components/PhotoViewer").then((m) => m.PhotoViewer),
+  { ssr: false },
+);
 
 // Figma (frame "PDP_draft 2", node 759:3026 "Img") only specs the static
 // layout, 3 thumbnails + 1 large image, with no click/active state
@@ -184,8 +191,10 @@ export function ProductGallery({
                   alt={image?.altText ?? productName}
                   fill
                   sizes="100vw"
-                  // In a sideways row, so lazy loading would never fire.
+                  // In a sideways row, so lazy loading would never fire. The
+                  // first photo is the top of the page: it loads first.
                   loading="eager"
+                  priority={index === 0}
                   className="object-contain p-6"
                 />
                 {image ? <ZoomBadge /> : null}

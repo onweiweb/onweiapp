@@ -175,17 +175,26 @@ export function VisitorsSection({ scope }: { scope: ReportScope }) {
       title="Visitors"
       help={(at) => `Numbers fetched at ${fetchedAtLabel(at)}.`}
       load={async () => {
-        const [traffic, engagement] = await Promise.all([
+        const [traffic, engagement, cookies] = await Promise.all([
           report.traffic(scope),
           report.engagement(scope),
+          report.cookieChoices(scope),
         ]);
         return {
-          data: { traffic: traffic.data, engagement: engagement.data },
-          fetchedAt: Math.min(traffic.fetchedAt, engagement.fetchedAt),
+          data: {
+            traffic: traffic.data,
+            engagement: engagement.data,
+            cookies: cookies.data,
+          },
+          fetchedAt: Math.min(
+            traffic.fetchedAt,
+            engagement.fetchedAt,
+            cookies.fetchedAt,
+          ),
         };
       }}
     >
-      {({ traffic, engagement }) => {
+      {({ traffic, engagement, cookies }) => {
         // One day picked: the bars are hours, otherwise days.
         const hourly = Boolean(scope.day);
         const rows = hourly
@@ -217,6 +226,28 @@ export function VisitorsSection({ scope }: { scope: ReportScope }) {
                 label="Visits"
                 value={formatNumber(engagement.visits)}
                 hint="One visit is one stay on the site."
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Stat
+                label="Accepted cookies"
+                value={formatNumber(cookies.accepted)}
+                hint="Visits where someone tapped Okay on the cookie bar."
+              />
+              <Stat
+                label="Declined cookies"
+                value={formatNumber(cookies.declined)}
+                hint="Visits where someone tapped Decline. Meta ads can't see these visitors."
+              />
+              <Stat
+                label="Didn't choose"
+                value={formatNumber(
+                  Math.max(
+                    engagement.visits - cookies.accepted - cookies.declined,
+                    0,
+                  ),
+                )}
+                hint="Visits that ignored the bar or chose on an earlier visit. Ads still count them, the same as Okay. Counting started on 16 Dec 2026."
               />
             </div>
             {rows.length > 0 ? (
@@ -360,10 +391,32 @@ export function EngagementSection({ scope }: { scope: ReportScope }) {
     <ReportSection
       title="How people use the site"
       help="A bounce is a visit that opened one page and did nothing else: no scrolling, tapping or typing."
-      load={() => report.engagement(scope)}
+      load={async () => {
+        const [engagement, speed] = await Promise.all([
+          report.engagement(scope),
+          report.pageReady(scope),
+        ]);
+        return {
+          data: { ...engagement.data, speed: speed.data },
+          fetchedAt: Math.min(engagement.fetchedAt, speed.fetchedAt),
+        };
+      }}
     >
       {(e) => (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          <Stat
+            label="Page ready on phones"
+            value={
+              e.speed.phoneLoads
+                ? `${(e.speed.phoneMedianMs / 1000).toFixed(1)}s`
+                : "-"
+            }
+            hint={
+              e.speed.phoneLoads
+                ? `Typical wait on a phone before a page answers taps. Aim for under 3s. Slowest 1 in 10: ${(e.speed.phoneSlowMs / 1000).toFixed(1)}s. Inside Instagram or Facebook: ${e.speed.inAppMedianMs ? `${(e.speed.inAppMedianMs / 1000).toFixed(1)}s` : "no visits yet"}.`
+                : "Typical wait after opening a page on a phone before taps work. Counting started on 16 Dec 2026."
+            }
+          />
           <Stat label="Bounce rate" value={formatPercent(e.bounceRate)} />
           <Stat
             label="Average time on site"

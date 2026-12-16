@@ -8,7 +8,9 @@ vi.mock("@onwei/database", () => ({
 import { AnalyticsUnavailableError, runHogql } from "./posthogClient";
 import {
   getBlogReport,
+  getCookieChoices,
   getEngagement,
+  getPageReady,
   getFormFunnels,
   getLocations,
   getShopFunnel,
@@ -188,6 +190,42 @@ describe("posthog queries", () => {
       typicalScrollPercent: 62,
       typicalSecondsToFirstInteraction: 3.4,
     });
+  });
+
+  it("counts cookie bar choices per visit", async () => {
+    const fetchImpl = mockFetch([
+      ["accepted", 40],
+      ["declined", 7],
+    ]);
+    expect(await getCookieChoices({ days: 7, config, fetchImpl })).toEqual({
+      accepted: 40,
+      declined: 7,
+    });
+    const [, init] = fetchImpl.mock.calls[0] as [string, { body: string }];
+    const body = JSON.parse(init.body);
+    expect(body.query.query).toContain("event = 'cookie_choice'");
+  });
+
+  it("reads typical phone page-ready times, zero with no loads", async () => {
+    expect(
+      await getPageReady({
+        days: 7,
+        config,
+        fetchImpl: mockFetch([[2400.4, 6100, 3900, 120]]),
+      }),
+    ).toEqual({
+      phoneMedianMs: 2400,
+      phoneSlowMs: 6100,
+      inAppMedianMs: 3900,
+      phoneLoads: 120,
+    });
+    expect(
+      await getPageReady({
+        days: 7,
+        config,
+        fetchImpl: mockFetch([[0, 0, 0, 0]]),
+      }),
+    ).toMatchObject({ phoneMedianMs: 0, phoneLoads: 0 });
   });
 
   it("builds a form funnel and where people left", async () => {

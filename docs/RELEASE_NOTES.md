@@ -9,6 +9,22 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-16: Faster pages on phones, cookie choice counts (not live yet)
+
+Shoppers kept reporting that taps on phones froze for seconds. The cause: a phone needed about 6 seconds to download and
+start each page, and any tap before that reloaded the whole page, so it froze again.
+
+**For shoppers:** pages answer taps sooner. On a mid-range Android phone with a weak 4G signal, the homepage went from
+6.1s to 3.9s; on normal 4G from 2.6s to 1.7s. Analytics now loads after the page, the photo zoom loads when a photo is
+opened, photos in sideways rows no longer jump ahead of the page itself, and the homepage loads the Pilates banner (the
+one on top) first instead of the Pickleball one.
+
+**For staff (admin, Visitors):** the Visitors box shows how many visits tapped Okay or Decline on the cookie bar, and
+"How people use the site" shows "Page ready on phones" (the typical wait before taps work). Both start counting from
+this release.
+
+**For the team:** check "Page ready on phones" after a few days. Point Meta ads at `https://www.onwei.in/...`.
+
 ## 2026-12-16: Meta ads tracking page, product catalog for Meta, WhatsApp "Finish your order" (live, a3d6813)
 
 **For the marketing team:**

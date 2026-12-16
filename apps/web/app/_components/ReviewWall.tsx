@@ -20,7 +20,11 @@ const TONES = ["purple", "purple", "dark"] as const;
 function PhotoTile({ photo }: { photo: ResolvedSitePhoto }) {
   return (
     <div className="relative h-[19.8125rem] w-[21.9375rem] shrink-0 overflow-hidden rounded-[1.875rem] desk:h-[26.8125rem] desk:w-[31.125rem]">
-      <SitePhoto photo={photo} sizes="498px" loading="eager" />
+      <SitePhoto
+        photo={photo}
+        sizes="(min-width: 768px) 498px, 351px"
+        loading="eager"
+      />
     </div>
   );
 }

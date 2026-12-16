@@ -1,7 +1,12 @@
-import posthog from "posthog-js";
 import type { AnalyticsEventName, AnalyticsEvents } from "./events";
 
-let ready = false;
+// Only the type: the PostHog library itself is loaded later by
+// AnalyticsProvider and handed over in markAnalyticsReady. Importing it here
+// put about 100KB in every page's first download, so phones could not tap
+// anything for seconds (2026-12-16).
+type Client = Pick<(typeof import("posthog-js"))["default"], "capture">;
+
+let client: Client | null = null;
 // Events sent before analytics finished starting (it boots after the first
 // paint), sent once it's ready. Capped so a page without analytics never
 // grows it.
@@ -17,6 +22,8 @@ export interface TrackOptions {
 }
 
 function send(event: string, props: object, options: TrackOptions = {}) {
+  const posthog = client;
+  if (!posthog) return;
   try {
     if (options.beforeUnload) {
       posthog.capture(event, props, {
@@ -31,8 +38,8 @@ function send(event: string, props: object, options: TrackOptions = {}) {
   }
 }
 
-export function markAnalyticsReady() {
-  ready = true;
+export function markAnalyticsReady(posthog: Client) {
+  client = posthog;
   for (const [event, props, options] of early.splice(0)) {
     send(event, props, options);
   }
@@ -44,6 +51,6 @@ export function track<E extends AnalyticsEventName>(
   props: AnalyticsEvents[E],
   options: TrackOptions = {},
 ) {
-  if (ready) send(event, props, options);
+  if (client) send(event, props, options);
   else if (early.length < EARLY_MAX) early.push([event, props, options]);
 }

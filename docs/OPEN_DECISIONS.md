@@ -165,8 +165,13 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   with Meta, Connect now" alone. Owner to run `update-privacy-meta.ts --apply` on prod (Privacy page Meta text). WhatsApp
   "Finish your order": submit the drafted template (Marketing) in Gupshup, then switch it on in admin. Google Ads
   purchase tracking needs the owner's conversion ID.
-- **Phone page stalls:** shoppers saw 30 to 50s page changes on phones (2026-12-11), cause unknown. A 6s full-reload
-  fallback is live; read `slow_navigation`, `slow_request` and `web_vital` in PostHog to find the cause.
+- **Phone page stalls:** cause found 2026-12-16: phones took about 6s to download and start a page (1.2MB first
+  load), and every tap before that reloads the whole page. First load cut (see `docs/FEATURES.md`, Phone speed). Check
+  admin Visitors, "Page ready on phones", a few days after release; if the median is still over 3s, next steps are lazy
+  photos in sideways rows and smaller hero photos. Owner: point Meta ads at `https://www.onwei.in/...` (not
+  `onwei.in`), which saves every ad visitor a redirect.
+- **Partial COD:** a shopper asked for it (2026-12-16). Not decided: the advance amount, which orders, and what happens
+  to the advance if the parcel is refused.
 - **GST invoicing:** built 2026-12-14 (admin Invoices), off until the owner sets it up. To go live: add the GSTIN (its
   first two digits set the business state), fill HSN codes and GST rates (Invoices > HSN and GST per product; rates
   given: yoga mats 18%, pickleball 5%), check Preview, then tick "Make invoices for orders". Defaults the CA should

@@ -35,8 +35,13 @@ its safety rules is `docs/COMMERCE_BUILD_PLAN.md`.
 - Panels use one round chevron tab, `EdgeTab`; phone pop-ups close with `SheetHandle`.
 - Loading: `NavigationLoader` shows a thin top bar and a `SquiggleLoader` pill from tap to arrival (120ms delay,
   `data-no-loader` opts out); after 6s it hides and loads the page fully. The page is never faded. `loading.tsx`
-  placeholders (`LoadingBlocks`) for account, order, checkout and search. `WarmPages` prefetches the shops and header and
-  footer links when idle (not on Data Saver or 2G).
+  placeholders (`LoadingBlocks`) for account, order, checkout and search. No extra background prefetching (`WarmPages`
+  was removed 2026-12-16: it competed with the first load on phones).
+- Phone speed: until a page's scripts arrive, a tap reloads the whole page, so the first download is kept small.
+  PostHog loads after the page's `load` event (`track.ts` never imports `posthog-js` itself), `PhotoViewer` loads when
+  opened, Summer Mood isn't preloaded, and `ScaledImage` sends `loading="eager"` photos at low priority (React otherwise
+  preloads the first 10 eager images ahead of the scripts). Only the top photo of a page uses `priority`. Check with
+  `npm run speed:phone -- <base> <path> [4g|slow]`; aim for under 3s on 4g.
 - Shopper dates use ordinals ("10th-15th Dec", core `dates/ordinalDates.ts`, `@onwei/core/dates`); a pre-order ship date
   shown to shoppers is never in the past (`shopperShipDate`). Admin, emails and WhatsApp keep their own formats.
 - Site photos: about 16 photos are replaceable in admin Website content > Site photos (`SITE_PHOTO_SLOTS`, core
@@ -167,11 +172,14 @@ PostHog Cloud (US, project 649503), cookieless. Privacy notes in `docs/SECURITY_
   `visit_id`, first-touch `ft_utm_*` / `ft_referrer_host`. Events go through the `/ingest` rewrite. Nothing loads without
   `NEXT_PUBLIC_POSTHOG_KEY`. Every event carries `in_app` (instagram, facebook, webview, none).
 - Add an event: declare it in `apps/web/lib/analytics/events.ts`, then `track()` or `<TrackView>`. Forms use
-  `useFormTracking(name, FIELDS)`. Speed events (slow cases only): `slow_navigation`, `slow_request`, `web_vital`.
+  `useFormTracking(name, FIELDS)`. Speed events (slow cases only): `slow_navigation`, `slow_request`, `web_vital`;
+  `page_ready` (ms until the page answers taps) is sent on every full page load. `cookie_choice` (accepted or declined)
+  when the cookie bar's buttons are tapped.
 - Read side: core `analytics/` (`posthogClient`, `queries`, `attribution`, `utmBuilder`, `sourceLabels`,
   `salesReports`, `range`). Filter by `properties.environment`; use `properties.visit_id`, not `$session_id`.
 - Admin Visitors (`/analytics`, `waitlist:view`): Visitors and Shop and journeys tabs; Today, Yesterday, Pick a day
-  (`?day=`, India time, per-hour chart) or last 7/30/90 days. Reports cached 60s in production (`_data.ts`), none in
+  (`?day=`, India time, per-hour chart) or last 7/30/90 days. Visitors shows cookie bar choices per visit (accepted,
+  declined, didn't choose); How people use the site shows "Page ready on phones" (median, slowest 10%, in-app). Reports cached 60s in production (`_data.ts`), none in
   dev; "Refresh numbers" limited to 6 a minute. Link builder at `/analytics/links` saves `TrackedLink` rows. With a page
   filter on, signup columns hide. UTM values are slugified on both sides before matching.
 - Orders save the buying visit's source (`utmSource`, `referrerHost`, `landingPage`) for sales by source.

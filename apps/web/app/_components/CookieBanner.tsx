@@ -8,6 +8,7 @@ import {
   resetCookieChoice,
   saveCookieChoice,
 } from "../../lib/analytics/consent";
+import { track } from "../../lib/analytics/track";
 
 /**
  * Cookie choice bar (owner-approved layout, 2026-11-30: thin bar fixed at the
@@ -42,14 +43,20 @@ export function CookieBanner() {
         <div className="flex shrink-0 gap-2">
           <button
             type="button"
-            onClick={() => saveCookieChoice("denied")}
+            onClick={() => {
+              saveCookieChoice("denied");
+              track("cookie_choice", { choice: "declined" });
+            }}
             className="flex h-10 flex-1 items-center justify-center rounded-full border border-onwei-blue px-6 font-grotesk text-[length:max(0.8125rem,12px)] uppercase tracking-[0.04em] text-onwei-blue desk:flex-none"
           >
             Decline
           </button>
           <button
             type="button"
-            onClick={() => saveCookieChoice("granted")}
+            onClick={() => {
+              saveCookieChoice("granted");
+              track("cookie_choice", { choice: "accepted" });
+            }}
             className="flex h-10 flex-1 items-center justify-center rounded-full bg-onwei-blue px-6 font-grotesk text-[length:max(0.8125rem,12px)] uppercase tracking-[0.04em] text-onwei-green desk:flex-none"
           >
             Okay
