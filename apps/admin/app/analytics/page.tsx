@@ -1,12 +1,16 @@
 import { LinkButton, PageHeader } from "../_components/ui";
 import { Suspense } from "react";
 import {
+  OLDEST_ANALYTICS_DAY_BACK,
   PAGE_TYPES,
+  istDate,
+  parseAnalyticsDay,
   type AnalyticsRangeDays,
   type PageFilter,
 } from "@onwei/core";
 import {
   AnalyticsShell,
+  DayPicker,
   FilterLink,
   RefreshButton,
   ReportArea,
@@ -51,6 +55,16 @@ function parsePage(
   return { kind: "all" };
 }
 
+/** "Wed, 16 Dec" for the line under the filters. */
+function dayLabel(day: string) {
+  return new Date(`${day}T00:00:00+05:30`).toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}
+
 function timeNow() {
   return new Date().toLocaleTimeString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -68,6 +82,7 @@ export default async function AnalyticsPage({
 }: {
   searchParams: Promise<{
     days?: string;
+    day?: string;
     type?: string;
     path?: string;
     view?: string;
@@ -77,6 +92,12 @@ export default async function AnalyticsPage({
   await requirePageSession("waitlist:view");
   const params = await searchParams;
   const days = parseDays(params.days);
+  // One day (owner, 2026-12-16): Today, Yesterday or any picked date. It
+  // wins over the 7/30/90 day range while set.
+  const day = parseAnalyticsDay(params.day);
+  const today = istDate();
+  const yesterday = istDate(new Date(), 1);
+  const range = { days, day };
   const page = parsePage(params.type, params.path);
   // Shop and journeys (owner, 2026-12-11) sits beside the visitor reports.
   const shopView = params.view === "shop";
@@ -94,10 +115,11 @@ export default async function AnalyticsPage({
       return null;
     }
   })();
-  const scope = { days, page, ownHost };
-  const scopeKey = JSON.stringify([days, page]);
+  const scope = { days, day, page, ownHost };
+  const scopeKey = JSON.stringify([days, day, page]);
 
   const activeType = page.kind === "pageType" ? page.value : undefined;
+  const pathFilter = page.kind === "path" ? page.value : undefined;
 
   return (
     <AnalyticsShell>
@@ -117,10 +139,10 @@ export default async function AnalyticsPage({
           className="flex gap-1 border-b border-onwei-blue/10"
         >
           {[
-            { label: "Visitors", href: hrefFor(days), current: !shopView },
+            { label: "Visitors", href: hrefFor(range), current: !shopView },
             {
               label: "Shop and journeys",
-              href: shopHref(days),
+              href: shopHref(range),
               current: shopView,
             },
           ].map((tab) => (
@@ -139,21 +161,43 @@ export default async function AnalyticsPage({
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <nav aria-label="Time range" className="flex flex-wrap gap-1.5">
-              {RANGES.map((r) => (
-                <FilterLink
-                  key={r.days}
-                  href={
-                    shopView
-                      ? shopHref(r.days, split)
-                      : hrefFor(r.days, activeType)
-                  }
-                  current={r.days === days}
-                  className={`flex items-center gap-2 rounded-[30px] px-3 py-1 text-[13px] ${r.days === days ? "bg-onwei-blue text-onwei-beige" : "border border-onwei-blue/25"}`}
-                >
-                  {r.label}
-                </FilterLink>
-              ))}
+              {[
+                { key: "today", label: "Today", days, day: today },
+                { key: "yesterday", label: "Yesterday", days, day: yesterday },
+                ...RANGES.map((r) => ({
+                  key: String(r.days),
+                  label: r.label,
+                  days: r.days,
+                  day: null,
+                })),
+              ].map((r) => {
+                const current = r.day ? r.day === day : !day && r.days === days;
+                return (
+                  <FilterLink
+                    key={r.key}
+                    href={
+                      shopView
+                        ? shopHref(r, split)
+                        : hrefFor(r, activeType, pathFilter)
+                    }
+                    current={current}
+                    className={`flex items-center gap-2 rounded-[30px] px-3 py-1 text-[13px] ${current ? "bg-onwei-blue text-onwei-beige" : "border border-onwei-blue/25"}`}
+                  >
+                    {r.label}
+                  </FilterLink>
+                );
+              })}
             </nav>
+            <DayPicker
+              value={day && day !== today && day !== yesterday ? day : null}
+              min={istDate(new Date(), OLDEST_ANALYTICS_DAY_BACK)}
+              max={today}
+              hrefTemplate={
+                shopView
+                  ? shopHref({ days, day: "__DAY__" }, split)
+                  : hrefFor({ days, day: "__DAY__" }, activeType, pathFilter)
+              }
+            />
             <span
               className="text-xs text-onwei-blue/60"
               data-testid="analytics-showing"
@@ -165,7 +209,13 @@ export default async function AnalyticsPage({
                   ? page.value
                   : (PAGE_TYPES.find((p) => p.value === activeType)?.label ??
                     "all pages")}
-              , last {days} days. Page loaded at {timeNow()}.
+              ,{" "}
+              {day
+                ? day === today
+                  ? `today (${dayLabel(day)}, so far)`
+                  : dayLabel(day)
+                : `last ${days} days`}
+              . Page loaded at {timeNow()}.
             </span>
             <div className="ml-auto flex items-center gap-2">
               <RefreshButton />
@@ -181,7 +231,7 @@ export default async function AnalyticsPage({
                 return (
                   <FilterLink
                     key={p.value ?? "all"}
-                    href={hrefFor(days, p.value)}
+                    href={hrefFor(range, p.value)}
                     current={active}
                     className={`flex items-center gap-2 rounded-[30px] px-3 py-1 text-[13px] ${active ? "bg-onwei-purple text-onwei-white" : "border border-onwei-blue/25"}`}
                   >

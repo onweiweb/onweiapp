@@ -155,6 +155,20 @@ export async function ReportSection<T>({
   );
 }
 
+/** "09" as "9 am to 10 am". */
+function hourLabel(hour: string): string {
+  const h = Number(hour);
+  const name = (n: number) =>
+    n === 0 || n === 24
+      ? "12 am"
+      : n === 12
+        ? "12 pm"
+        : n < 12
+          ? `${n} am`
+          : `${n - 12} pm`;
+  return `${name(h)} to ${name(h + 1)}`;
+}
+
 export function VisitorsSection({ scope }: { scope: ReportScope }) {
   return (
     <ReportSection
@@ -172,7 +186,20 @@ export function VisitorsSection({ scope }: { scope: ReportScope }) {
       }}
     >
       {({ traffic, engagement }) => {
-        const mostViews = Math.max(...traffic.perDay.map((x) => x.views), 1);
+        // One day picked: the bars are hours, otherwise days.
+        const hourly = Boolean(scope.day);
+        const rows = hourly
+          ? (traffic.perHour ?? []).map((h) => ({
+              key: h.hour,
+              label: hourLabel(h.hour),
+              views: h.views,
+            }))
+          : [...traffic.perDay].reverse().map((d) => ({
+              key: d.day,
+              label: shortDay(d.day),
+              views: d.views,
+            }));
+        const mostViews = Math.max(...rows.map((x) => x.views), 1);
         return (
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -192,18 +219,20 @@ export function VisitorsSection({ scope }: { scope: ReportScope }) {
                 hint="One visit is one stay on the site."
               />
             </div>
-            {traffic.perDay.length > 0 ? (
+            {rows.length > 0 ? (
               <AdminCard className="p-4!">
                 <p className="mb-2 text-xs text-onwei-blue/70">
-                  Page views each day (newest first)
+                  {hourly
+                    ? "Page views each hour (India time)"
+                    : "Page views each day (newest first)"}
                 </p>
                 <ScrollBox className="flex flex-col gap-1">
-                  {[...traffic.perDay].reverse().map((d) => (
+                  {rows.map((d) => (
                     <div
-                      key={d.day}
-                      className="grid grid-cols-[6.5rem_1fr_3rem] items-center gap-3 text-[13px] tabular-nums"
+                      key={d.key}
+                      className="grid grid-cols-[7.5rem_1fr_3rem] items-center gap-3 text-[13px] tabular-nums"
                     >
-                      <span>{shortDay(d.day)}</span>
+                      <span>{d.label}</span>
                       <Bar fraction={d.views / mostViews} />
                       <span className="text-right">
                         {formatNumber(d.views)}
@@ -362,7 +391,6 @@ export function EngagementSection({ scope }: { scope: ReportScope }) {
 }
 
 export function TopPagesSection({ scope }: { scope: ReportScope }) {
-  const { days } = scope;
   return (
     <ReportSection
       title="Most visited pages"
@@ -384,7 +412,7 @@ export function TopPagesSection({ scope }: { scope: ReportScope }) {
                 <AdminTableRow key={p.path}>
                   <AdminTableCell>
                     <Link
-                      href={hrefFor(days, undefined, p.path)}
+                      href={hrefFor(scope, undefined, p.path)}
                       className="underline"
                     >
                       {p.path}

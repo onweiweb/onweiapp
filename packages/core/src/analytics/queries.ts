@@ -9,7 +9,9 @@ import {
 import { slugifyUtmValue } from "./attribution";
 import { describeSource } from "./sourceLabels";
 
-export type AnalyticsRangeDays = 7 | 30 | 90;
+import { hogqlTime, rangeWindow, type AnalyticsRangeDays } from "./range";
+
+export type { AnalyticsRangeDays } from "./range";
 
 /** Which pages a report covers. */
 export type PageFilter =
@@ -19,6 +21,8 @@ export type PageFilter =
 
 export interface AnalyticsQueryOptions {
   days: AnalyticsRangeDays;
+  /** One day in India time ("2026-12-16"); wins over `days`. */
+  day?: string | null;
   page?: PageFilter;
   config?: PosthogConfig | null;
   fetchImpl?: typeof fetch;
@@ -44,11 +48,19 @@ interface Scope {
 
 function scopeFor(opts: AnalyticsQueryOptions): Scope {
   const config = opts.config === undefined ? readPosthogConfig() : opts.config;
-  const days = opts.days;
   const values: Record<string, HogqlValue> = {
     env: config?.environment ?? "production",
   };
-  let where = `properties.environment = {env} AND timestamp >= now() - INTERVAL ${days} DAY`;
+  let where: string;
+  if (opts.day) {
+    const { from, to } = rangeWindow(opts);
+    values.range_from = hogqlTime(from);
+    values.range_to = hogqlTime(to);
+    where =
+      "properties.environment = {env} AND timestamp >= toDateTime({range_from}, 'UTC') AND timestamp < toDateTime({range_to}, 'UTC')";
+  } else {
+    where = `properties.environment = {env} AND timestamp >= now() - INTERVAL ${opts.days} DAY`;
+  }
   const page = opts.page ?? { kind: "all" };
   if (page.kind === "pageType") {
     values.page_type = page.value;
@@ -78,6 +90,8 @@ export interface TrafficSummary {
   totalViews: number;
   uniqueVisitors: number;
   perDay: { day: string; views: number; visitors: number }[];
+  /** One day picked: views per hour in India time ("09" for 9 to 10 am). */
+  perHour: { hour: string; views: number; visitors: number }[];
 }
 
 export function getTrafficSummary(
@@ -85,7 +99,7 @@ export function getTrafficSummary(
 ): Promise<TrafficSummary> {
   const s = scopeFor(opts);
   return (async () => {
-    const [totals, perDay] = await Promise.all([
+    const [totals, perDay, perHour] = await Promise.all([
       s.run(
         `SELECT count() AS views, uniq(distinct_id) AS visitors
          FROM events WHERE event = '$pageview' AND ${s.where}`,
@@ -95,12 +109,24 @@ export function getTrafficSummary(
          FROM events WHERE event = '$pageview' AND ${s.where}
          GROUP BY day ORDER BY day`,
       ),
+      opts.day
+        ? s.run(
+            `SELECT leftPad(toString(toHour(toTimeZone(timestamp, 'Asia/Kolkata'))), 2, '0') AS hour, count() AS views, uniq(distinct_id) AS visitors
+         FROM events WHERE event = '$pageview' AND ${s.where}
+         GROUP BY hour ORDER BY hour`,
+          )
+        : Promise.resolve([]),
     ]);
     return {
       totalViews: num(totals[0]?.[0]),
       uniqueVisitors: num(totals[0]?.[1]),
       perDay: perDay.map((r) => ({
         day: String(r[0]),
+        views: num(r[1]),
+        visitors: num(r[2]),
+      })),
+      perHour: perHour.map((r) => ({
+        hour: String(r[0]),
         views: num(r[1]),
         visitors: num(r[2]),
       })),
@@ -161,7 +187,7 @@ export function getSourceBreakdown(
 ): Promise<SourceRow[]> {
   const s = scopeFor(opts);
   return (async () => {
-    const since = new Date(Date.now() - opts.days * 24 * 60 * 60 * 1000);
+    const { from, to } = rangeWindow(opts);
     // Signups are not tied to a page, so with a page filter on they would be
     // compared against only part of the visits.
     const signupsApply = (opts.page ?? { kind: "all" }).kind === "all";
@@ -175,7 +201,7 @@ export function getSourceBreakdown(
       signupsApply
         ? prisma.waitlistEntry.groupBy({
             by: ["utmSource", "utmMedium", "utmCampaign", "referrerHost"],
-            where: { submittedAt: { gte: since } },
+            where: { submittedAt: { gte: from, lt: to } },
             _count: { _all: true },
           })
         : Promise.resolve([]),
@@ -475,7 +501,7 @@ export function getLocations(
 ): Promise<LocationSummary> {
   const s = scopeFor(opts);
   return (async () => {
-    const since = new Date(Date.now() - opts.days * 24 * 60 * 60 * 1000);
+    const { from, to } = rangeWindow(opts);
     const signupsHidden = (opts.page ?? { kind: "all" }).kind !== "all";
     const [visitorRows, signupGroups] = await Promise.all([
       s.run(
@@ -488,7 +514,7 @@ export function getLocations(
         ? Promise.resolve([])
         : prisma.waitlistEntry.groupBy({
             by: ["city", "country"],
-            where: { submittedAt: { gte: since } },
+            where: { submittedAt: { gte: from, lt: to } },
             _count: { _all: true },
             orderBy: { _count: { id: "desc" } },
             take: 10,

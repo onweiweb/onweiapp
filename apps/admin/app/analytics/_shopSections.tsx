@@ -83,7 +83,7 @@ export function FunnelSection({
             {SPLITS.map((option) => (
               <Link
                 key={option.id}
-                href={shopHref(scope.days, option.id)}
+                href={shopHref(scope, option.id)}
                 className={`rounded-[30px] px-3 py-1 text-[13px] ${option.id === split ? "bg-onwei-blue text-onwei-beige" : "border border-onwei-blue/25"}`}
               >
                 {option.label}
@@ -189,7 +189,7 @@ export async function ProductsSection({ scope }: { scope: ReportScope }) {
   // Product names for the rows, including products that haven't sold (the
   // visit numbers only carry the web address name, like "onwei-flow-hot-shot").
   const [sales, products] = await Promise.all([
-    getProductSales(scope.days).catch(() => []),
+    getProductSales(scope).catch(() => []),
     prisma.product
       .findMany({ select: { slug: true, name: true } })
       .catch(() => []),
@@ -264,7 +264,7 @@ export async function ProductsSection({ scope }: { scope: ReportScope }) {
 export async function SalesBySourceSection({ scope }: { scope: ReportScope }) {
   let sales: Awaited<ReturnType<typeof getSalesBySource>>;
   try {
-    sales = await getSalesBySource(scope.days);
+    sales = await getSalesBySource(scope);
   } catch {
     return (
       <Section title="Sales by source">

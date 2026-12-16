@@ -28,6 +28,8 @@ const USE_CACHE = process.env.NODE_ENV !== "development";
 
 export interface ReportScope {
   days: AnalyticsRangeDays;
+  /** One day in India time, or null for the last `days` days. */
+  day: string | null;
   page: PageFilter;
   ownHost: string | null;
 }
@@ -47,18 +49,20 @@ function cachedReport<T>(
 ) {
   const run = async (
     days: number,
+    day: string | null,
     pageJson: string,
     ownHost: string | null,
   ): Promise<Timed<T>> => {
     const started = Date.now();
     const data = await load({
       days: days as AnalyticsRangeDays,
+      day,
       page: JSON.parse(pageJson) as PageFilter,
       ownHost,
     });
     if (!USE_CACHE) {
       console.log(
-        `[analytics] ${name} days=${days} page=${pageJson} ${Date.now() - started}ms`,
+        `[analytics] ${name} days=${days} day=${day ?? "-"} page=${pageJson} ${Date.now() - started}ms`,
       );
     }
     return { data, fetchedAt: Date.now() };
@@ -74,6 +78,7 @@ function cachedReport<T>(
   const forScope = (scope: ReportScope) =>
     loadScope(
       scope.days,
+      scope.day,
       JSON.stringify(scope.page),
       usesOwnHost ? scope.ownHost : null,
     );

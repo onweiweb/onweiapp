@@ -213,6 +213,10 @@ attribution on signups, the admin `/analytics` page reads reports back. Full pri
 - **PostHog speed (measured 2026-10-07):** an uncached query takes about 5s, a cold page fires about
   9, PostHog queues beyond about 6, so a cold load is 5 to 10s. Capping concurrency made it worse
   (tried 1, 2, 3, 6). `runHogql` times out at 20s and the page sets `maxDuration = 30`.
+- **Single days (owner, 2026-12-16):** Today, Yesterday and "Pick a day" (any day in the last year, India time)
+  sit beside Last 7/30/90 days on both tabs; `?day=YYYY-MM-DD` wins over `days`. Window logic in core
+  `analytics/range.ts` (`rangeWindow`, `parseAnalyticsDay`); PostHog gets `toDateTime({range_from}, 'UTC')` bounds,
+  Prisma reports (signups, sales) the same window. A single day shows page views per hour instead of per day.
 - **Signups and page filters:** signups are not tied to a page, so with a page filter on, the
   Sources and Locations reports hide the signup columns (`signups: null`, `signupsHidden`).
 - **UTM casing:** visits carry raw link values, signups are stored as slugs, so `mergeSources`

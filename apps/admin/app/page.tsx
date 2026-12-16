@@ -38,6 +38,7 @@ function VisitorsCard({ visitors }: { visitors: Visitors | undefined }) {
 async function VisitorsThisWeek() {
   const visitors = await traffic({
     days: 7,
+    day: null,
     page: { kind: "all" },
     ownHost: null,
   })

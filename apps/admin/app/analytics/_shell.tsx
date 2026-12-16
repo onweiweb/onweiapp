@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, useTransition } from "react";
 import { refreshAnalytics } from "./_actions";
+import { AdminInput } from "../_components/ui";
 import { SECTION_TITLES, SectionSkeleton } from "./_skeleton";
 
 interface ShellState {
@@ -146,5 +147,44 @@ export function RefreshButton() {
         </span>
       ) : null}
     </>
+  );
+}
+
+/**
+ * "Pick a day": any single day in the last year (India time). Changing the
+ * date loads that day's numbers straight away, like the other filters.
+ */
+export function DayPicker({
+  value,
+  min,
+  max,
+  hrefTemplate,
+}: {
+  value: string | null;
+  min: string;
+  max: string;
+  /** The link for a chosen day with __DAY__ in place of the date. */
+  hrefTemplate: string;
+}) {
+  const { navigate } = useShell();
+  return (
+    <label className="flex items-center gap-2 text-[13px] text-onwei-blue">
+      Pick a day
+      <AdminInput
+        type="date"
+        aria-label="Pick a day"
+        value={value ?? ""}
+        min={min}
+        max={max}
+        onChange={(event) => {
+          const day = event.target.value;
+          // Typing a year passes through dates like 0202-12-16: only a day
+          // inside the allowed range loads.
+          if (/^\d{4}-\d{2}-\d{2}$/.test(day) && day >= min && day <= max)
+            navigate(hrefTemplate.replace("__DAY__", day));
+        }}
+        className={`h-8 ${value ? "border-onwei-blue bg-onwei-blue text-onwei-beige" : ""}`}
+      />
+    </label>
   );
 }

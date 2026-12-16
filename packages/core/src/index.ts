@@ -332,6 +332,13 @@ export {
   type MetaOrderEvent,
 } from "./analytics/metaPurchase";
 export {
+  istDate,
+  OLDEST_DAY_BACK as OLDEST_ANALYTICS_DAY_BACK,
+  parseAnalyticsDay,
+  rangeWindow,
+  type AnalyticsRange,
+} from "./analytics/range";
+export {
   checkMetaEventRateLimit,
   _resetMetaEventRateLimiterForTests,
 } from "./analytics/metaRateLimit";

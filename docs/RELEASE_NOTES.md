@@ -9,6 +9,13 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-16: Visitors for a single day
+
+**For the team:** admin Visitors (both tabs) has Today, Yesterday and "Pick a day" next to Last 7, 30 and 90 days.
+Every report on the page (visitors, sources, devices, pages, forms, places, shop funnel, journeys, products, sales by
+source) then shows just that day, midnight to midnight India time. On a single day the page views chart is per hour.
+Today's numbers are "so far" and refresh every minute.
+
 ## 2026-12-16: Meta tracking for every shopping step
 
 The marketing team saw no "Add to Cart" in Meta Ads Manager. Adding from a product card (search, shop pages) told Meta

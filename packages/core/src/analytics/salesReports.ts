@@ -1,6 +1,7 @@
 import { prisma } from "@onwei/database";
 import { REAL_ORDER_WHERE } from "../commerce/orderBoard";
 import { slugifyUtmValue } from "./attribution";
+import { rangeWindow, type AnalyticsRange } from "./range";
 
 // Sales from our own orders (owner, 2026-12-11), to sit next to PostHog's
 // visits: which sources and products bring real money. Cancelled orders
@@ -14,7 +15,10 @@ export interface SalesBySourceRow {
   revenue: number;
 }
 
-const since = (days: number) => new Date(Date.now() - days * 86_400_000);
+const placedIn = (range: AnalyticsRange) => {
+  const { from, to } = rangeWindow(range);
+  return { gte: from, lt: to };
+};
 
 function sourceKey(o: {
   utmSource: string | null;
@@ -30,7 +34,7 @@ function sourceKey(o: {
  * on ("last visit"), and for Insiders the link they first signed up from
  * ("first came from").
  */
-export async function getSalesBySource(days: number): Promise<{
+export async function getSalesBySource(range: AnalyticsRange): Promise<{
   lastVisit: SalesBySourceRow[];
   firstSignup: SalesBySourceRow[];
   /** Orders placed before sources were recorded (2026-12-11). */
@@ -40,7 +44,7 @@ export async function getSalesBySource(days: number): Promise<{
     where: {
       AND: [
         REAL_ORDER_WHERE,
-        { status: { not: "CANCELLED" }, placedAt: { gte: since(days) } },
+        { status: { not: "CANCELLED" }, placedAt: placedIn(range) },
       ],
     },
     select: {
@@ -128,7 +132,7 @@ export interface ProductSalesRow {
 
 /** Units and revenue per product from real orders (free gifts left out). */
 export async function getProductSales(
-  days: number,
+  range: AnalyticsRange,
 ): Promise<ProductSalesRow[]> {
   const items = await prisma.orderItem.findMany({
     where: {
@@ -136,7 +140,7 @@ export async function getProductSales(
       order: {
         AND: [
           REAL_ORDER_WHERE,
-          { status: { not: "CANCELLED" }, placedAt: { gte: since(days) } },
+          { status: { not: "CANCELLED" }, placedAt: placedIn(range) },
         ],
       },
     },
