@@ -1817,6 +1817,9 @@ enum WhatsAppPurpose {
   ORDER_DELIVERED
   ORDER_CANCELLED
   ORDER_REFUNDED
+  // "Finish your order" to a shopper who left items or an unpaid checkout,
+  // sent by staff (owner, 2026-12-16).
+  CHECKOUT_REMINDER
 }
 
 enum WhatsAppHeader {
@@ -2084,4 +2087,49 @@ model Invoice {
 model InvoiceCounter {
   id         String @id
   lastNumber Int    @default(0)
+}
+
+// Meta (ads) settings staff change in admin, Meta tracking page (2026-12-16).
+// One row, id "singleton".
+model MetaSetting {
+  id                 String   @id @default("singleton")
+  // Meta's code from Events Manager > Test events. Only events from browsers
+  // opened with the test link carry it (real shoppers never do).
+  testEventCode      String?
+  // Meta's domain verification code, shown as a meta tag on every page.
+  domainVerification String?
+  updatedAt          DateTime @updatedAt
+  updatedByStaffId   String?
+}
+
+enum MetaEventStatus {
+  SENT
+  // Not sent yet: waiting for the next try (Meta down or busy).
+  RETRYING
+  // Meta refused it, or it kept failing for days. Not tried again.
+  FAILED
+}
+
+// Every event our server sends to Meta (Conversions API), so admin can show
+// what went and what failed, and failed sends are tried again. The payload is
+// what Meta gets: hashed contact details, IP and browser. Rows older than 30
+// days are deleted by the hourly job.
+model MetaEventLog {
+  id            String          @id @default(cuid())
+  eventName     String
+  eventId       String
+  status        MetaEventStatus
+  attempts      Int             @default(1)
+  payload       Json
+  // Meta's answer when it failed, short.
+  error         String?
+  // Sent with the test code (staff testing), not counted for ads.
+  test          Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  sentAt        DateTime?
+  nextAttemptAt DateTime?
+
+  @@unique([eventName, eventId])
+  @@index([createdAt])
+  @@index([status, nextAttemptAt])
 }

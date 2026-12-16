@@ -373,6 +373,19 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
     `META_CAPI_ACCESS_TOKEN` (same values as web).
   - Testing locally: the dev `.env.local` holds the real token, so browser tests block `facebook.net` and strip
     `metaEventId` from requests, or nothing test-made reaches the marketing team's data.
+  - Stage 3 (2026-12-16, migration `20261224100000_meta_tracking`): every server send is recorded in `MetaEventLog`
+    (`prismaMetaStore`, core `analytics/metaLog.ts`; one row per event name + id, so a step that already reached Meta is
+    never sent twice). Sends Meta refused with 5xx/429 or that never arrived are `RETRYING` and resent by the hourly
+    cron `/api/cron/meta-resend` (10 min, 1, 3, 12, 24 h; gives up after 6.5 days); rows older than 30 days are
+    deleted. Admin Audience > Meta ads tracking (`/meta-tracking`, `waitlist:view`; codes need `settings:manage`)
+    shows counts, problems, the test code and domain verification code (`MetaSetting`), and the catalog link.
+  - Test mode: only browsers opened with `?meta_test=on` (cookie `onwei_meta_test`, one day, set by `proxy.ts`) send
+    with the saved test code; real shoppers never do (a test code keeps events out of ads numbers). The flag rides on
+    `MetaAdsContext.test`, so a test checkout's Purchase is a test event too.
+  - Domain verification: `MetaDomainTag` (root layout `<head>`) prints the saved code; saving pings the storefront.
+  - Catalog feed: `/feeds/meta-catalog.csv` (`buildMetaCatalog`, core `catalog/metaCatalog.ts`), one row per product
+    with the product id (same as event `content_ids`), MRP as price, today's shop price as sale price, "preorder"
+    while a lap is open; products with no real photo are left out (listed on the admin page). Cached an hour.
 - Homepage reviews number and the homepage and Shop all videos are edited under Website content, Homepage sections,
   "Reviews number and videos" tab (`/api/content/homepage-settings`, `content:manage`), not Settings (owner, 2026-12-02).
   Shop all plays a wide YouTube video on computers and a Short on phones, like the homepage (`YouTubeVideo`).
@@ -476,7 +489,7 @@ apply-migrations.mjs` applies pending migrations the same way (dry run unless `-
   stays fixed. Add a new replaceable photo by adding a slot there, never a second mechanism.
 - One-off data scripts (all read `DIRECT_URL`, dry run unless `--apply`): `packages/core/scripts/import-product-sheets.ts`
   (client product sheets), `reset-legal-page.ts` (standard legal text), `set-shipping.ts` (shipper boxes and product
-  weights), `fix-live-copy.ts` (stale legal text, sheet typos, admin@ to support@; run on prod and dev 2026-12-11, safe to
+  weights), `update-privacy-meta.ts` (Privacy, Cookies: what Meta receives since 2026-12-16), `fix-live-copy.ts` (stale legal text, sheet typos, admin@ to support@; run on prod and dev 2026-12-11, safe to
   rerun, lists leftover admin@ rows); `packages/database/scripts/apply-migrations.mjs` (backup for `prisma migrate deploy`).
 - Every variant needs an Inventory row to show on the Inventory page: `ensureStockRows` (core) makes 0-stock rows; it runs
   when a variant is added, on import and when the Inventory page opens.

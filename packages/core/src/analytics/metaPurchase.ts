@@ -1,7 +1,7 @@
 import { prisma, type Prisma } from "@onwei/database";
 import { REAL_ORDER_WHERE } from "../commerce/orderBoard";
 import { metaRequestContext, splitName } from "./metaConversions";
-import { sendMetaEvent } from "./metaEvents";
+import { sendMetaEvent, type MetaSendDeps } from "./metaEvents";
 
 // Meta Purchase from our server (owner, 2026-12-11), so ads learn from real
 // sales even when the browser pixel is blocked or the tab closed before the
@@ -15,10 +15,14 @@ export interface MetaAdsContext {
   userAgent: string | null;
   ip: string | null;
   sourceUrl: string | null;
+  /** From a browser opened with the staff test link (Meta Test events). */
+  test?: boolean;
 }
 
 /** The visitor's cookie choice cookie (lib/analytics/consent.ts in web). */
 const CONSENT_COOKIE = "onwei_cookie_choice";
+/** Set on a browser opened with the staff test link (?meta_test=on). */
+export const META_TEST_COOKIE = "onwei_meta_test";
 
 /**
  * Meta details from the checkout request, or null when the shopper tapped
@@ -38,6 +42,9 @@ export function metaAdsFromRequest(
     userAgent: context.userAgent?.slice(0, 400) ?? null,
     ip: ip?.slice(0, 64) ?? null,
     sourceUrl: context.sourceUrl?.slice(0, 500) ?? null,
+    ...(new RegExp(`(?:^|;\\s*)${META_TEST_COOKIE}=1`).test(cookies)
+      ? { test: true }
+      : {}),
   };
 }
 
@@ -57,6 +64,7 @@ function contextOf(value: Prisma.JsonValue | null): MetaAdsContext | null {
     userAgent: text("userAgent"),
     ip: text("ip"),
     sourceUrl: text("sourceUrl"),
+    test: v.test === true,
   };
 }
 
@@ -101,7 +109,7 @@ function addressOf(value: Prisma.JsonValue | null): {
 export async function sendMetaOrderEvent(
   orderId: string,
   eventName: MetaOrderEvent,
-  deps: { fetch?: typeof fetch; env?: NodeJS.ProcessEnv } = {},
+  deps: MetaSendDeps = {},
 ): Promise<boolean> {
   try {
     const order = await prisma.order.findUnique({
@@ -205,7 +213,7 @@ export async function sendMetaOrderEvent(
 /** Purchase from our server (see sendMetaOrderEvent). */
 export function sendMetaPurchase(
   orderId: string,
-  deps: { fetch?: typeof fetch; env?: NodeJS.ProcessEnv } = {},
+  deps: MetaSendDeps = {},
 ): Promise<boolean> {
   return sendMetaOrderEvent(orderId, "Purchase", deps);
 }

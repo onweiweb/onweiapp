@@ -148,3 +148,31 @@ It goes back to your original payment method. Your bank may take 5 to 7 working 
 | {{2}}        | Refund amount                                           | ₹4,150  |
 | {{3}}        | Order number (also the end of a View order button link) | ONW1021 |
 | Button {{1}} | Order number (also the end of a View order button link) | ONW1021 |
+
+---
+
+### 8. Finish your order (`CHECKOUT_REMINDER`), added 2026-12-16
+
+Staff send this from an unpaid checkout (Orders > Unpaid checkouts > open the order > Remind on WhatsApp). It goes only
+to Insiders and shoppers who ticked "Send me offers and news on WhatsApp", at most once a day per shopper.
+
+- Category: **Marketing** (Meta files cart reminders under Marketing; submitting it as Utility gets it moved or
+  rejected). Language: English.
+- Button: type **Visit website**, text `Finish my order`, static URL `https://www.onwei.in/checkout` (their bag still
+  has the items). Add Gupshup's **Stop promotions** button too.
+
+Name: `onwei_finish_order`
+
+```
+Hi {{1}}, your {{2}} is still waiting in your Onwei bag.
+
+Pick up where you left off and finish your order in a minute: {{3}}
+
+Questions? Just reply here.
+```
+
+| Variable | Fill with                               | Sample                        |
+| -------- | --------------------------------------- | ----------------------------- |
+| {{1}}    | First name                              | Riya                          |
+| {{2}}    | What they ordered                       | OnWei Flow Pose-itive x 1     |
+| {{3}}    | Checkout link (their bag, ready to pay) | https://www.onwei.in/checkout |

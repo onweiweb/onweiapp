@@ -139,6 +139,13 @@ export const WHATSAPP_VALUES = [
     onlyFor: "",
   },
   {
+    key: "checkoutLink",
+    label: "Checkout link (their bag, ready to pay)",
+    sample: "https://www.onwei.in/checkout",
+    group: "Links",
+    onlyFor: "the Finish your order message",
+  },
+  {
     key: "siteLink",
     label: "Website link",
     sample: "https://www.onwei.in",

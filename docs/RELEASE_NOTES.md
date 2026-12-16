@@ -9,6 +9,27 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-16: Meta ads tracking page, product catalog for Meta, WhatsApp "Finish your order" (not live yet)
+
+Needs the database update (migration `20261224100000_meta_tracking`) on prod before the push.
+
+**For the marketing team:**
+
+- Admin, Audience, **Meta ads tracking**: how many of each shopper step our server sent Meta today and this week, what
+  Meta refused and why, and how many sends carried an email or phone. Sends that fail because Meta is down are sent
+  again automatically for up to six days.
+- **Test mode**: paste the test code from Meta Events Manager, then open www.onwei.in/?meta_test=on on your own phone.
+  Only your browser's steps go to Meta's Test events; real shoppers are never affected.
+- **Domain verification**: paste Meta's code (or the whole meta tag), save, then press Verify in Meta.
+- **Product catalog**: the page shows the link (www.onwei.in/feeds/meta-catalog.csv) to add in Commerce Manager as an
+  hourly scheduled feed. It unlocks catalog ads, "you looked at this" retargeting and Instagram shopping tags. Prices and
+  stock follow the shop; products without a real photo are left out and named on the page.
+
+**For staff:** an unpaid online checkout's order page has **Remind on WhatsApp**: it sends "Finish your order" with a
+link to checkout (the items are still in the shopper's bag). Only to Insiders and shoppers who agreed to WhatsApp
+offers, once a day per shopper. The template is drafted in `docs/WHATSAPP_ORDER_TEMPLATES.md` (submit as Marketing in
+Gupshup), then pick it and switch it on in WhatsApp, Automatic messages.
+
 ## 2026-12-16: Visitors for a single day
 
 **For the team:** admin Visitors (both tabs) has Today, Yesterday and "Pick a day" next to Last 7, 30 and 90 days.

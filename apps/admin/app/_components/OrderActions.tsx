@@ -564,3 +564,40 @@ export function RepayButton({
     </div>
   );
 }
+
+/**
+ * "Remind on WhatsApp" (owner, 2026-12-16): for an online checkout that
+ * wasn't paid. Sends the Finish your order message with a link to checkout
+ * (their bag still has the items). Once a day per order.
+ */
+export function CheckoutReminderButton({ orderId }: { orderId: string }) {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <AdminButton
+      type="button"
+      variant="secondary"
+      disabled={busy}
+      onClick={async () => {
+        const ok = await confirm({
+          title: "Remind them on WhatsApp?",
+          message:
+            "Sends the Finish your order message with a link to checkout, where their items are still in the bag.",
+          confirmLabel: "Send reminder",
+        });
+        if (!ok) return;
+        setBusy(true);
+        const result = await post(`/api/orders/${orderId}/checkout-reminder`);
+        setBusy(false);
+        if (!result.ok)
+          return toast(result.error ?? "That didn't work.", "error");
+        toast("Reminder sent on WhatsApp.", "success");
+        router.refresh();
+      }}
+    >
+      {busy ? "Sending..." : "Remind on WhatsApp"}
+    </AdminButton>
+  );
+}

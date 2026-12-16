@@ -80,6 +80,7 @@ const NAV_GROUPS = [
       { label: "Newsletter", href: "/newsletter", icon: "Mail" },
       { label: "WhatsApp", href: "/whatsapp", icon: "MessageCircle" },
       { label: "Visitors", href: "/analytics", icon: "BarChart3" },
+      { label: "Meta ads tracking", href: "/meta-tracking", icon: "Radar" },
     ],
   },
   {

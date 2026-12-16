@@ -326,11 +326,18 @@ export {
 export {
   metaAdsFromRequest,
   purchaseEventId,
+  META_TEST_COOKIE,
   sendMetaPurchase,
   sendMetaOrderEvent,
   type MetaAdsContext,
   type MetaOrderEvent,
 } from "./analytics/metaPurchase";
+export {
+  buildMetaCatalog,
+  metaCatalogCsv,
+  plainDescription,
+  type MetaCatalogRow,
+} from "./catalog/metaCatalog";
 export {
   istDate,
   OLDEST_DAY_BACK as OLDEST_ANALYTICS_DAY_BACK,
@@ -338,6 +345,18 @@ export {
   rangeWindow,
   type AnalyticsRange,
 } from "./analytics/range";
+export {
+  getMetaSettings,
+  saveMetaSettings,
+  resendMetaEvents,
+  getMetaTrackingReport,
+  META_TEST_CODE,
+  META_DOMAIN_CODE,
+  META_LOG_KEEP_DAYS,
+  type MetaSettings,
+  type MetaTrackingReport,
+  type MetaEventCounts,
+} from "./analytics/metaLog";
 export {
   checkMetaEventRateLimit,
   _resetMetaEventRateLimiterForTests,

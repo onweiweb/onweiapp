@@ -20,7 +20,7 @@ describe("sendMetaEvent", () => {
     expect(
       await sendMetaEvent(
         { eventName: "AddToCart", eventId: "e1", context: null },
-        { fetch: fetchMock, env },
+        { fetch: fetchMock, env, store: null },
       ),
     ).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -37,7 +37,7 @@ describe("sendMetaEvent", () => {
           user: { email: "a@b.co" },
           customData: { currency: "INR", value: 2500 },
         },
-        { fetch: fetchMock, env },
+        { fetch: fetchMock, env, store: null },
       ),
     ).toBe(true);
     const [, init] = fetchMock.mock.calls[0] as unknown as [
@@ -64,7 +64,7 @@ describe("sendMetaEvent", () => {
         context,
         actionSource: "system_generated",
       },
-      { fetch: fetchMock, env },
+      { fetch: fetchMock, env, store: null },
     );
     const [, init] = fetchMock.mock.calls[0] as unknown as [
       string,

@@ -203,6 +203,23 @@ export const WHATSAPP_PURPOSES: Record<TemplatePurpose, WhatsAppPurposeInfo> = {
     ["firstName", "refundAmount", "orderNumber"],
     ["refundAmount"],
   ),
+  // Owner, 2026-12-16: staff remind a shopper whose online checkout wasn't
+  // paid. Meta treats cart reminders as Marketing, so it only goes to people
+  // who agreed to WhatsApp offers (Insiders, or the checkout tick box).
+  CHECKOUT_REMINDER: {
+    purpose: "CHECKOUT_REMINDER",
+    title: "Finish your order",
+    whenSent:
+      "When staff press Remind on WhatsApp on an unpaid checkout (Orders, Unpaid checkouts). Only to Insiders and shoppers who agreed to WhatsApp offers.",
+    category: "Marketing",
+    variables: values("firstName", "orderItems", "checkoutLink"),
+    available: [
+      ...new Set([...ORDER, "checkoutLink", ...SITE_WIDE]),
+    ] as WhatsAppValueKey[],
+    allowsFixedText: true,
+    respectsOptOut: true,
+    allowsImage: true,
+  },
 };
 
 export const WHATSAPP_PURPOSE_LIST = Object.values(WHATSAPP_PURPOSES);

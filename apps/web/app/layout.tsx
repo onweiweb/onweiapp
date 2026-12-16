@@ -10,6 +10,7 @@ import {
 import { AnalyticsProvider } from "./_components/AnalyticsProvider";
 import { MetaPixel } from "./_components/MetaPixel";
 import { MetaPixelHead } from "./_components/MetaPixelHead";
+import { MetaDomainTag } from "./_components/MetaDomainTag";
 import { CookieBanner } from "./_components/CookieBanner";
 import { CartProvider } from "./_components/commerce/CartProvider";
 import { PreviewBar } from "./_components/PreviewBar";
@@ -103,6 +104,7 @@ export default function RootLayout({
     >
       <head>
         <MetaPixelHead />
+        <MetaDomainTag />
       </head>
       <body>
         <JsonLd data={buildOrganizationJsonLd()} />

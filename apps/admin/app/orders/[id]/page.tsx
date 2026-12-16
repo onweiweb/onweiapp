@@ -31,6 +31,7 @@ import {
   CancelOrderForm,
   RefundForm,
   RepayButton,
+  CheckoutReminderButton,
   ReturnSteps,
   ShipForm,
   SimpleOrderAction,
@@ -140,6 +141,20 @@ export default async function OrderDetailPage({
           </span>
         }
       />
+
+      {canUpdate &&
+      order.paymentMethod === "RAZORPAY" &&
+      !order.paidAt &&
+      (order.status === "CANCELLED" || order.status === "PENDING") ? (
+        <AdminCard className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm">
+            This checkout wasn&apos;t paid. The items are still in the
+            shopper&apos;s bag: remind them on WhatsApp with a link to finish
+            the order.
+          </p>
+          <CheckoutReminderButton orderId={order.id} />
+        </AdminCard>
+      ) : null}
 
       {order.needsAttention ? (
         <AdminCard className="flex flex-wrap items-center justify-between gap-3 border-2 border-onwei-black">

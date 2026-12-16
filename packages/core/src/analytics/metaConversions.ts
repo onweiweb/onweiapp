@@ -159,16 +159,28 @@ export function buildLeadPayload(
   );
 }
 
-/** Posts one payload to Meta. Never throws; false when it didn't go. */
-export async function postMetaPayload(
-  build: (testEventCode?: string) => Record<string, unknown>,
+/** What Meta said to one send. */
+export interface MetaSendResult {
+  ok: boolean;
+  /** No pixel id or token set: nothing was sent. */
+  notSetUp?: boolean;
+  /** HTTP status, when Meta answered. */
+  status?: number;
+  /** Meta's reason, short. */
+  error?: string;
+  /** Worth trying again later (Meta down, busy or unreachable). */
+  retryable?: boolean;
+}
+
+/** Sends one ready payload to Meta. Never throws. */
+export async function sendMetaRequest(
+  payload: Record<string, unknown>,
   deps: { fetch?: typeof fetch; env?: NodeJS.ProcessEnv } = {},
-): Promise<boolean> {
+): Promise<MetaSendResult> {
   const env = deps.env ?? process.env;
   const pixelId = env.NEXT_PUBLIC_META_PIXEL_ID?.trim();
   const token = env.META_CAPI_ACCESS_TOKEN?.trim();
-  if (!pixelId || !token) return false;
-  const payload = build(env.META_TEST_EVENT_CODE?.trim() || undefined);
+  if (!pixelId || !token) return { ok: false, notSetUp: true };
   try {
     const response = await (deps.fetch ?? fetch)(
       `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(pixelId)}/events?access_token=${encodeURIComponent(token)}`,
@@ -179,20 +191,43 @@ export async function postMetaPayload(
         signal: AbortSignal.timeout(8000),
       },
     );
-    if (!response.ok) {
-      const text = await response.text().catch(() => "");
-      console.error(
-        "[meta] conversions API refused",
-        response.status,
-        text.slice(0, 300),
-      );
-      return false;
+    if (response.ok) return { ok: true, status: response.status };
+    const text = await response.text().catch(() => "");
+    let message = text.slice(0, 300);
+    try {
+      const body = JSON.parse(text) as {
+        error?: { message?: string; error_user_msg?: string };
+      };
+      message = body.error?.error_user_msg ?? body.error?.message ?? message;
+    } catch {
+      // Not JSON: keep the text.
     }
-    return true;
+    console.error("[meta] conversions API refused", response.status, message);
+    return {
+      ok: false,
+      status: response.status,
+      error: message.slice(0, 300),
+      retryable: response.status >= 500 || response.status === 429,
+    };
   } catch (error) {
     console.error("[meta] conversions API failed", error);
-    return false;
+    return {
+      ok: false,
+      error:
+        error instanceof Error ? error.message.slice(0, 300) : "unreachable",
+      retryable: true,
+    };
   }
+}
+
+/** Posts one payload to Meta. Never throws; false when it didn't go. */
+export async function postMetaPayload(
+  build: (testEventCode?: string) => Record<string, unknown>,
+  deps: { fetch?: typeof fetch; env?: NodeJS.ProcessEnv } = {},
+): Promise<boolean> {
+  const env = deps.env ?? process.env;
+  const payload = build(env.META_TEST_EVENT_CODE?.trim() || undefined);
+  return (await sendMetaRequest(payload, deps)).ok;
 }
 
 /**
@@ -201,10 +236,39 @@ export async function postMetaPayload(
  */
 export async function sendMetaLead(
   input: MetaLeadInput,
-  deps: { fetch?: typeof fetch; env?: NodeJS.ProcessEnv } = {},
+  deps: import("./metaEvents").MetaSendDeps = {},
 ): Promise<boolean> {
   if (!input.eventId) return false;
-  return postMetaPayload((code) => buildLeadPayload(input, code), deps);
+  // Through the one sender, so signups are recorded like every other event.
+  const { sendMetaEvent } = await import("./metaEvents");
+  const {
+    eventId,
+    sourceUrl,
+    contentName,
+    now,
+    ip,
+    userAgent,
+    fbp,
+    fbc,
+    ...user
+  } = input;
+  return sendMetaEvent(
+    {
+      eventName: "Lead",
+      eventId,
+      context: {
+        ip: ip ?? null,
+        userAgent: userAgent ?? null,
+        fbp: fbp ?? null,
+        fbc: fbc ?? null,
+        sourceUrl: sourceUrl ?? null,
+      },
+      user,
+      now,
+      customData: contentName ? { content_name: contentName } : undefined,
+    },
+    deps,
+  );
 }
 
 /** Meta's click cookie value made from an ad link's fbclid. */

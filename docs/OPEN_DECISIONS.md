@@ -171,9 +171,9 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   delivered and cancelled events from admin go out; (2) marketing team: turn on Automatic Advanced Matching (all
   fields), do NOT click "Connect now" on "Conversions API with Meta" (that is Meta's hosted gateway; we send directly,
   and it would double the work), add UTM tags to every ad; (3) privacy page line about sending hashed contact details
-  to Meta (draft in the release notes, owner edits it in admin); (4) still to build (approved plan stages 3 and 4):
-  admin "Meta tracking" page with Test mode, an event log with retries, domain verification tag, product catalog feed,
-  one-page guide for marketing. Google Ads purchase tracking needs the owner's conversion ID.
+  to Meta (draft in the release notes, owner edits it in admin); (4) stages 3 and 4 built 2026-12-16 (Meta ads tracking page, log and resends, domain tag, catalog feed); after
+  the push the marketing team adds the catalog feed in Commerce Manager and the domain code in admin. (5) WhatsApp "Finish
+  your order": submit the drafted template (Marketing) in Gupshup, then switch it on in admin. Google Ads purchase tracking needs the owner's conversion ID.
 - **Phone page stalls:** shoppers saw 30 to 50s page changes on phones (2026-12-11), cause unknown. A 6s full-reload
   fallback is live; read `slow_navigation`, `slow_request` and `web_vital` in PostHog to find the cause.
 - **GST invoicing:** built 2026-12-14 (admin Invoices), off until the owner sets it up. To go live: add the GSTIN (its

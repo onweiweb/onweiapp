@@ -3,10 +3,15 @@ import { getProductDisplayPrices } from "../catalog/productPage";
 import { toMinorUnits } from "../catalog/helpers";
 import {
   buildEventPayload,
-  postMetaPayload,
+  sendMetaRequest,
   splitName,
   type MetaUserInput,
 } from "./metaConversions";
+import {
+  getMetaSettings,
+  prismaMetaStore,
+  type MetaEventStore,
+} from "./metaLog";
 import type { MetaAdsContext } from "./metaPurchase";
 import { metaProductData, type MetaCustomData } from "./metaShop";
 
@@ -41,38 +46,71 @@ export interface MetaEventInput {
   actionSource?: "website" | "system_generated";
 }
 
-/** Sends one event to Meta. Never throws; false when it didn't go. */
+export interface MetaSendDeps {
+  fetch?: typeof fetch;
+  env?: NodeJS.ProcessEnv;
+  /** Where sends are recorded (admin, Meta tracking). Null: not recorded. */
+  store?: MetaEventStore | null;
+  /** The staff test code (admin), for events from a test browser. */
+  testCode?: () => Promise<string | null>;
+}
+
+/**
+ * Sends one event to Meta and records it (admin, Meta tracking; failed sends
+ * are tried again by the hourly job). An event that already reached Meta is
+ * not sent twice. Events from a browser opened with the test link carry the
+ * staff test code, so they show in Meta's Test events and never count for
+ * ads. Never throws; false when it didn't go.
+ */
 export async function sendMetaEvent(
   input: MetaEventInput,
-  deps: { fetch?: typeof fetch; env?: NodeJS.ProcessEnv } = {},
+  deps: MetaSendDeps = {},
 ): Promise<boolean> {
   if (!input.context || !input.eventId) return false;
+  const store = deps.store === undefined ? prismaMetaStore : deps.store;
   try {
     const { context } = input;
-    return await postMetaPayload(
-      (code) =>
-        buildEventPayload(
-          input.eventName,
-          {
-            ...input.user,
-            eventId: input.eventId,
-            ip: context.ip,
-            userAgent: context.userAgent,
-            fbp: context.fbp,
-            fbc: context.fbc,
-            sourceUrl: context.sourceUrl,
-            now: input.now,
-            customData: input.customData,
-            actionSource: input.actionSource,
-          },
-          code,
-        ),
-      deps,
+    if (store && (await store.alreadySent(input.eventName, input.eventId)))
+      return true;
+    const env = deps.env ?? process.env;
+    const testCode = context.test
+      ? ((await (deps.testCode ?? defaultTestCode)()) ??
+        (env.META_TEST_EVENT_CODE?.trim() || null))
+      : env.META_TEST_EVENT_CODE?.trim() || null;
+    const payload = buildEventPayload(
+      input.eventName,
+      {
+        ...input.user,
+        eventId: input.eventId,
+        ip: context.ip,
+        userAgent: context.userAgent,
+        fbp: context.fbp,
+        fbc: context.fbc,
+        sourceUrl: context.sourceUrl,
+        now: input.now,
+        customData: input.customData,
+        actionSource: input.actionSource,
+      },
+      testCode ?? undefined,
     );
+    const result = await sendMetaRequest(payload, deps);
+    if (store)
+      await store.record({
+        eventName: input.eventName,
+        eventId: input.eventId,
+        payload,
+        result,
+        test: Boolean(testCode),
+      });
+    return result.ok;
   } catch (error) {
     console.error("[meta] event failed", input.eventName, error);
     return false;
   }
+}
+
+async function defaultTestCode(): Promise<string | null> {
+  return (await getMetaSettings()).testEventCode;
 }
 
 /**

@@ -79,7 +79,10 @@ describe("sendMetaLead", () => {
   it("does nothing without the pixel id or token", async () => {
     const fetchMock = vi.fn();
     expect(
-      await sendMetaLead({ eventId: "e" }, { fetch: fetchMock, env: {} }),
+      await sendMetaLead(
+        { eventId: "e" },
+        { fetch: fetchMock, env: {}, store: null },
+      ),
     ).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -87,7 +90,10 @@ describe("sendMetaLead", () => {
   it("posts to the pixel's events endpoint", async () => {
     const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
     expect(
-      await sendMetaLead({ eventId: "e" }, { fetch: fetchMock, env }),
+      await sendMetaLead(
+        { eventId: "e" },
+        { fetch: fetchMock, env, store: null },
+      ),
     ).toBe(true);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [
       string,
@@ -103,7 +109,10 @@ describe("sendMetaLead", () => {
       throw new Error("down");
     });
     expect(
-      await sendMetaLead({ eventId: "e" }, { fetch: fetchMock, env }),
+      await sendMetaLead(
+        { eventId: "e" },
+        { fetch: fetchMock, env, store: null },
+      ),
     ).toBe(false);
     errorSpy.mockRestore();
   });

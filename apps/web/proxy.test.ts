@@ -83,4 +83,11 @@ describe("proxy", () => {
     );
     expect(declined.cookies.get("_fbc")).toBeUndefined();
   });
+
+  it("turns the staff Meta test mode on and off for this browser", async () => {
+    const on = await proxy(request("/?meta_test=on"));
+    expect(on.cookies.get("onwei_meta_test")?.value).toBe("1");
+    const off = await proxy(request("/?meta_test=off"));
+    expect(off.cookies.get("onwei_meta_test")?.maxAge).toBe(0);
+  });
 });

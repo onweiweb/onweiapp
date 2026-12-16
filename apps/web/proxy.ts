@@ -33,6 +33,7 @@ const ALWAYS_ALLOWED_PREFIXES = [
   "/api/webhooks/msg91",
   "/api/webhooks/ithink",
   "/api/cron/release-orders",
+  "/api/cron/meta-resend",
   // PIN lookup for address forms (city and state autofill), used by the
   // Insider "Share your address" form while the shop is hidden. Rate limited.
   "/api/checkout/pincode",
@@ -55,6 +56,8 @@ const ALWAYS_ALLOWED_PREFIXES = [
   // defeats robots.ts's own WAITLIST-mode "disallow everything" response.
   "/robots.txt",
   "/sitemap.xml",
+  // Product list Meta's Commerce Manager reads (catalog ads).
+  "/feeds/meta-catalog.csv",
   // app/icon.png and app/apple-icon.png (favicon/apple-touch-icon file
   // conventions), favicon.ico is skipped by this proxy's own matcher
   // below, but these two aren't, so every browser tab/bookmark/home-screen
@@ -115,6 +118,18 @@ function withMetaClickCookies(
   request: NextRequest,
   response: NextResponse,
 ): NextResponse {
+  // Staff test link (admin, Meta tracking): this browser's events go to
+  // Meta's Test events with the saved test code, not to the ads numbers.
+  const testSwitch = request.nextUrl.searchParams.get("meta_test");
+  if (testSwitch === "on")
+    response.cookies.set("onwei_meta_test", "1", {
+      path: "/",
+      maxAge: 24 * 60 * 60,
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+    });
+  else if (testSwitch === "off")
+    response.cookies.set("onwei_meta_test", "", { path: "/", maxAge: 0 });
   const fbclid = request.nextUrl.searchParams.get("fbclid");
   if (!fbclid) return response;
   if (request.cookies.get("onwei_cookie_choice")?.value === "denied")

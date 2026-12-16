@@ -68,6 +68,8 @@ export async function orderMessageValues(
           .map((item) => `${item.productName} x ${item.quantity}`)
           .join(", ") || undefined,
       orderLink: `${publicSiteUrl()}/account/orders/${order.orderNumber}`,
+      // The bag keeps an unpaid order's items, so checkout picks them up.
+      checkoutLink: `${publicSiteUrl()}/checkout`,
       shipDate: order.preorder?.expectedShipDate
         ? SHIP_DATE.format(order.preorder.expectedShipDate)
         : undefined,
@@ -101,4 +103,106 @@ export async function sendOrderWhatsApp(
     console.error("[whatsapp] order message failed", purpose, orderId, error);
     return null;
   }
+}
+
+export type CheckoutReminderResult =
+  | { ok: true }
+  | {
+      ok: false;
+      reason:
+        | "NOT_FOUND"
+        | "NOT_UNPAID"
+        | "NO_PHONE"
+        | "NO_CONSENT"
+        | "ALREADY_SENT"
+        | "TEMPLATE_OFF"
+        | "OPTED_OUT"
+        | "FAILED";
+    };
+
+/** One "Finish your order" per shopper a day, so nobody is chased. */
+const REMINDER_GAP_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * "Finish your order" on WhatsApp for an online checkout that wasn't paid
+ * (owner, 2026-12-16), sent by staff. Only to shoppers who agreed to WhatsApp
+ * offers (Insiders, or the checkout tick box): Meta counts it as marketing.
+ * Recorded in the audit log.
+ */
+export async function sendCheckoutReminder(
+  orderId: string,
+  staffUserId: string,
+  now: Date = new Date(),
+): Promise<CheckoutReminderResult> {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      orderNumber: true,
+      status: true,
+      paymentMethod: true,
+      paidAt: true,
+      deletedAt: true,
+      customerId: true,
+    },
+  });
+  if (!order || order.deletedAt) return { ok: false, reason: "NOT_FOUND" };
+  const unpaid =
+    order.paymentMethod === "RAZORPAY" &&
+    !order.paidAt &&
+    (order.status === "CANCELLED" || order.status === "PENDING");
+  if (!unpaid) return { ok: false, reason: "NOT_UNPAID" };
+  // One a day per shopper, not per order: a shopper often leaves several
+  // checkouts (each retry replaces the last).
+  const reminded = await prisma.auditLog.findMany({
+    where: {
+      action: "order.checkout_reminder",
+      entityType: "Order",
+      createdAt: { gte: new Date(now.getTime() - REMINDER_GAP_MS) },
+    },
+    select: { entityId: true },
+  });
+  const recent =
+    reminded.length > 0 &&
+    (await prisma.order.count({
+      where: {
+        id: { in: reminded.map((r) => r.entityId) },
+        customerId: order.customerId,
+      },
+    })) > 0;
+  if (recent) return { ok: false, reason: "ALREADY_SENT" };
+  const found = await orderMessageValues(order.id);
+  if (!found?.phone) return { ok: false, reason: "NO_PHONE" };
+  const { loadContacts, marketingAllowed } = await import("./contacts");
+  const [contact] = await loadContacts([found.phone]);
+  if (!contact || !marketingAllowed(contact))
+    return { ok: false, reason: "NO_CONSENT" };
+  const result = await sendWhatsApp({
+    purpose: "CHECKOUT_REMINDER",
+    phone: found.phone,
+    values: found.values,
+    customerId: found.customerId ?? undefined,
+  });
+  if (result.status === "skipped")
+    return {
+      ok: false,
+      reason:
+        result.reason === "OPTED_OUT"
+          ? "OPTED_OUT"
+          : result.reason === "MISSING_VALUE"
+            ? "FAILED"
+            : "TEMPLATE_OFF",
+    };
+  if (result.status === "failed") return { ok: false, reason: "FAILED" };
+  await prisma.auditLog.create({
+    data: {
+      actorType: "STAFF",
+      staffUserId,
+      action: "order.checkout_reminder",
+      entityType: "Order",
+      entityId: order.id,
+      afterState: { orderNumber: order.orderNumber, channel: "whatsapp" },
+    },
+  });
+  return { ok: true };
 }
