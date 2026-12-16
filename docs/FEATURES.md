@@ -97,7 +97,8 @@ until the owner sends the mat illustration.
 - Customers cancel their own order before it ships (`cancelOrderByCustomer`, shares the staff cancel).
 - Buttons sharing one busy state show the loader only on the one pressed (`sendingVia`, `pressed`).
 
-- Paying from the bag (owner, 2026-12-16): one button per way to pay (`BagPay`): online, part payment, cash on
+- Paying from the bag and checkout (owner, 2026-12-16): one button per way to pay (`PayWays`, used by `BagPay` and
+  checkout; no radio cards): online, part payment, cash on
   delivery, each only when it can be used for the bag. Signed in with a saved address and an order email
   (`GET /api/checkout/quick`, core `getQuickCheckout`), a button places the order and opens Razorpay from the bag
   ("Delivering to ... · Change"); otherwise it goes to `/checkout?pay=online|part|cod` with that way picked. Checkout

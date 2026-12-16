@@ -8,14 +8,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { track } from "../../../lib/analytics/track";
 import { metaTrackWithServer } from "../../../lib/analytics/metaPixel";
-import { CHECKOUT_ERRORS, rupees } from "../../../lib/messages/commerce";
+import { CHECKOUT_ERRORS } from "../../../lib/messages/commerce";
 import { useCart } from "./CartProvider";
 import { placeAndPay } from "./placeAndPay";
+import { PayWays, payWaysFor } from "./PayWays";
 
-const BUTTON =
-  "flex min-h-12 w-full items-center justify-center rounded-full px-6 py-2 text-center font-grotesk text-[length:max(0.875rem,12px)] uppercase tracking-[0.04em] disabled:opacity-60";
-const MAIN = `${BUTTON} bg-onwei-blue text-onwei-beige`;
-const OTHER = `${BUTTON} border border-onwei-blue bg-onwei-white text-onwei-blue`;
+const SIGN_IN =
+  "flex h-12 w-full items-center justify-center rounded-full bg-onwei-blue px-6 font-grotesk text-[length:max(0.875rem,12px)] uppercase tracking-[0.04em] text-onwei-beige";
 
 interface Quick {
   address: {
@@ -78,47 +77,11 @@ export function BagPay({
     };
   }, [signedIn]);
 
-  const total = cart.pricing.total;
-  const terms = cart.cashTerms;
-  const partTotal = total + terms.partCodFee;
-  const partNow = Math.min(terms.partCodAdvance, partTotal);
-  const codTotal = total + terms.codFee;
   const ready =
     signedIn && quick?.address && quick.email && cart.canCheckout
       ? quick
       : null;
-  // The ways to pay this bag, online first.
-  const ways: { choice: PaymentChoice; label: string; note: string | null }[] =
-    [
-      {
-        choice: "RAZORPAY",
-        // Just the amount (owner, 2026-12-16): the cash buttons say "now"
-        // and "on delivery", so this one needs no "online".
-        label: `Pay ${rupees(total)}`,
-        note: null,
-      },
-      ...(cart.cash.partCod === null
-        ? [
-            {
-              choice: "PART_COD" as const,
-              label: `Pay ${rupees(partNow)} now, rest on delivery`,
-              note: `${rupees(partTotal - partNow)} in cash or UPI when it arrives`,
-            },
-          ]
-        : []),
-      ...(cart.cash.cod === null
-        ? [
-            {
-              choice: "COD" as const,
-              label: `Cash on delivery - ${rupees(codTotal)}`,
-              note:
-                terms.codFee > 0
-                  ? `Includes a ${rupees(terms.codFee)} cash on delivery fee`
-                  : null,
-            },
-          ]
-        : []),
-    ];
+  const ways = payWaysFor(cart);
 
   async function payHere(chosen: PaymentChoice) {
     if (!ready?.address || !ready.email) return;
@@ -168,17 +131,26 @@ export function BagPay({
   return (
     <div className="flex flex-col gap-2">
       {ready?.address ? (
-        <p className="font-grotesk text-[length:max(0.75rem,11px)] text-onwei-blue">
-          Delivering to {ready.address.fullName}, {ready.address.city}{" "}
-          {ready.address.postalCode} ·{" "}
+        // Where it goes matters more than any other line here (owner,
+        // 2026-12-16), so it gets its own row with Change beside it.
+        <div className="flex items-center justify-between gap-3 rounded-[0.75rem] border border-onwei-blue/30 bg-onwei-white px-4 py-2 font-grotesk text-onwei-blue">
+          <p className="min-w-0">
+            <span className="block text-[length:max(0.6875rem,10px)] font-bold uppercase tracking-[0.06em]">
+              Delivering to
+            </span>
+            <span className="block truncate text-[length:max(0.8125rem,11px)] font-semibold">
+              {ready.address.fullName}, {ready.address.city}{" "}
+              {ready.address.postalCode}
+            </span>
+          </p>
           <Link
             href="/checkout"
             onClick={onLeave}
-            className="underline underline-offset-2"
+            className="shrink-0 text-[length:max(0.75rem,11px)] underline underline-offset-2"
           >
             Change
           </Link>
-        </p>
+        </div>
       ) : null}
 
       {error ? (
@@ -200,50 +172,18 @@ export function BagPay({
       {!cart.canCheckout ? (
         // Insider week, signed out: sign in (or the Insiders pop-up) at
         // checkout first.
-        <Link href="/checkout" onClick={onLeave} className={MAIN}>
+        <Link href="/checkout" onClick={onLeave} className={SIGN_IN}>
           {signedIn ? "Continue to checkout" : "Sign in to check out"}
         </Link>
       ) : (
-        ways.map((way, index) => (
-          <div key={way.choice} className="flex flex-col gap-1">
-            {ready ? (
-              <button
-                type="button"
-                disabled={working !== null || updating}
-                onClick={() => payHere(way.choice)}
-                className={index === 0 ? MAIN : OTHER}
-              >
-                {working === way.choice
-                  ? way.choice === "COD"
-                    ? "Placing your order..."
-                    : "Opening payment..."
-                  : way.label}
-              </button>
-            ) : (
-              <Link
-                href={`/checkout?pay=${PAY_PARAM[way.choice]}`}
-                aria-disabled={updating}
-                data-no-loader={updating ? "" : undefined}
-                onClick={(event) => {
-                  // Wait for the new total before leaving the bag.
-                  if (updating) {
-                    event.preventDefault();
-                    return;
-                  }
-                  onLeave();
-                }}
-                className={index === 0 ? MAIN : OTHER}
-              >
-                {way.label}
-              </Link>
-            )}
-            {way.note ? (
-              <p className="text-center font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/80">
-                {way.note}
-              </p>
-            ) : null}
-          </div>
-        ))
+        <PayWays
+          ways={ways}
+          working={working}
+          disabled={updating}
+          onPay={ready ? payHere : undefined}
+          linkFor={(choice) => `/checkout?pay=${PAY_PARAM[choice]}`}
+          onLeave={onLeave}
+        />
       )}
     </div>
   );

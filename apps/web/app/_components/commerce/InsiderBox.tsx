@@ -72,13 +72,19 @@ export function InsiderBox() {
                 : "Off"}
           </span>
         </div>
-        <p>
-          {insider.applied
-            ? `Your Insider ${insider.percent}% off is on this order${gift ? `, plus a free ${gift.itemLabel}` : ""}.`
-            : insider.switchedOn && insider.blockedBy
+        {/* Applied: the code and a tick are enough, the totals list the
+            discount (owner, 2026-12-16). Only the gift needs a word. */}
+        {insider.applied ? (
+          gift ? (
+            <p>Plus a free {gift.itemLabel}.</p>
+          ) : null
+        ) : (
+          <p>
+            {insider.switchedOn && insider.blockedBy
               ? `Your Insider ${insider.percent}% can't be used with ${insider.blockedBy}. We kept the bigger saving.`
               : `Insider ${insider.percent}% off is switched off for this order.`}
-        </p>
+          </p>
+        )}
         {!insider.switchedOn ? (
           <button
             type="button"

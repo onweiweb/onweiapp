@@ -3,7 +3,6 @@ import {
   INDIAN_STATES,
   getAccountSummary,
   checkoutEmailFor,
-  getStoreSettings,
   listAddresses,
   getCardAddressForEntry,
   hasWhatsAppMarketingConsent,
@@ -27,10 +26,9 @@ export default async function CheckoutPage({
   searchParams: Promise<{ pay?: string }>;
 }) {
   const [session, { pay }] = await Promise.all([getSession(), searchParams]);
-  const [account, addresses, settings, whatsAppOffers] = await Promise.all([
+  const [account, addresses, whatsAppOffers] = await Promise.all([
     session ? getAccountSummary(session.customerId) : Promise.resolve(null),
     session ? listAddresses(session.customerId) : Promise.resolve([]),
-    getStoreSettings(),
     session
       ? hasWhatsAppMarketingConsent(session.customerId)
       : Promise.resolve(false),
@@ -102,15 +100,6 @@ export default async function CheckoutPage({
           pay === "cod" ? "COD" : pay === "part" ? "PART_COD" : "RAZORPAY"
         }
         states={INDIAN_STATES}
-        cod={{
-          fee: settings.codFee,
-          min: settings.codMinOrder,
-          max: settings.codMaxOrder,
-        }}
-        partCod={{
-          fee: settings.partCodFee,
-          advance: settings.partCodAdvance,
-        }}
       />
     </CheckoutShell>
   );

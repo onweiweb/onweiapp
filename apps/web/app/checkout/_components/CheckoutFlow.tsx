@@ -16,6 +16,7 @@ import { EdgeTab } from "@/_components/EdgeTab";
 import { InsiderBox } from "@/_components/commerce/InsiderBox";
 import { useCart } from "@/_components/commerce/CartProvider";
 import { placeAndPay } from "@/_components/commerce/placeAndPay";
+import { PayWays, payWaysFor } from "@/_components/commerce/PayWays";
 import { SignInPanel } from "@/_components/commerce/SignInPanel";
 import { InsidersOnlyPopup } from "@/_components/preorder/InsidersOnlyPopup";
 import { track } from "../../../lib/analytics/track";
@@ -42,15 +43,12 @@ export interface CheckoutAccount {
   whatsAppOffers?: boolean;
 }
 
-const PRIMARY =
-  "flex h-12 w-full items-center justify-center rounded-full bg-onwei-blue px-6 font-grotesk text-[length:max(0.875rem,12px)] uppercase tracking-[0.04em] text-onwei-beige disabled:opacity-60";
-
 /** The Insider discount is on this order (the summary says so in small type). */
 function insiderApplied(view: CartView | null): boolean {
   return Boolean(view?.insider && (view.insider.lap || view.insider.applied));
 }
 
-function Summary({ view, method }: { view: CartView; method: Method }) {
+function Summary({ view }: { view: CartView }) {
   const p = view.pricing;
   const row =
     "flex justify-between gap-3 font-grotesk text-[length:max(0.8125rem,11px)]";
@@ -146,16 +144,6 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
           <dt>Shipping</dt>
           <dd>{p.shippingFee === 0 ? "Free" : rupees(p.shippingFee)}</dd>
         </div>
-        {method !== "RAZORPAY" && p.codFee > 0 ? (
-          <div className={row}>
-            <dt>
-              {method === "PART_COD"
-                ? "Part payment fee"
-                : "Cash on delivery fee"}
-            </dt>
-            <dd>{rupees(p.codFee)}</dd>
-          </div>
-        ) : null}
         <div className={row}>
           <dt>Taxes</dt>
           <dd>Included</dd>
@@ -169,18 +157,6 @@ function Summary({ view, method }: { view: CartView; method: Method }) {
           {rupees(p.total)}
         </span>
       </div>
-      {method === "PART_COD" && view.paymentMethod === "PART_COD" ? (
-        <dl className="-mt-2 flex flex-col gap-1.5">
-          <div className={`${row} font-bold`}>
-            <dt>Pay now</dt>
-            <dd>{rupees(view.payNow)}</dd>
-          </div>
-          <div className={row}>
-            <dt>Pay on delivery</dt>
-            <dd>{rupees(view.payOnDelivery)}</dd>
-          </div>
-        </dl>
-      ) : null}
       {p.discountTotal + p.shippingSaved > 0 ? (
         <p className="rounded-[0.75rem] bg-onwei-green px-3 py-2 text-center font-grotesk text-[length:max(0.75rem,11px)]">
           You&apos;re saving {rupees(p.discountTotal + p.shippingSaved)} on this
@@ -203,8 +179,6 @@ export function CheckoutFlow({
   cardPrefill = null,
 
   states,
-  cod,
-  partCod,
   initialMethod = "RAZORPAY",
 }: {
   signedIn: boolean;
@@ -214,18 +188,11 @@ export function CheckoutFlow({
   cardPrefill?: AddressPrefill | null;
 
   /**
-   * The payment to start on: from the payment failed page (cash on
-   * delivery), an unpaid part payment ("pay in full", online) or the bag.
+   * The filled pay button: the way picked in the bag, on the payment failed
+   * page (cash on delivery) or an unpaid part payment ("pay in full").
    */
   initialMethod?: Method;
   states: readonly string[];
-  /** Fees and limits for the cash options' help text. Paise. */
-  cod: {
-    fee: number;
-    min: number | null;
-    max: number | null;
-  };
-  partCod: { fee: number; advance: number };
 }) {
   const router = useRouter();
   const { cart: providerCart, refresh, refreshSession, setOpen } = useCart();
@@ -243,12 +210,10 @@ export function CheckoutFlow({
   const [email, setEmail] = useState(account?.contactEmail ?? "");
   const [editingEmail, setEditingEmail] = useState(!account?.contactEmail);
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
-  // A cash option that's off or can't be used here is put back to online
-  // once the bag says so (below).
-  const [method, setMethod] = useState<Method>(initialMethod);
   const [view, setView] = useState<CartView | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [placing, setPlacing] = useState(false);
+  // The way being paid (one button per way, owner 2026-12-16).
+  const [placing, setPlacing] = useState<Method | null>(null);
   // Optional and never ticked for them (DPDP): marketing on WhatsApp.
   const [offers, setOffers] = useState(false);
   // Phones: the order summary at the bottom starts folded.
@@ -258,10 +223,11 @@ export function CheckoutFlow({
   const [codOffForPin, setCodOffForPin] = useState(false);
   const [checkingPin, setCheckingPin] = useState(false);
 
-  // Reload when the bag changes (codes, quantities) or the method changes.
+  // Reload when the bag changes (codes, quantities). Priced for online:
+  // each pay button shows its own amount.
   useEffect(() => {
     let alive = true;
-    fetch(`/api/cart?payment=${method}`)
+    fetch("/api/cart?payment=RAZORPAY")
       .then(
         (response) =>
           response.json() as Promise<{
@@ -272,23 +238,13 @@ export function CheckoutFlow({
       .catch(() => null)
       .then((data) => {
         if (!alive) return;
-        const next = data?.ok && !data.cart.empty ? data.cart : null;
-        setView(next);
+        setView(data?.ok && !data.cart.empty ? data.cart : null);
         setLoaded(true);
-        // The chosen cash option isn't offered for this bag (switched off
-        // for this kind of order, or outside the limits): back to online.
-        const problem =
-          method === "COD"
-            ? next?.cash.cod
-            : method === "PART_COD"
-              ? next?.cash.partCod
-              : null;
-        if (problem) setMethod("RAZORPAY");
       });
     return () => {
       alive = false;
     };
-  }, [method, providerCart, signedIn]);
+  }, [providerCart, signedIn]);
 
   useEffect(() => {
     if (view) {
@@ -404,45 +360,16 @@ export function CheckoutFlow({
   }
 
   const address = addresses.find((a) => a.id === addressId) ?? null;
-  const total = view?.pricing.total ?? 0;
   const preorder = view?.preorder ?? null;
-  // Each cash option is switched on in admin for normal orders and
-  // pre-orders separately (owner, 2026-12-16); the bag says which apply.
-  const codShown = Boolean(view) && view!.cash.cod !== "OFF";
-  const partShown = Boolean(view) && view!.cash.partCod !== "OFF";
-  const cashBlocked = (
-    name: string,
-    problem: CartView["cash"]["cod"],
-  ): string | null =>
-    codOffForPin
-      ? `${name} isn't available at this PIN code.`
-      : problem === "ABOVE_MAX" && cod.max !== null
-        ? `${name} is available for orders up to ${rupees(cod.max)}.`
-        : problem === "BELOW_MIN" && cod.min !== null
-          ? `${name} is available for orders from ${rupees(cod.min)}.`
-          : problem === "ADVANCE_COVERS_TOTAL"
-            ? "This order is small enough to pay online in one go."
-            : problem
-              ? `${name} isn't available for this order.`
-              : null;
-  const codBlocked = view
-    ? cashBlocked("Cash on delivery", view.cash.cod)
-    : null;
-  const partBlocked = view
-    ? cashBlocked("Part payment", view.cash.partCod)
-    : null;
-  // The other options' totals, worked out from this one (fees differ).
-  const goodsTotal = total - (view?.pricing.codFee ?? 0);
-  const partTotal = goodsTotal + partCod.fee;
-  const partNow = Math.min(partCod.advance, partTotal);
-  const partLater = partTotal - partNow;
-  const payNow = view?.payNow ?? total;
+  // One button per way to pay, as in the bag. Cash ways go when the PIN
+  // can't take cash.
+  const ways = view ? payWaysFor(view, { codOffHere: codOffForPin }) : [];
 
   /**
    * Checks the PIN can be delivered to (and takes cash on delivery). False
    * stops the payment with a message. One-page checkout (owner, 2026-12-10).
    */
-  async function checkPin(): Promise<boolean> {
+  async function checkPin(choice: Method): Promise<boolean> {
     if (!address) return false;
     setCheckingPin(true);
     const response = await fetch(
@@ -463,24 +390,36 @@ export function CheckoutFlow({
     }
     const codOff = known && !data?.cod;
     setCodOffForPin(codOff);
-    if (codOff && method !== "RAZORPAY") {
-      setMethod("RAZORPAY");
+    if (codOff && choice !== "RAZORPAY") {
       setError(CHECKOUT_ERRORS.COD_NOT_AVAILABLE_HERE!);
       return false;
     }
     return true;
   }
 
-  async function place() {
+  async function place(choice: Method) {
     if (!view || !address) return;
     setError(null);
-    if (!(await checkPin())) return;
-    setPlacing(true);
+    // The tapped button says it's working while the PIN is checked too.
+    setPlacing(choice);
+    if (!(await checkPin(choice))) {
+      setPlacing(null);
+      return;
+    }
+    // Priced for this way (its fee), so the total matches what's charged.
+    const priced = (await fetch(`/api/cart?payment=${choice}`)
+      .then((r) => r.json())
+      .catch(() => null)) as { ok: boolean; cart: CartView } | null;
+    if (!priced?.ok) {
+      setPlacing(null);
+      setError(CHECKOUT_ERRORS.NETWORK!);
+      return;
+    }
     const result = await placeAndPay({
-      view,
+      view: priced.cart,
       addressId: address.id,
       email: email.trim(),
-      method,
+      method: choice,
       whatsAppOffers: offers,
       prefill: {
         name: address.fullName || account?.name,
@@ -493,15 +432,14 @@ export function CheckoutFlow({
       },
     });
     if (!result.ok) {
-      setPlacing(false);
-      if (result.cart) setView(result.cart);
+      setPlacing(null);
       setError(CHECKOUT_ERRORS[result.reason] ?? CHECKOUT_ERRORS.NETWORK!);
       void refresh();
     }
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 max-desk:pb-36 desk:grid-cols-[1fr_27.5rem] desk:gap-14">
+    <div className="grid grid-cols-1 gap-8 max-desk:pb-80 desk:grid-cols-[1fr_27.5rem] desk:gap-14">
       <div className="flex flex-col gap-6">
         <CheckoutSteps current={1} />
         <h1 className="font-display text-[length:max(2.5rem,30px)] font-bold uppercase leading-[0.95]">
@@ -688,81 +626,6 @@ export function CheckoutFlow({
             )}
           </Card>
 
-          {/* Only online when no cash option is on for this kind of order. */}
-          {!codShown && !partShown ? null : (
-            <fieldset className="flex flex-col gap-3">
-              <legend className="sr-only">Payment method</legend>
-              <label
-                className={`flex cursor-pointer gap-3 rounded-[1.25rem] border bg-onwei-white p-5 ${method === "RAZORPAY" ? "border-onwei-blue ring-1 ring-onwei-blue" : "border-onwei-blue/30"}`}
-              >
-                <input
-                  type="radio"
-                  name="method"
-                  checked={method === "RAZORPAY"}
-                  onChange={() => setMethod("RAZORPAY")}
-                  className="mt-1 accent-onwei-blue"
-                />
-                <span>
-                  <span className="block font-display text-[length:max(1rem,13px)] font-bold">
-                    Pay online
-                  </span>
-                  <span className="block font-grotesk text-[length:max(0.75rem,11px)]">
-                    UPI, cards, net banking and wallets. Secured by Razorpay.
-                  </span>
-                </span>
-              </label>
-              {/* Part payment: a small advance now, the rest at the door
-                  (owner, 2026-12-16). Switched on on the COD money page. */}
-              {partShown ? (
-                <label
-                  className={`flex gap-3 rounded-[1.25rem] border bg-onwei-white p-5 ${partBlocked ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${method === "PART_COD" ? "border-onwei-blue ring-1 ring-onwei-blue" : "border-onwei-blue/30"}`}
-                >
-                  <input
-                    type="radio"
-                    name="method"
-                    disabled={Boolean(partBlocked)}
-                    checked={method === "PART_COD"}
-                    onChange={() => setMethod("PART_COD")}
-                    className="mt-1 accent-onwei-blue"
-                  />
-                  <span>
-                    <span className="block font-display text-[length:max(1rem,13px)] font-bold">
-                      Pay {rupees(partNow)} now, rest on delivery
-                    </span>
-                    <span className="block font-grotesk text-[length:max(0.75rem,11px)]">
-                      {partBlocked ??
-                        `Pay ${rupees(partLater)} in cash or UPI when it arrives.${partCod.fee > 0 ? ` Includes a ${rupees(partCod.fee)} fee.` : ""}`}
-                    </span>
-                  </span>
-                </label>
-              ) : null}
-              {/* Switched off on the COD money page: online payment only. */}
-              {codShown ? (
-                <label
-                  className={`flex gap-3 rounded-[1.25rem] border bg-onwei-white p-5 ${codBlocked ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${method === "COD" ? "border-onwei-blue ring-1 ring-onwei-blue" : "border-onwei-blue/30"}`}
-                >
-                  <input
-                    type="radio"
-                    name="method"
-                    disabled={Boolean(codBlocked)}
-                    checked={method === "COD"}
-                    onChange={() => setMethod("COD")}
-                    className="mt-1 accent-onwei-blue"
-                  />
-                  <span>
-                    <span className="block font-display text-[length:max(1rem,13px)] font-bold">
-                      Cash on delivery
-                    </span>
-                    <span className="block font-grotesk text-[length:max(0.75rem,11px)]">
-                      {codBlocked ??
-                        `Pay in cash or UPI when it arrives.${cod.fee > 0 ? ` Adds ${rupees(cod.fee)}.` : ""}`}
-                    </span>
-                  </span>
-                </label>
-              ) : null}
-            </fieldset>
-          )}
-
           {/* Only when there's something to do (sign in, switch it on, a
               clash with a code); an applied Insider ID shows in the summary. */}
           {insiderApplied(view) ? null : <InsiderBox />}
@@ -788,7 +651,7 @@ export function CheckoutFlow({
           }
         >
           {view ? (
-            <Summary view={view} method={method} />
+            <Summary view={view} />
           ) : (
             <Card>
               <p className="font-grotesk">Loading your bag...</p>
@@ -799,31 +662,19 @@ export function CheckoutFlow({
             2026-12-10) and in a bar pinned to the bottom on phones, so it is
             always in reach (owner, 2026-12-11). */}
         <div className="mt-4 flex flex-col gap-3 max-desk:gap-2">
-          <button
-            type="button"
+          <PayWays
+            ways={ways}
+            primary={initialMethod}
+            working={placing}
             disabled={
-              placing ||
               checkingPin ||
               adding ||
               !view?.canCheckout ||
               !address ||
               !emailOk
             }
-            onClick={place}
-            className={PRIMARY}
-          >
-            {checkingPin
-              ? "Checking delivery..."
-              : placing
-                ? method === "COD"
-                  ? "Placing your order..."
-                  : "Opening payment..."
-                : method === "COD"
-                  ? `Place order (cash on delivery) - ${rupees(total)}`
-                  : method === "PART_COD"
-                    ? `Pay ${rupees(payNow)} and place order`
-                    : `Pay ${rupees(total)}`}
-          </button>
+            onPay={place}
+          />
           <p className="font-grotesk text-[length:max(0.6875rem,10px)]">
             By placing your order you agree to our{" "}
             <Link href="/terms" className="underline">
