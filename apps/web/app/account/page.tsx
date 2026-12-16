@@ -75,108 +75,120 @@ export default async function AccountPage({
           <SignOutButton />
         </div>
 
-        {account.insider ? (
-          <InsiderCard
-            code={account.insider.code}
-            note={
-              account.insider.cardPostedAt
-                ? "Your printed Insider card is in the post."
-                : account.insider.hasCardAddress
-                  ? "Your printed Insider card is on its way soon."
-                  : undefined
-            }
-          />
-        ) : null}
-
-        {/* Slower parts load behind placeholders so the page shows at once. */}
-        {account.insider ? (
-          <Suspense fallback={<LoadingCard lines={2} />}>
-            <Invites identity={identity} />
-          </Suspense>
-        ) : null}
-
-        <AccountTabs
-          initial={tab}
-          panels={{
-            orders: (
-              <Suspense fallback={<LoadingCard squiggle lines={3} />}>
-                <Orders customerId={session.customerId} />
-              </Suspense>
-            ),
-            profile: (
-              <Card className="flex max-w-[40rem] flex-col gap-6">
-                <div className="flex flex-col gap-2">
-                  <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
-                    Name
-                  </p>
-                  <NameEditor initial={account.name} />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
-                    Email
-                  </p>
-                  {account.email && account.emailVerified ? (
-                    <p className="font-grotesk">
-                      {account.email}{" "}
-                      <span className="text-[0.75rem]">✓ verified</span>
-                    </p>
-                  ) : (
-                    <>
-                      {account.signup?.email ? (
+        {/* Orders and details first, the Insider card and invites in a
+            compact column on the right (owner, 2026-12-16: what people come
+            back for comes first). Phones: the card and invites go below.
+            The slower invites load behind a placeholder. */}
+        <div
+          className={`grid grid-cols-1 gap-8 desk:items-start ${account.insider ? "desk:grid-cols-[minmax(0,1fr)_26rem]" : ""}`}
+        >
+          {/* One grid cell: the tabs and their panels stay together. */}
+          <div className="flex min-w-0 flex-col gap-8">
+            <AccountTabs
+              initial={tab}
+              panels={{
+                orders: (
+                  <Suspense fallback={<LoadingCard squiggle lines={3} />}>
+                    <Orders customerId={session.customerId} />
+                  </Suspense>
+                ),
+                profile: (
+                  <Card className="flex max-w-[40rem] flex-col gap-6">
+                    <div className="flex flex-col gap-2">
+                      <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
+                        Name
+                      </p>
+                      <NameEditor initial={account.name} />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
+                        Email
+                      </p>
+                      {account.email && account.emailVerified ? (
                         <p className="font-grotesk">
-                          {account.signup.email}{" "}
-                          <span className="text-[0.75rem]">
-                            from your Insider signup, not verified yet
-                          </span>
+                          {account.email}{" "}
+                          <span className="text-[0.75rem]">✓ verified</span>
                         </p>
-                      ) : null}
-                      <AddContact kind="email" />
-                    </>
-                  )}
-                </div>
-                <div className="flex flex-col gap-2">
-                  <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
-                    Mobile number
-                  </p>
-                  {account.phone && account.phoneVerified ? (
-                    <p className="font-grotesk">
-                      {account.phone}{" "}
-                      <span className="text-[0.75rem]">✓ verified</span>
-                    </p>
-                  ) : (
-                    <>
-                      {account.signup?.phone ? (
+                      ) : (
+                        <>
+                          {account.signup?.email ? (
+                            <p className="font-grotesk">
+                              {account.signup.email}{" "}
+                              <span className="text-[0.75rem]">
+                                from your Insider signup, not verified yet
+                              </span>
+                            </p>
+                          ) : null}
+                          <AddContact kind="email" />
+                        </>
+                      )}
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
+                        Mobile number
+                      </p>
+                      {account.phone && account.phoneVerified ? (
                         <p className="font-grotesk">
-                          {account.signup.phone}{" "}
-                          <span className="text-[0.75rem]">
-                            from your Insider signup, not verified yet
-                          </span>
+                          {account.phone}{" "}
+                          <span className="text-[0.75rem]">✓ verified</span>
                         </p>
-                      ) : null}
-                      <AddContact kind="phone" />
-                    </>
-                  )}
-                </div>
-                <p className="font-grotesk text-[length:max(0.75rem,11px)]">
-                  Want a copy of your data or your account deleted? Write to{" "}
-                  <a className="underline" href="mailto:support@onwei.in">
-                    support@onwei.in
-                  </a>
-                  .
-                </p>
-              </Card>
-            ),
-            addresses: (
-              <Suspense
-                fallback={
-                  <LoadingCard squiggle lines={3} className="max-w-[48rem]" />
+                      ) : (
+                        <>
+                          {account.signup?.phone ? (
+                            <p className="font-grotesk">
+                              {account.signup.phone}{" "}
+                              <span className="text-[0.75rem]">
+                                from your Insider signup, not verified yet
+                              </span>
+                            </p>
+                          ) : null}
+                          <AddContact kind="phone" />
+                        </>
+                      )}
+                    </div>
+                    <p className="font-grotesk text-[length:max(0.75rem,11px)]">
+                      Want a copy of your data or your account deleted? Write to{" "}
+                      <a className="underline" href="mailto:support@onwei.in">
+                        support@onwei.in
+                      </a>
+                      .
+                    </p>
+                  </Card>
+                ),
+                addresses: (
+                  <Suspense
+                    fallback={
+                      <LoadingCard
+                        squiggle
+                        lines={3}
+                        className="max-w-[48rem]"
+                      />
+                    }
+                  >
+                    <Addresses customerId={session.customerId} />
+                  </Suspense>
+                ),
+              }}
+            />
+          </div>
+          {account.insider ? (
+            <aside className="flex flex-col gap-6">
+              <InsiderCard
+                code={account.insider.code}
+                note={
+                  account.insider.cardPostedAt
+                    ? "Your printed Insider card is in the post."
+                    : account.insider.hasCardAddress
+                      ? "Your printed Insider card is on its way soon."
+                      : undefined
                 }
-              >
-                <Addresses customerId={session.customerId} />
+              />
+              <Suspense fallback={<LoadingCard lines={2} />}>
+                <Invites identity={identity} />
               </Suspense>
-            ),
-          }}
-        />
+            </aside>
+          ) : null}
+        </div>
       </div>
     </CheckoutShell>
   );

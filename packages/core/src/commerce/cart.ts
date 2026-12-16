@@ -436,6 +436,8 @@ export interface CartView {
   payOnDelivery: number;
   /** Why each cash option can't be used for this bag, or null if it can. */
   cash: { cod: CashProblem | null; partCod: CashProblem | null };
+  /** Cash fees and the part payment advance, paise, for the bag's choices. */
+  cashTerms: { codFee: number; partCodFee: number; partCodAdvance: number };
 }
 
 export interface CartPreorder {
@@ -701,6 +703,11 @@ export async function getCartView(
         total: pricing.total - pricing.codFee + context.settings.partCodFee,
         preorder: Boolean(tier),
       }),
+    },
+    cashTerms: {
+      codFee: context.settings.codFee,
+      partCodFee: context.settings.partCodFee,
+      partCodAdvance: context.settings.partCodAdvance,
     },
   };
 }

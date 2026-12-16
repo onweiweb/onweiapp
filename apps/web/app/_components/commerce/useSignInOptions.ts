@@ -15,7 +15,8 @@ const ALL_ON: SignInOptions = { email: true, sms: true, whatsapp: true };
 
 let request: Promise<SignInOptions> | null = null;
 
-function load(): Promise<SignInOptions> {
+/** The switches, fetched once per page load (shared). */
+export function loadSignInOptions(): Promise<SignInOptions> {
   request ??= fetch("/api/auth/sign-in-options", { cache: "no-store" })
     .then((r) => (r.ok ? (r.json() as Promise<SignInOptions>) : ALL_ON))
     .catch(() => {
@@ -30,7 +31,7 @@ export function useSignInOptions(): SignInOptions {
   const [options, setOptions] = useState<SignInOptions>(ALL_ON);
   useEffect(() => {
     let live = true;
-    void load().then((o) => {
+    void loadSignInOptions().then((o) => {
       if (live) setOptions(o);
     });
     return () => {

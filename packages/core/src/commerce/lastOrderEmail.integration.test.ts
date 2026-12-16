@@ -1,6 +1,6 @@
 import { prisma } from "@onwei/database";
 import { afterAll, describe, expect, it } from "vitest";
-import { lastOrderEmail } from "./account";
+import { getQuickCheckout, lastOrderEmail } from "./account";
 
 describe.skipIf(!process.env.DATABASE_URL)(
   "lastOrderEmail",
@@ -69,6 +69,17 @@ describe.skipIf(!process.env.DATABASE_URL)(
         null,
       ]);
       expect(await lastOrderEmail(id)).toBe("new@example.com");
+    });
+
+    it("pays from the bag with the saved address and the last order's email", async () => {
+      const id = await customerWithOrders(["bag@example.com"]);
+      const quick = await getQuickCheckout(id);
+      expect(quick?.email).toBe("bag@example.com");
+      expect(quick?.address).toMatchObject({
+        fullName: "Test Buyer",
+        postalCode: "400050",
+      });
+      expect(await getQuickCheckout("no-such-customer")).toBeNull();
     });
 
     it("gives null with no orders", async () => {

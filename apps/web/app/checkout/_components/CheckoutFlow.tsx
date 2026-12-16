@@ -15,24 +15,12 @@ import { SummaryThumb } from "@/_components/commerce/SummaryThumb";
 import { EdgeTab } from "@/_components/EdgeTab";
 import { InsiderBox } from "@/_components/commerce/InsiderBox";
 import { useCart } from "@/_components/commerce/CartProvider";
-import {
-  failedPageUrl,
-  goAfterRazorpay,
-  openRazorpay,
-} from "@/_components/commerce/razorpay";
+import { placeAndPay } from "@/_components/commerce/placeAndPay";
 import { SignInPanel } from "@/_components/commerce/SignInPanel";
 import { InsidersOnlyPopup } from "@/_components/preorder/InsidersOnlyPopup";
 import { track } from "../../../lib/analytics/track";
 import { metaCartData } from "@onwei/core/meta-shop";
-import {
-  metaTrack,
-  metaTrackWithServer,
-  newMetaEventId,
-} from "../../../lib/analytics/metaPixel";
-import {
-  getFirstTouch,
-  getLandingPage,
-} from "../../../lib/analytics/attribution";
+import { metaTrackWithServer } from "../../../lib/analytics/metaPixel";
 import {
   CHECKOUT_ERRORS,
   deliveryLine,
@@ -217,7 +205,7 @@ export function CheckoutFlow({
   states,
   cod,
   partCod,
-  preferCod = false,
+  initialMethod = "RAZORPAY",
 }: {
   signedIn: boolean;
   account: CheckoutAccount | null;
@@ -225,8 +213,11 @@ export function CheckoutFlow({
   /** Their Insider card address, when it couldn't be saved as is. */
   cardPrefill?: AddressPrefill | null;
 
-  /** From the payment failed page: open on payment with cash on delivery. */
-  preferCod?: boolean;
+  /**
+   * The payment to start on: from the payment failed page (cash on
+   * delivery), an unpaid part payment ("pay in full", online) or the bag.
+   */
+  initialMethod?: Method;
   states: readonly string[];
   /** Fees and limits for the cash options' help text. Paise. */
   cod: {
@@ -254,7 +245,7 @@ export function CheckoutFlow({
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
   // A cash option that's off or can't be used here is put back to online
   // once the bag says so (below).
-  const [method, setMethod] = useState<Method>(preferCod ? "COD" : "RAZORPAY");
+  const [method, setMethod] = useState<Method>(initialMethod);
   const [view, setView] = useState<CartView | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [placing, setPlacing] = useState(false);
@@ -485,112 +476,27 @@ export function CheckoutFlow({
     setError(null);
     if (!(await checkPin())) return;
     setPlacing(true);
-    // Shared with our server's "add payment info" copy.
-    const metaEventId = newMetaEventId();
-    const response = await fetch("/api/checkout/place", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        addressId: address.id,
-        email: email.trim(),
-        paymentMethod: method,
-        expectedTotal: view.pricing.total,
-        whatsAppOffers: offers,
-        // This visit's source, for sales by source in admin.
-        source: { ...getFirstTouch(), landingPage: getLandingPage() },
-        metaEventId,
-      }),
-    }).catch(() => null);
-    const data = (await response?.json().catch(() => null)) as {
-      ok: boolean;
-      reason?: string;
-      cart?: CartView | null;
-      orderNumber?: string;
-      total?: number;
-      razorpay?: {
-        keyId: string;
-        orderId: string;
-        amount: number;
-        holdEndsAt?: string;
-      };
-    } | null;
-    if (!data?.ok) {
-      setPlacing(false);
-      if (data?.cart) setView(data.cart);
-      setError(
-        CHECKOUT_ERRORS[data?.reason ?? "NETWORK"] ?? CHECKOUT_ERRORS.NETWORK!,
-      );
-      void refresh();
-      return;
-    }
-    track("order_placed", {
-      payment_method: method,
-      total: data.total ?? 0,
-    });
-    // Meta: payment details given (online or cash on delivery). Our server
-    // sends the same event with the same id.
-    if (view && metaEventId)
-      metaTrack(
-        "AddPaymentInfo",
-        {
-          ...metaCartData(view.lines, data.total ?? view.pricing.total),
-          payment_method:
-            method === "COD"
-              ? "cod"
-              : method === "PART_COD"
-                ? "part_cod"
-                : "online",
-        },
-        metaEventId,
-      );
-    if (preorder)
-      track("preorder_placed", {
-        tier: preorder.tierLabel,
-        total: data.total ?? 0,
-      });
-    if (method === "COD" || !data.razorpay) {
-      void refresh();
-      router.push(`/checkout/success?order=${data.orderNumber}`);
-      return;
-    }
-    const orderNumber = data.orderNumber!;
-    track("payment_opened", { total: data.total ?? 0 });
-    const opened = await openRazorpay({
-      keyId: data.razorpay.keyId,
-      orderId: data.razorpay.orderId,
-      amount: data.razorpay.amount,
-      holdEndsAt: data.razorpay.holdEndsAt,
-      orderNumber,
-      // What Razorpay shows on the payment and in its dashboard (owner,
-      // 2026-12-10): the email shown at checkout, not only a code-checked one.
+    const result = await placeAndPay({
+      view,
+      addressId: address.id,
+      email: email.trim(),
+      method,
+      whatsAppOffers: offers,
       prefill: {
         name: address.fullName || account?.name,
         email: email.trim() || account?.contactEmail || account?.email,
         contact: address.phone || account?.phone || account?.contactPhone,
       },
-      onSuccess: async (payment) => {
-        // Razorpay said it was paid. If our check fails (network, a slow reply)
-        // the order page shows "Confirming" and updates once Razorpay tells us
-        // directly; never "payment failed" for money that was taken (audit
-        // 2026-12-10).
-        await fetch("/api/checkout/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payment),
-        }).catch(() => null);
+      onPlacedCod: (orderNumber) => {
         void refresh();
-        goAfterRazorpay(`/checkout/success?order=${orderNumber}`);
+        router.push(`/checkout/success?order=${orderNumber}`);
       },
-      onFailure: (reason) => {
-        track("payment_failed", { reason: reason.slice(0, 60) });
-        goAfterRazorpay(failedPageUrl(orderNumber, reason));
-      },
-      onDismiss: () =>
-        goAfterRazorpay(`/checkout/abandoned?order=${orderNumber}`),
     });
-    if (!opened) {
+    if (!result.ok) {
       setPlacing(false);
-      setError(CHECKOUT_ERRORS.PAYMENT_UNAVAILABLE!);
+      if (result.cart) setView(result.cart);
+      setError(CHECKOUT_ERRORS[result.reason] ?? CHECKOUT_ERRORS.NETWORK!);
+      void refresh();
     }
   }
 

@@ -100,6 +100,47 @@ export async function lastOrderEmail(
   return order?.contactEmail ?? null;
 }
 
+/**
+ * The order email for a shopper: the account's, else their Insider signup's,
+ * else the one on their last order (owner, 2026-12-11: phone and WEI
+ * sign-ins were asked again). Used by checkout and paying from the bag.
+ */
+export async function checkoutEmailFor(account: {
+  id: string;
+  email: string | null;
+  signup: { email: string } | null;
+}): Promise<string | null> {
+  return (
+    account.email ?? account.signup?.email ?? (await lastOrderEmail(account.id))
+  );
+}
+
+/**
+ * Paying straight from the bag (owner, 2026-12-16): the saved address an
+ * order would go to (the default, else the newest) and the order email.
+ * Null when signed out. Either part null means "go through checkout".
+ */
+export async function getQuickCheckout(customerId: string): Promise<{
+  address: AddressView | null;
+  email: string | null;
+  name: string | null;
+  phone: string | null;
+} | null> {
+  const [account, addresses] = await Promise.all([
+    getAccountSummary(customerId),
+    listAddresses(customerId),
+  ]);
+  if (!account) return null;
+  return {
+    address: addresses[0] ?? null,
+    email: await checkoutEmailFor(account),
+    name: account.name,
+    phone: account.phoneVerified
+      ? account.phone
+      : (account.signup?.phone ?? null),
+  };
+}
+
 /** Their waitlist or Insider signup, matched by a verified email or phone. */
 async function findSignupEntry(identity: {
   email: string | null;

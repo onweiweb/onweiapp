@@ -16,6 +16,7 @@ import {
   ResultTag,
 } from "../_components/ResultParts";
 import { RetryPayment } from "../_components/RetryPayment";
+import { partPaymentChoices } from "../_components/partRetry";
 
 export const metadata: Metadata = {
   title: "Payment unsuccessful",
@@ -125,7 +126,10 @@ export default async function CheckoutFailedPage({
           {held ? (
             <RetryPayment
               orderNumber={order.orderNumber}
-              primaryLabel="Try payment again"
+              primaryLabel={
+                partPaymentChoices(order)?.advanceLabel ?? "Try payment again"
+              }
+              alsoLink={partPaymentChoices(order)?.inFull}
               secondary={
                 preorder
                   ? { label: "See pre-orders", href: "/collection/all" }

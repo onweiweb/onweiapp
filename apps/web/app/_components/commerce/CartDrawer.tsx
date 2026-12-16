@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ProductImage } from "@/_components/ProductImage";
 import { codeMessage, rupees } from "../../../lib/messages/commerce";
 import { InsiderBox } from "./InsiderBox";
+import { BagPay } from "./BagPay";
 import { looksLikeInsiderId } from "./SignInPanel";
 import { useCart } from "./CartProvider";
 import { QuickAddButton } from "./QuickAddButton";
@@ -441,7 +442,7 @@ function EmptyCart({
 }
 
 export function CartDrawer() {
-  const { cart, open, setOpen, notice, clearNotice, updating } = useCart();
+  const { cart, open, setOpen, notice, clearNotice } = useCart();
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const [detailsOpen, setDetailsOpen] = useState(true);
@@ -601,26 +602,8 @@ export function CartDrawer() {
                 cart.lines.every((line) => line.issue === null)) ? (
                 // Insider week: an Insider who isn't signed in yet signs in
                 // at checkout; anyone else gets the Insiders pop-up there.
-                <Link
-                  href="/checkout"
-                  aria-disabled={updating}
-                  data-no-loader={updating ? "" : undefined}
-                  onClick={(event) => {
-                    // Wait for the new total before leaving the bag.
-                    if (updating) {
-                      event.preventDefault();
-                      return;
-                    }
-                    close();
-                  }}
-                  className="flex h-12 items-center justify-center rounded-full bg-onwei-blue px-6 font-grotesk text-[length:max(0.875rem,12px)] uppercase tracking-[0.04em] text-onwei-beige"
-                >
-                  {cart.canCheckout
-                    ? `Continue to checkout - ${rupees(cart.pricing.total)}`
-                    : cart.signedIn
-                      ? "Continue to checkout"
-                      : "Sign in to check out"}
-                </Link>
+                // How to pay, and paying from here when we can (BagPay).
+                <BagPay cart={cart} onLeave={close} />
               ) : (
                 <p
                   role="alert"

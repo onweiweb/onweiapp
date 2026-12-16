@@ -25,11 +25,14 @@ export function RetryPayment({
   orderNumber,
   primaryLabel,
   secondary,
+  alsoLink,
   prefill,
 }: {
   orderNumber: string;
   primaryLabel: string;
   secondary: { label: string; href: string };
+  /** One more way, as a link under the buttons (e.g. pay in full). */
+  alsoLink?: { label: string; href: string } | null;
   prefill: {
     name?: string | null;
     email?: string | null;
@@ -103,6 +106,14 @@ export function RetryPayment({
           {secondary.label}
         </Link>
       </div>
+      {alsoLink ? (
+        <Link
+          href={alsoLink.href}
+          className="w-fit font-grotesk text-[length:max(0.8125rem,11px)] underline underline-offset-4"
+        >
+          {alsoLink.label}
+        </Link>
+      ) : null}
       {error ? (
         <p
           role="alert"

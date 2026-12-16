@@ -5,7 +5,11 @@ import { ConsentNotice } from "../ConsentCheckbox";
 import { FieldError } from "../FieldError";
 import { SIGN_IN_ERRORS } from "../../../lib/messages/commerce";
 import { metaTrack, newMetaEventId } from "../../../lib/analytics/metaPixel";
-import { phoneChannels, useSignInOptions } from "./useSignInOptions";
+import {
+  loadSignInOptions,
+  phoneChannels,
+  useSignInOptions,
+} from "./useSignInOptions";
 
 type Channel = "EMAIL" | "SMS" | "WHATSAPP";
 
@@ -67,6 +71,7 @@ export function SignInPanel({
   heading,
   intro,
   initialContact = "",
+  autoSend = false,
   onUnknownInsider,
 }: {
   onDone: (result: { needsName: boolean }) => void;
@@ -75,6 +80,11 @@ export function SignInPanel({
   intro?: string;
   /** Start with this typed in (for example an Insider ID from the bag). */
   initialContact?: string;
+  /**
+   * Send the code to initialContact straight away (owner, 2026-12-16: the
+   * bag's Insider box already asked for the number, so no second button).
+   */
+  autoSend?: boolean;
   /** The Insider ID typed in isn't one of ours. */
   onUnknownInsider?: () => void;
 }) {
@@ -118,6 +128,25 @@ export function SignInPanel({
   useEffect(() => {
     if (step === "code") codeRef.current?.focus();
   }, [step]);
+
+  // Once only, even when React runs effects twice in development: a second
+  // run would send a second code.
+  const autoSent = useRef(false);
+  useEffect(() => {
+    if (!autoSend || autoSent.current || !initialContact.trim()) return;
+    autoSent.current = true;
+    const typed = initialContact.trim();
+    const byPhone =
+      (mode === "signIn" && looksLikeInsiderId(typed)) || looksLikePhone(typed);
+    void loadSignInOptions().then((switches) => {
+      const ways = phoneChannels(switches);
+      // Switched off in admin: leave the form up, which says so.
+      if (byPhone ? ways.length === 0 : !switches.email) return;
+      void sendCode(byPhone ? ways[0]! : "EMAIL");
+    });
+    // sendCode reads the state set up from initialContact on first render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoSend, initialContact]);
 
   async function sendCode(via: Channel) {
     setError(null);
@@ -323,6 +352,17 @@ export function SignInPanel({
                 ? "Confirm"
                 : "Sign in"}
           </button>
+          {/* WhatsApp didn't arrive: the other way, without going back. */}
+          {channel === "WHATSAPP" && options.sms ? (
+            <button
+              type="button"
+              disabled={working || wait > 0}
+              onClick={() => sendCode("SMS")}
+              className="self-center font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2 disabled:no-underline disabled:opacity-60"
+            >
+              {sendingVia === "SMS" ? "Sending..." : "Send by SMS instead"}
+            </button>
+          ) : null}
           <p className="text-center font-grotesk text-[length:max(0.75rem,11px)]">
             {wait > 0 ? (
               `You can ask for a new code in ${wait}s`

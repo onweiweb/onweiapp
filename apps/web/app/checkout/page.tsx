@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import {
   INDIAN_STATES,
   getAccountSummary,
-  lastOrderEmail,
+  checkoutEmailFor,
   getStoreSettings,
   listAddresses,
   getCardAddressForEntry,
@@ -45,11 +45,7 @@ export default async function CheckoutPage({
   // Email for the order: the account's, else their signup's, else the one
   // on their last order (owner, 2026-12-11: phone and WEI sign-ins were asked
   // again).
-  const contactEmail = account
-    ? (account.email ??
-      account.signup?.email ??
-      (await lastOrderEmail(account.id)))
-    : null;
+  const contactEmail = account ? await checkoutEmailFor(account) : null;
   let cardPrefill: AddressPrefill | null = null;
   if (session && card?.address) {
     const saved = await saveAddress(session.customerId, {
@@ -102,7 +98,9 @@ export default async function CheckoutPage({
         }
         initialAddresses={addresses}
         cardPrefill={cardPrefill}
-        preferCod={pay === "cod"}
+        initialMethod={
+          pay === "cod" ? "COD" : pay === "part" ? "PART_COD" : "RAZORPAY"
+        }
         states={INDIAN_STATES}
         cod={{
           fee: settings.codFee,

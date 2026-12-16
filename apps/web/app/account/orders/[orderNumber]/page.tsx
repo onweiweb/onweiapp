@@ -25,6 +25,7 @@ import {
   OrderSummaryCard,
 } from "../../../checkout/_components/ResultParts";
 import { RetryPayment } from "../../../checkout/_components/RetryPayment";
+import { partPaymentChoices } from "../../../checkout/_components/partRetry";
 import { PreorderPanel } from "./PreorderPanel";
 import { ReturnForm } from "./ReturnForm";
 import { CancelOrder } from "./CancelOrder";
@@ -102,7 +103,10 @@ export default async function OrderPage({
           {order.awaitingPayment ? (
             <RetryPayment
               orderNumber={order.orderNumber}
-              primaryLabel="Complete payment"
+              primaryLabel={
+                partPaymentChoices(order)?.advanceLabel ?? "Complete payment"
+              }
+              alsoLink={partPaymentChoices(order)?.inFull}
               secondary={
                 order.preorder
                   ? { label: "Back to shop", href: "/collection/all" }

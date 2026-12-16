@@ -11,6 +11,7 @@ import {
   ResultTag,
 } from "../_components/ResultParts";
 import { RetryPayment } from "../_components/RetryPayment";
+import { partPaymentChoices } from "../_components/partRetry";
 
 export const metadata: Metadata = {
   title: "Checkout not completed",
@@ -69,8 +70,10 @@ export default async function CheckoutAbandonedPage({
           <RetryPayment
             orderNumber={order.orderNumber}
             primaryLabel={
-              preorder ? "Pay for your pre-order" : "Complete checkout"
+              partPaymentChoices(order)?.advanceLabel ??
+              (preorder ? "Pay for your pre-order" : "Complete checkout")
             }
+            alsoLink={partPaymentChoices(order)?.inFull}
             secondary={{
               label: preorder ? "See pre-orders" : "Continue shopping",
               href: "/collection/all",

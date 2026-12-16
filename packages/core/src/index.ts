@@ -632,6 +632,8 @@ export {
 } from "./commerce/orderBoard";
 export {
   getAccountSummary,
+  checkoutEmailFor,
+  getQuickCheckout,
   lastOrderEmail,
   updateCustomerName,
   linkVerifiedContact,

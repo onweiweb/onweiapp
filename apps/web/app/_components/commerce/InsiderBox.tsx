@@ -287,6 +287,8 @@ function InsiderDialog({
               heading="Insider log in"
               intro="We'll send you a one-time code. Your bag stays as it is."
               initialContact={dialog.insiderId}
+              // Typed in the box already: the code goes out at once.
+              autoSend={Boolean(dialog.insiderId)}
               onUnknownInsider={() =>
                 onChange({ kind: "join", signedIn: false })
               }

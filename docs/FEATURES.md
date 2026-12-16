@@ -97,6 +97,18 @@ until the owner sends the mat illustration.
 - Customers cancel their own order before it ships (`cancelOrderByCustomer`, shares the staff cancel).
 - Buttons sharing one busy state show the loader only on the one pressed (`sendingVia`, `pressed`).
 
+- Paying from the bag (owner, 2026-12-16): one button per way to pay (`BagPay`): online, part payment, cash on
+  delivery, each only when it can be used for the bag. Signed in with a saved address and an order email
+  (`GET /api/checkout/quick`, core `getQuickCheckout`), a button places the order and opens Razorpay from the bag
+  ("Delivering to ... · Change"); otherwise it goes to `/checkout?pay=online|part|cod` with that way picked. Checkout
+  and the bag share `placeAndPay` (same Meta and PostHog events: InitiateCheckout, AddPaymentInfo, then Purchase on the
+  success page and from the server, `payment_method` online, cod or part_cod; `checkout_started` has `from: "bag"`).
+- Unpaid part payment order (My Orders, payment failed and not finished pages): "Pay ₹199 now, rest on delivery" or
+  "Pay ₹X in full online" (back to checkout with online picked; the unpaid order is replaced when the new one is placed).
+- The bag's Insider box sends the sign-in code as soon as Log in is tapped (`SignInPanel autoSend`), with "Send by SMS
+  instead" on the code step. Account page: orders and details on the left, Insider card and invites in a column on the
+  right (below on phones).
+
 ## Payments and money safety
 
 - Razorpay Standard Checkout, server capture, webhook. `markOrderPaid` locks the order row and re-checks the payment; a
