@@ -1,4 +1,8 @@
-import { autoIssueAndEmailInvoice, updateOrderStatus } from "@onwei/core";
+import {
+  autoIssueAndEmailInvoice,
+  sendMetaOrderEvent,
+  updateOrderStatus,
+} from "@onwei/core";
 import type { OrderStatus } from "@onwei/database";
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
@@ -30,6 +34,11 @@ export const PATCH = defineAdminRoute<typeof bodySchema, { id: string }>(
       // Marked delivered by hand: the invoice, if invoices are on.
       if (body.status === "DELIVERED")
         after(() => autoIssueAndEmailInvoice(params.id, "DELIVERED"));
+      // Meta hears about deliveries (a real sale for COD) and lost sales.
+      if (body.status === "DELIVERED")
+        after(() => sendMetaOrderEvent(params.id, "OrderDelivered"));
+      if (body.status === "CANCELLED" || body.status === "REFUNDED")
+        after(() => sendMetaOrderEvent(params.id, "OrderCancelled"));
       return NextResponse.json({ ok: true, order });
     } catch (error) {
       console.error(error);

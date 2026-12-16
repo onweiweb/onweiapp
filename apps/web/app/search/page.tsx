@@ -3,6 +3,7 @@ import { searchProducts } from "@onwei/core";
 import { SiteHeader } from "@/_components/SiteHeader";
 import { SiteFooter } from "@/_components/SiteFooter";
 import { ProductCard } from "@/_components/ProductCard";
+import { MetaEvent } from "@/_components/MetaEvent";
 
 // Product search from the header magnifier (client feedback 2026-12-09,
 // products only). A plain GET form, so results work without JavaScript and
@@ -25,6 +26,17 @@ export default async function SearchPage({
   return (
     <main className="bg-onwei-white">
       <SiteHeader />
+      {query ? (
+        <MetaEvent
+          event="Search"
+          params={{
+            search_string: query,
+            content_type: "product",
+            content_ids: results.map((r) => r.id),
+          }}
+          server={{ event: "Search", query }}
+        />
+      ) : null}
       <section className="flex flex-col items-center px-6 pb-24 pt-10 desk:px-14 desk:pt-14">
         <div className="flex w-full max-w-[90rem] flex-col gap-8">
           {/* The search box lives in the header (owner, 2026-12-10); this

@@ -2,6 +2,7 @@ import {
   addToCart,
   getCartView,
   getStoreSettings,
+  metaAddToCartData,
   parseJsonBody,
   setCartQuantity,
   shopIsPreorderOnly,
@@ -10,6 +11,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { invalidInput } from "../_lib/invalidInput";
 import { cartOwnerFrom, setGuestCookie } from "../_lib/requestAuth";
+import { metaEventIdField, sendMetaFromRequest } from "../_lib/metaServer";
 
 // The cart drawer's data. Prices, discounts and fees are always worked out
 // here on the server; the browser only ever sends ids and quantities.
@@ -46,6 +48,8 @@ export async function GET(request: Request) {
 const addSchema = z.object({
   variantId: z.string().min(1).max(64),
   quantity: z.number().int().min(1).max(10).default(1),
+  // Same id as the browser's "added to cart" pixel event.
+  metaEventId: metaEventIdField,
 });
 
 export async function POST(request: Request) {
@@ -66,6 +70,16 @@ export async function POST(request: Request) {
     );
   }
   const cart = await getCartView(owner);
+  sendMetaFromRequest(request, {
+    eventName: "AddToCart",
+    eventId: parsed.data.metaEventId,
+    customerId: owner.customerId,
+    customData: metaAddToCartData(
+      cart.lines,
+      parsed.data.variantId,
+      parsed.data.quantity,
+    ),
+  });
   const response = NextResponse.json({
     ok: true,
     limited: result.limited ?? false,

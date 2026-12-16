@@ -2,6 +2,7 @@ import {
   deliveredInvoiceAttachment,
   getOrderDeliveryEmail,
   markInvoiceEmailed,
+  sendMetaOrderEvent,
   sendOrderWhatsApp,
   type OrderEvent,
 } from "@onwei/core";
@@ -32,6 +33,9 @@ export function sendOrderDeliveryEmails(events: OrderEvent[]): void {
               ? "ORDER_OUT_FOR_DELIVERY"
               : "ORDER_DELIVERED",
         );
+        // Meta hears about deliveries (a real sale for COD orders).
+        if (event.type === "DELIVERED")
+          await sendMetaOrderEvent(event.orderId, "OrderDelivered");
         if (event.type === "OUT_FOR_DELIVERY") continue;
         // Delivered: the invoice (when invoices are on) rides along as a PDF.
         const invoice =

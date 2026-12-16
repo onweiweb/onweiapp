@@ -10,6 +10,7 @@ import { z } from "zod";
 import { invalidInput } from "../../_lib/invalidInput";
 import { customerIdFrom, razorpayConfig } from "../../_lib/requestAuth";
 import { afterOrderConfirmed } from "../../_lib/orderEmails";
+import { metaEventIdField, sendMetaFromRequest } from "../../_lib/metaServer";
 
 // "Pay" / "Place order". The server prices the cart again; if the total
 // isn't what the customer saw, nothing is created and the new total comes
@@ -33,6 +34,8 @@ const bodySchema = z.object({
       landingPage: z.string().max(500).nullish(),
     })
     .optional(),
+  // Same id as the browser's "add payment info" pixel event.
+  metaEventId: metaEventIdField,
 });
 
 export const maxDuration = 30;
@@ -47,7 +50,7 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
-  const { whatsAppOffers, ...order } = parsed.data;
+  const { whatsAppOffers, metaEventId, ...order } = parsed.data;
   const result = await placeOrder({
     customerId,
     ...order,
@@ -64,6 +67,16 @@ export async function POST(request: Request) {
   if (whatsAppOffers) {
     await recordWhatsAppMarketingConsent(customerId, getClientIp(request));
   }
+  sendMetaFromRequest(request, {
+    eventName: "AddPaymentInfo",
+    eventId: metaEventId,
+    customerId,
+    customData: {
+      currency: "INR",
+      value: result.total / 100,
+      payment_method: result.paymentMethod === "COD" ? "cod" : "online",
+    },
+  });
   if (result.paymentMethod === "COD") afterOrderConfirmed(result.orderId);
   return NextResponse.json(result);
 }

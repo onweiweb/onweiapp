@@ -414,6 +414,7 @@ export async function listCustomerOrders(
 
 export interface OrderDetailItem {
   id: string;
+  productId: string;
   productName: string;
   variantLabel: string;
   imageUrl: string | null;
@@ -563,6 +564,7 @@ export async function getCustomerOrder(
     else if (left === 0) blocked = "ALREADY_REQUESTED";
     return {
       id: item.id,
+      productId: item.productVariant.productId,
       productName: item.productName,
       variantLabel: cleanVariantLabel(item.variantLabel),
       imageUrl:

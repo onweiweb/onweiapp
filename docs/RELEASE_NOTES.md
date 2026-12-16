@@ -9,6 +9,28 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-16: Meta tracking for every shopping step
+
+The marketing team saw no "Add to Cart" in Meta Ads Manager. Adding from a product card (search, shop pages) told Meta
+nothing; only the product page's button did. Other steps reached Meta only from the browser, which ad blockers, iPhones
+and Instagram's own browser often block.
+
+**For shoppers:** nothing changes on screen.
+
+**For the marketing team:** Meta now hears every step from the shopper's browser and from our server, counted once:
+product view, search, add to cart (product page and cards), start checkout, payment details, purchase, sign-ups
+(waitlist, Insiders, newsletter), contact form and new accounts. Purchases also say pre-order or normal, online or cash
+on delivery, and new or returning buyer. Two extra events come from our server later: `OrderDelivered` (a real sale for
+cash on delivery) and `OrderCancelled`. Signed-in shoppers' details go to Meta hashed (scrambled one way) so more sales
+are matched to ads, and a visitor who lands from an ad keeps Meta's click id for 90 days instead of 7 on iPhones. The
+pixel also starts sooner, so more link clicks should count as landing page views.
+
+**Before or after it goes live:** add the two Meta keys to the admin project on Vercel (same values as the storefront
+project). In Meta: turn on Automatic Advanced Matching, leave "Conversions API with Meta, Connect now" alone (we already
+send directly), and tag every ad with UTM values. Suggested privacy page line (edit in admin, Legal pages): "When you
+sign in or buy, we send Meta a scrambled (hashed) copy of your email, phone, name and delivery area so it can measure
+our ads. Tap Decline on the cookie bar to stop this."
+
 ## 2026-12-16: No more "tick this box" on forms
 
 Shoppers were stopped at sign-in by a required "I agree" tick box they hadn't noticed.

@@ -8,6 +8,7 @@ import type { IthinkDeps } from "../logistics/cardShipments";
 import { cancelOrderShipment } from "../logistics/orderShipments";
 import { refundPayment } from "./orders";
 import { sendOrderCancelledEmail } from "./cancelEmail";
+import { sendMetaOrderEvent } from "../analytics/metaPurchase";
 import { flagOrder, flagOrderAndAlert } from "./attention";
 import { cancelOpenRepaymentLink } from "./repayment";
 import { sendOrderWhatsApp } from "../messaging/whatsapp/orderMessages";
@@ -147,6 +148,8 @@ export async function cancelOrderByStaff(
     refunded: result.refunded,
     refundAmount: result.refundAmount,
   });
+  // Meta learns the sale fell through (ads can leave these buyers out).
+  await sendMetaOrderEvent(orderId, "OrderCancelled");
   return { refunded: result.refunded, refundProblem: result.refundProblem };
 }
 
@@ -197,6 +200,7 @@ export async function cancelOrderByCustomer(
     refunded: result.refunded,
     refundAmount: result.refundAmount,
   });
+  await sendMetaOrderEvent(order.id, "OrderCancelled");
   await sendOrderWhatsApp(order.id, "ORDER_CANCELLED");
   return {
     orderId: order.id,

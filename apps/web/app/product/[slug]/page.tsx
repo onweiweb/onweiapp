@@ -49,6 +49,7 @@ import { FeatureChips } from "@/_components/FeatureChips";
 import { BulletText, PointsText } from "@/_components/PointsText";
 import { TrustStrip } from "@/_components/TrustStrip";
 import { MetaEvent } from "@/_components/MetaEvent";
+import { metaProductData } from "@onwei/core/meta-shop";
 import { ProductOffers } from "@/_components/ProductOffers";
 
 // Client feedback 2026-12-09 (annotated screenshots, plus the mat content
@@ -145,6 +146,9 @@ export default async function ProductPage({
     listProductOffers(product.id, product.category.id).catch(() => []),
   ]);
   const pickBadgeLabel = siteSetting.pickBadgeLabel;
+  // What Meta hears a product view is worth: the lowest price shown today.
+  const sellingPrices = Object.values(displayPrices).map((p) => p.selling);
+  const lowestSelling = sellingPrices.length ? Math.min(...sellingPrices) : 0;
 
   // The stars show only for this product's own reviews, not brand reviews
   // pinned to its wall.
@@ -217,12 +221,12 @@ export default async function ProductPage({
       />
       <MetaEvent
         event="ViewContent"
-        params={{
-          content_ids: [product.id],
-          content_type: "product",
-          content_name: product.name,
-          currency: "INR",
-        }}
+        params={metaProductData({
+          id: product.id,
+          name: product.name,
+          price: lowestSelling,
+        })}
+        server={{ event: "ViewContent", productId: product.id }}
       />
       <JsonLd data={buildProductJsonLd(product)} />
       <JsonLd

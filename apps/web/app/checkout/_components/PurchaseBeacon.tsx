@@ -13,12 +13,15 @@ export function PurchaseBeacon({
   eventId,
   total,
   paymentMethod,
+  metaParams,
 }: {
   orderNumber: string;
   eventId: string;
   /** Paise. */
   total: number;
   paymentMethod: "RAZORPAY" | "COD";
+  /** What Meta hears: value, products, order kind (same as our server). */
+  metaParams: Record<string, unknown>;
 }) {
   useEffect(() => {
     const key = `onwei-purchase-${orderNumber}`;
@@ -29,12 +32,7 @@ export function PurchaseBeacon({
     }
     const id = window.setTimeout(() => {
       track("purchase_completed", { payment_method: paymentMethod, total });
-      if (adsAllowed())
-        metaTrack(
-          "Purchase",
-          { currency: "INR", value: total / 100, order_id: orderNumber },
-          eventId,
-        );
+      if (adsAllowed()) metaTrack("Purchase", metaParams, eventId);
       try {
         sessionStorage.setItem(key, "1");
       } catch {
@@ -42,6 +40,6 @@ export function PurchaseBeacon({
       }
     }, 600);
     return () => window.clearTimeout(id);
-  }, [orderNumber, eventId, total, paymentMethod]);
+  }, [orderNumber, eventId, total, paymentMethod, metaParams]);
   return null;
 }

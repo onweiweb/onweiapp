@@ -781,7 +781,7 @@ export interface QuickAddChoice {
 export async function quickAddProduct(
   owner: CartOwner,
   productId: string,
-): Promise<CartActionResult | QuickAddChoice> {
+): Promise<(CartActionResult & { variantId?: string }) | QuickAddChoice> {
   const storefront = await getStorefront();
   if (!bagTakes(storefront, productId))
     return { ok: false, reason: "PREORDER_ONLY" };
@@ -812,5 +812,7 @@ export async function quickAddProduct(
     };
   const only = inStock[0];
   if (!only) return { ok: false, reason: "OUT_OF_STOCK" };
-  return addToCart(owner, only.id, 1);
+  const result = await addToCart(owner, only.id, 1);
+  // Which option went in, for the "added to cart" ad event.
+  return result.ok ? { ...result, variantId: only.id } : result;
 }

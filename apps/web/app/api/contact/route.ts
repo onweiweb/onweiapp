@@ -4,6 +4,7 @@ import {
   getSiteSetting,
   parseJsonBody,
   saveContactMessage,
+  splitMetaName as splitName,
   validateContactInput,
 } from "@onwei/core";
 import {
@@ -17,6 +18,8 @@ import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { invalidInput } from "../_lib/invalidInput";
 import { HONEYPOT_FIELD, isHoneypotHit } from "../../../lib/honeypot";
+import { metaEventIdField, sendMetaFromRequest } from "../_lib/metaServer";
+import { customerIdFrom } from "../_lib/requestAuth";
 
 // Shape only; the plain-language checks live in validateContactInput.
 const bodySchema = z.object({
@@ -24,6 +27,8 @@ const bodySchema = z.object({
   email: z.string().default(""),
   phone: z.string().default(""),
   message: z.string().default(""),
+  // Same id as the browser's "Contact" pixel event.
+  metaEventId: metaEventIdField,
   // Hidden field real visitors never fill (bots do).
   [HONEYPOT_FIELD]: z.string().optional(),
 });
@@ -55,6 +60,16 @@ export async function POST(request: Request) {
   }
 
   await saveContactMessage(checked.value);
+  sendMetaFromRequest(request, {
+    eventName: "Contact",
+    eventId: parsed.data.metaEventId,
+    customerId: await customerIdFrom(request),
+    user: {
+      email: checked.value.email,
+      phone: checked.value.phone,
+      ...splitName(checked.value.fullName),
+    },
+  });
 
   // The saved row is the record; the alert is a convenience and never fails
   // the request.

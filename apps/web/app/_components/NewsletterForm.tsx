@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Button } from "@onwei/ui";
 import { ConsentNotice } from "./ConsentCheckbox";
+import { metaTrack, newMetaEventId } from "../../lib/analytics/metaPixel";
 
 type Status = "idle" | "submitting" | "success" | "already" | "error";
 
@@ -15,11 +16,13 @@ export function NewsletterForm() {
     event.preventDefault();
     setStatus("submitting");
 
+    // Shared with our server's "Lead" copy for Meta.
+    const metaEventId = newMetaEventId();
     try {
       const response = await fetch("/api/newsletter/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, consent: true }),
+        body: JSON.stringify({ email, consent: true, metaEventId }),
       });
       const data = (await response.json()) as {
         ok: boolean;
@@ -33,6 +36,8 @@ export function NewsletterForm() {
       }
 
       setStatus(data.alreadySubscribed ? "already" : "success");
+      if (!data.alreadySubscribed && metaEventId)
+        metaTrack("Lead", { content_name: "newsletter" }, metaEventId);
       setEmail("");
     } catch {
       setStatus("error");

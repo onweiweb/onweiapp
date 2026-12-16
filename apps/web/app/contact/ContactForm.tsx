@@ -6,6 +6,7 @@ import { MESSAGE_INPUT, PILL_INPUT } from "@/_components/formStyles";
 import { HoneypotInput } from "@/_components/HoneypotInput";
 import { HONEYPOT_FIELD } from "../../lib/honeypot";
 import { useFormTracking } from "../../lib/analytics/useFormTracking";
+import { metaTrack, newMetaEventId } from "../../lib/analytics/metaPixel";
 
 type Field = "fullName" | "email" | "phone" | "message";
 const TRACKED_FIELDS = ["fullName", "email", "phone", "message"] as const;
@@ -70,12 +71,15 @@ export function ContactForm() {
     tracking.submitAttempt();
     setStatus("sending");
     setNotice(null);
+    // Shared with our server's "Contact" copy for Meta.
+    const metaEventId = newMetaEventId();
     const response = await fetch("/api/contact", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...values,
         [HONEYPOT_FIELD]: honeypot || undefined,
+        metaEventId,
       }),
     }).catch(() => null);
     const data = (await response?.json().catch(() => null)) as {
@@ -86,6 +90,7 @@ export function ContactForm() {
 
     if (data?.ok) {
       tracking.submitSuccess();
+      if (metaEventId) metaTrack("Contact", {}, metaEventId);
       setStatus("sent");
       setValues({ fullName: "", email: "", phone: "", message: "" });
       return;

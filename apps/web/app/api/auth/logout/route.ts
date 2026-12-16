@@ -1,4 +1,5 @@
 import { revokeSessionToken, SESSION_COOKIE_NAME } from "@onwei/auth";
+import { META_MATCH_COOKIE } from "@onwei/core";
 import { NextResponse } from "next/server";
 
 // apps/admin already had a logout route; apps/web (the customer storefront)
@@ -25,6 +26,8 @@ export async function POST(request: Request) {
     path: "/",
     maxAge: 0,
   });
+  // The pixel stops matching this browser to the shopper.
+  response.cookies.set(META_MATCH_COOKIE, "", { path: "/", maxAge: 0 });
   return response;
 }
 

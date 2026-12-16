@@ -1,38 +1,32 @@
 "use client";
 
-import Script from "next/script";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { metaTrack } from "../../lib/analytics/metaPixel";
 import { CONSENT_EVENT, adsAllowed } from "../../lib/analytics/consent";
 
-// Digits only, so nothing else can end up in the inline script.
-const RAW_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() ?? "";
-const PIXEL_ID = /^\d{5,20}$/.test(RAW_ID) ? RAW_ID : null;
-
-// Meta's standard loader (queues calls until fbevents.js arrives), then the
-// first page view.
-const snippet = (id: string) =>
-  `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${id}');fbq('track','PageView');`;
-
 /**
- * Meta pixel for ads, on for every visitor unless they tap Decline on the
- * cookie bar (owner, 2026-12-04). The snippet sends the first PageView; Next changes pages
- * without a reload, so later route changes are sent by hand. Declining
- * mid-visit revokes Meta's consent for the rest of the visit.
+ * Pixel upkeep while the visitor moves around: Next changes pages without a
+ * reload, so later page views are sent by hand. Declining mid-visit revokes
+ * Meta's consent for the rest of the visit; accepting after a decline starts
+ * the pixel.
  */
 export function MetaPixel() {
   const pathname = usePathname();
-  const [allowed, setAllowed] = useState(false);
-  const first = useRef(true);
+  const lastPath = useRef<string | null>(null);
 
   useEffect(() => {
     const sync = () => {
       const ok = adsAllowed();
-      setAllowed((was) => was || ok);
-      const fbq = (window as unknown as { fbq?: (...a: unknown[]) => void })
-        .fbq;
-      fbq?.("consent", ok ? "grant" : "revoke");
+      const w = window as unknown as {
+        fbq?: (...a: unknown[]) => void;
+        __onweiPixelStart?: () => void;
+      };
+      if (ok && !w.fbq) {
+        w.__onweiPixelStart?.();
+        return;
+      }
+      w.fbq?.("consent", ok ? "grant" : "revoke");
     };
     sync();
     window.addEventListener(CONSENT_EVENT, sync);
@@ -40,17 +34,16 @@ export function MetaPixel() {
   }, []);
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
+    // The loader in <head> sent the first page's view. Send one per new
+    // address only (effects can run twice for the same page).
+    if (lastPath.current === null) {
+      lastPath.current = pathname;
       return;
     }
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
     if (adsAllowed()) metaTrack("PageView");
   }, [pathname]);
 
-  if (!PIXEL_ID || !allowed) return null;
-  return (
-    <Script id="meta-pixel" strategy="afterInteractive">
-      {snippet(PIXEL_ID)}
-    </Script>
-  );
+  return null;
 }

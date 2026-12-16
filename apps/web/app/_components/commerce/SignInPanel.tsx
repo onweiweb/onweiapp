@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ConsentNotice } from "../ConsentCheckbox";
 import { FieldError } from "../FieldError";
 import { SIGN_IN_ERRORS } from "../../../lib/messages/commerce";
+import { metaTrack, newMetaEventId } from "../../../lib/analytics/metaPixel";
 import { phoneChannels, useSignInOptions } from "./useSignInOptions";
 
 type Channel = "EMAIL" | "SMS" | "WHATSAPP";
@@ -44,6 +45,7 @@ async function post(url: string, body: unknown) {
       sentVia?: Channel;
       resendAfterSeconds?: number;
       needsName?: boolean;
+      isNewCustomer?: boolean;
     };
   } catch (error) {
     const timedOut =
@@ -164,11 +166,14 @@ export function SignInPanel({
       return;
     }
     setWorking(true);
+    // Shared with our server's "registration" copy when this is a new account.
+    const metaEventId = mode === "signIn" ? newMetaEventId() : undefined;
     const data = await post(verifyUrl, {
       identifier,
       channel,
       code: digits,
       consent: true,
+      metaEventId,
     });
     setWorking(false);
     if (!data.ok) {
@@ -177,6 +182,12 @@ export function SignInPanel({
       );
       return;
     }
+    if (data.isNewCustomer && metaEventId)
+      metaTrack(
+        "CompleteRegistration",
+        { content_name: channel.toLowerCase() },
+        metaEventId,
+      );
     onDone({ needsName: Boolean(data.needsName) });
   }
 

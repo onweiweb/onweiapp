@@ -6,19 +6,11 @@ import { createHash } from "node:crypto";
 
 const GRAPH_VERSION = "v21.0";
 
-export interface MetaLeadInput {
+export interface MetaLeadInput extends MetaUserInput {
   /** Same id the browser pixel used, so Meta counts the signup once. */
   eventId: string;
-  email?: string | null;
-  /** E.164, e.g. +919876543210. */
-  phone?: string | null;
   /** Page the signup happened on. */
   sourceUrl?: string | null;
-  ip?: string | null;
-  userAgent?: string | null;
-  /** Meta's own cookies, sent as they are. */
-  fbp?: string | null;
-  fbc?: string | null;
   /** Which form, e.g. "waitlist" or "insider_application". */
   contentName?: string;
   now?: Date;
@@ -41,14 +33,62 @@ export function hashPhone(phone: string | null | undefined): string | null {
   return digits.length >= 8 ? sha256(digits) : null;
 }
 
+/** Meta's rule for names: lowercase letters only (accents kept). */
+function cleanName(value: string | null | undefined): string | null {
+  const clean = value
+    ?.trim()
+    .toLowerCase()
+    .replace(/[^\p{L}]/gu, "");
+  return clean ? clean : null;
+}
+
+/** Meta's rule for city and state: lowercase, no spaces or punctuation. */
+function cleanPlace(value: string | null | undefined): string | null {
+  const clean = value
+    ?.trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+  return clean ? clean : null;
+}
+
+/** "Asha Rao Kumar" into first "asha" and last "kumar". */
+export function splitName(full: string | null | undefined): {
+  firstName: string | null;
+  lastName: string | null;
+} {
+  const parts = (full ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { firstName: null, lastName: null };
+  return {
+    firstName: parts[0]!,
+    lastName: parts.length > 1 ? parts[parts.length - 1]! : null,
+  };
+}
+
+/** Two-letter country code Meta wants ("in"), from what an address holds. */
+function cleanCountry(value: string | null | undefined): string | null {
+  const clean = value?.trim().toLowerCase() ?? "";
+  if (!clean) return null;
+  if (clean === "india") return "in";
+  return /^[a-z]{2}$/.test(clean) ? clean : null;
+}
+
+const hashed = (value: string | null) => (value ? [sha256(value)] : null);
+
 /** Meta's user details from what we know, hashed where Meta asks. */
-function userDataOf(input: MetaUserInput): Record<string, unknown> {
+export function userDataOf(input: MetaUserInput): Record<string, unknown> {
   const userData: Record<string, unknown> = {};
-  const em = hashEmail(input.email);
-  const ph = hashPhone(input.phone);
-  if (em) userData.em = [em];
-  if (ph) userData.ph = [ph];
-  if (input.externalId) userData.external_id = [sha256(input.externalId)];
+  const fields: [string, string[] | null][] = [
+    ["em", hashEmail(input.email) ? [hashEmail(input.email)!] : null],
+    ["ph", hashPhone(input.phone) ? [hashPhone(input.phone)!] : null],
+    ["fn", hashed(cleanName(input.firstName))],
+    ["ln", hashed(cleanName(input.lastName))],
+    ["ct", hashed(cleanPlace(input.city))],
+    ["st", hashed(cleanPlace(input.state))],
+    ["zp", hashed(input.zip?.replace(/\s+/g, "").toLowerCase() || null)],
+    ["country", hashed(cleanCountry(input.country))],
+    ["external_id", input.externalId ? [sha256(input.externalId)] : null],
+  ];
+  for (const [key, value] of fields) if (value) userData[key] = value;
   if (input.ip) userData.client_ip_address = input.ip;
   if (input.userAgent) userData.client_user_agent = input.userAgent;
   if (input.fbp) userData.fbp = input.fbp;
@@ -60,6 +100,14 @@ export interface MetaUserInput {
   email?: string | null;
   /** E.164, e.g. +919876543210. */
   phone?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  city?: string | null;
+  state?: string | null;
+  /** PIN code. */
+  zip?: string | null;
+  /** "IN" or "India". */
+  country?: string | null;
   /** Our own id for the person (hashed before sending). */
   externalId?: string | null;
   ip?: string | null;
@@ -76,6 +124,7 @@ export function buildEventPayload(
     sourceUrl?: string | null;
     now?: Date;
     customData?: Record<string, unknown>;
+    actionSource?: "website" | "system_generated";
   },
   testEventCode?: string,
 ): Record<string, unknown> {
@@ -83,7 +132,7 @@ export function buildEventPayload(
     event_name: eventName,
     event_time: Math.floor((input.now ?? new Date()).getTime() / 1000),
     event_id: input.eventId,
-    action_source: "website",
+    action_source: input.actionSource ?? "website",
     user_data: userDataOf(input),
   };
   if (input.sourceUrl) event.event_source_url = input.sourceUrl;
@@ -158,7 +207,17 @@ export async function sendMetaLead(
   return postMetaPayload((code) => buildLeadPayload(input, code), deps);
 }
 
-/** Meta's cookies and the page, read from a signup request. */
+/** Meta's click cookie value made from an ad link's fbclid. */
+export function fbcFromClickId(
+  fbclid: string | null | undefined,
+  now: Date = new Date(),
+): string | null {
+  const clean = fbclid?.trim();
+  if (!clean || clean.length > 500 || !/^[\w.-]+$/.test(clean)) return null;
+  return `fb.1.${now.getTime()}.${clean}`;
+}
+
+/** Meta's cookies and the page, read from a request the browser sent. */
 export function metaRequestContext(request: Request): {
   userAgent: string | null;
   fbp: string | null;
@@ -168,12 +227,52 @@ export function metaRequestContext(request: Request): {
   const cookies = request.headers.get("cookie") ?? "";
   const read = (name: string) => {
     const match = cookies.match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
-    return match ? decodeURIComponent(match[1]!) : null;
+    if (!match) return null;
+    try {
+      return decodeURIComponent(match[1]!);
+    } catch {
+      return match[1]!;
+    }
   };
+  const sourceUrl = request.headers.get("referer");
+  // No click cookie yet (pixel still loading): the ad's click id may still
+  // be on the page's address.
+  let fbc = read("_fbc");
+  if (!fbc && sourceUrl) {
+    try {
+      fbc = fbcFromClickId(new URL(sourceUrl).searchParams.get("fbclid"));
+    } catch {
+      // Not a full address.
+    }
+  }
   return {
     userAgent: request.headers.get("user-agent"),
     fbp: read("_fbp"),
-    fbc: read("_fbc"),
-    sourceUrl: request.headers.get("referer"),
+    fbc,
+    sourceUrl,
   };
+}
+
+/** Our cookie with the signed-in shopper's hashed details, for the pixel. */
+export const META_MATCH_COOKIE = "onwei_mm";
+
+/**
+ * Manual advanced matching for the browser pixel: the same hashed values the
+ * server sends (email, phone, name, city, state, PIN, country, our id), as
+ * fbq("init", id, values) takes them. The pixel sends hashed values as they
+ * are. Empty when we know nothing.
+ */
+export function metaMatchForPixel(user: MetaUserInput): Record<string, string> {
+  const data = userDataOf({
+    ...user,
+    ip: null,
+    userAgent: null,
+    fbp: null,
+    fbc: null,
+  });
+  const match: Record<string, string> = {};
+  for (const [key, value] of Object.entries(data))
+    if (Array.isArray(value) && typeof value[0] === "string")
+      match[key] = value[0];
+  return match;
 }

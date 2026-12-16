@@ -15,6 +15,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { renderCustomerWelcomeEmail } from "@onwei/emails";
 import { invalidInput } from "../../_lib/invalidInput";
+import { metaEventIdField, sendMetaFromRequest } from "../../_lib/metaServer";
 import { sendWelcomeEmailInBackground } from "../../_lib/sendWelcomeEmail";
 import {
   clearGuestCookie,
@@ -28,6 +29,8 @@ const bodySchema = z.object({
   code: z.string().trim().min(1).max(12),
   // Ticked "I accept the Terms and Privacy Policy" box. Required.
   consent: z.boolean().optional(),
+  // Same id as the browser's "CompleteRegistration" pixel event.
+  metaEventId: metaEventIdField,
 });
 
 export async function POST(request: Request) {
@@ -95,6 +98,15 @@ export async function POST(request: Request) {
       }),
     );
   }
+
+  // A new account: Meta counts a registration.
+  if (result.isNewCustomer)
+    sendMetaFromRequest(request, {
+      eventName: "CompleteRegistration",
+      eventId: parsed.data.metaEventId,
+      customerId: result.customerId,
+      customData: { content_name: channel.toLowerCase() },
+    });
 
   // Anything added to the bag before signing in comes along.
   const guestToken = readCookie(request, GUEST_CART_COOKIE);

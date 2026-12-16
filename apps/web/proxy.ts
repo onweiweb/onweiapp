@@ -1,4 +1,4 @@
-import { getSiteSetting } from "@onwei/core";
+import { fbcFromClickId, getSiteSetting } from "@onwei/core";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Reachable regardless of site mode, the waitlist page itself, the page it
@@ -103,7 +103,47 @@ export function _resetProxyForTests(): void {
   lastKnown = null;
 }
 
+// Meta's click cookies, saved by our server when a visitor lands from an ad
+// (the link carries fbclid). Cookies written by the browser's own scripts
+// last only 7 days on iPhones; these last 90, so a sale a week after the ad
+// click is still credited to the ad. Only on ad landings: a Set-Cookie on
+// every page would stop pages being served from the cache. Never when the
+// visitor tapped Decline on the cookie bar.
+const META_COOKIE_DAYS = 90;
+
+function withMetaClickCookies(
+  request: NextRequest,
+  response: NextResponse,
+): NextResponse {
+  const fbclid = request.nextUrl.searchParams.get("fbclid");
+  if (!fbclid) return response;
+  if (request.cookies.get("onwei_cookie_choice")?.value === "denied")
+    return response;
+  const options = {
+    path: "/",
+    maxAge: META_COOKIE_DAYS * 24 * 60 * 60,
+    sameSite: "lax" as const,
+    secure: request.nextUrl.protocol === "https:",
+  };
+  const current = request.cookies.get("_fbc")?.value;
+  if (!current?.endsWith(`.${fbclid}`)) {
+    const fbc = fbcFromClickId(fbclid);
+    if (fbc) response.cookies.set("_fbc", fbc, options);
+  }
+  const fbp = request.cookies.get("_fbp")?.value;
+  response.cookies.set(
+    "_fbp",
+    fbp ?? `fb.1.${Date.now()}.${Math.floor(Math.random() * 2147483647)}`,
+    options,
+  );
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
+  return withMetaClickCookies(request, await gate(request));
+}
+
+async function gate(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
   // The waitlist page only makes sense in waitlist mode. Once the shop is

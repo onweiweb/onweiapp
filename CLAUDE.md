@@ -347,6 +347,28 @@ What's live (details in `docs/COMMERCE_BUILD_PLAN.md`, newest last):
   Meta saw only about 12% of ad visits). `CookieBanner.tsx`, `lib/analytics/consent.ts`.
   Prod privacy page has the Cookies and Meta sharing text (2026-12-01, matches `defaultLegalContent.ts`). Legal text
   lives in the DB per environment: changing the defaults does not change prod, edit it in admin.
+- Meta tracking round (2026-12-16, marketing team saw no Add to Cart): every shop step goes to Meta twice, from the
+  pixel and from our server, with one event id so Meta keeps one. Steps: ViewContent, Search, AddToCart (product page
+  and product cards, which sent nothing before), InitiateCheckout, AddPaymentInfo, Purchase, Lead (waitlist, Insiders,
+  newsletter), Contact, CompleteRegistration (new account at sign-in), plus server-only `OrderDelivered` and
+  `OrderCancelled` (custom, `system_generated`, only after a sale Meta heard about). Pieces:
+  - Core: `metaShop.ts` (browser-safe, `@onwei/core/meta-shop`: one builder for the numbers both copies send),
+    `metaEvents.ts` (`sendMetaEvent`, the one server sender; `metaUserForCustomer` for matching; `metaProductView`),
+    `metaPurchase.ts` (`sendMetaOrderEvent` for Purchase, delivered, cancelled), `metaConversions.ts` (payload,
+    hashing and Meta's cleaning rules for name, city, state, PIN, country).
+  - Web: forms send `metaEventId` with their own request (cart, quick add, place, contact, newsletter, verify-otp)
+    and the route calls `sendMetaFromRequest` (`app/api/_lib/metaServer.ts`, after the response). Events with no
+    request of their own (product view, start checkout, search) post to `/api/meta/event` (three names only, rate
+    limited, prices worked out on the server) via `metaTrackWithServer` or `<MetaEvent server>`.
+  - The pixel loader is in the page `<head>` (`MetaPixelHead`), skipped after Decline; `MetaPixel` sends later page views
+    (one per new address) and starts the pixel if Decline is undone.
+  - Advanced matching: `/api/auth/session` sets `onwei_mm` (hashed details only, 30 days; cleared on sign-out and
+    Decline); the loader passes it to `fbq("init")`. Ad landings (`fbclid`) get `_fbc` and `_fbp` set by `proxy.ts` for
+    90 days (only on those responses: a Set-Cookie on every page would stop caching).
+  - Admin sends delivered and cancelled events too, so the admin Vercel project needs `NEXT_PUBLIC_META_PIXEL_ID` and
+    `META_CAPI_ACCESS_TOKEN` (same values as web).
+  - Testing locally: the dev `.env.local` holds the real token, so browser tests block `facebook.net` and strip
+    `metaEventId` from requests, or nothing test-made reaches the marketing team's data.
 - Homepage reviews number and the homepage and Shop all videos are edited under Website content, Homepage sections,
   "Reviews number and videos" tab (`/api/content/homepage-settings`, `content:manage`), not Settings (owner, 2026-12-02).
   Shop all plays a wide YouTube video on computers and a Short on phones, like the homepage (`YouTubeVideo`).

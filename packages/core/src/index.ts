@@ -309,6 +309,11 @@ export {
 export {
   sendMetaLead,
   metaRequestContext,
+  fbcFromClickId,
+  metaMatchForPixel,
+  META_MATCH_COOKIE,
+  splitName as splitMetaName,
+  type MetaUserInput,
   hashEmail as hashEmailForMeta,
   hashPhone as hashPhoneForMeta,
 } from "./analytics/metaConversions";
@@ -322,8 +327,26 @@ export {
   metaAdsFromRequest,
   purchaseEventId,
   sendMetaPurchase,
+  sendMetaOrderEvent,
   type MetaAdsContext,
+  type MetaOrderEvent,
 } from "./analytics/metaPurchase";
+export {
+  checkMetaEventRateLimit,
+  _resetMetaEventRateLimiterForTests,
+} from "./analytics/metaRateLimit";
+export {
+  sendMetaEvent,
+  metaUserForCustomer,
+  metaProductView,
+  type MetaEventName,
+} from "./analytics/metaEvents";
+export {
+  metaAddToCartData,
+  metaCartData,
+  metaProductData,
+  META_EVENT_ID,
+} from "./analytics/metaShop";
 export {
   AnalyticsUnavailableError,
   readPosthogConfig,

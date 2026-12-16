@@ -9,6 +9,8 @@ import {
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { invalidInput } from "../../_lib/invalidInput";
+import { metaEventIdField, sendMetaFromRequest } from "../../_lib/metaServer";
+import { customerIdFrom } from "../../_lib/requestAuth";
 
 const bodySchema = z.object({
   email: z
@@ -17,6 +19,8 @@ const bodySchema = z.object({
     .toLowerCase()
     .refine(isValidEmail, { error: "INVALID_EMAIL" }),
   consent: z.boolean().optional(),
+  // Same id as the browser's "Lead" pixel event.
+  metaEventId: metaEventIdField,
 });
 
 export async function POST(request: Request) {
@@ -55,6 +59,14 @@ export async function POST(request: Request) {
       ipAddress: getClientIp(request) ?? undefined,
     },
   );
+  if (!result.alreadySubscribed)
+    sendMetaFromRequest(request, {
+      eventName: "Lead",
+      eventId: parsed.data.metaEventId,
+      customerId: await customerIdFrom(request),
+      user: { email: parsed.data.email },
+      customData: { content_name: "newsletter" },
+    });
   return NextResponse.json({
     ok: true,
     alreadySubscribed: result.alreadySubscribed,

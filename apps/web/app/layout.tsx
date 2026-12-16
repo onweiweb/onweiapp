@@ -9,6 +9,7 @@ import {
 } from "../lib/seo/structuredData";
 import { AnalyticsProvider } from "./_components/AnalyticsProvider";
 import { MetaPixel } from "./_components/MetaPixel";
+import { MetaPixelHead } from "./_components/MetaPixelHead";
 import { CookieBanner } from "./_components/CookieBanner";
 import { CartProvider } from "./_components/commerce/CartProvider";
 import { PreviewBar } from "./_components/PreviewBar";
@@ -100,6 +101,9 @@ export default function RootLayout({
       lang="en"
       className={`${raleway.variable} ${author.variable} ${groteskMono.variable} ${summerMood.variable}`}
     >
+      <head>
+        <MetaPixelHead />
+      </head>
       <body>
         <JsonLd data={buildOrganizationJsonLd()} />
         <JsonLd data={buildWebSiteJsonLd()} />

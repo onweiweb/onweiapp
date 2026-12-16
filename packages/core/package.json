@@ -16,7 +16,8 @@
     "./dates": "./src/dates/ordinalDates.ts",
     "./site-text": "./src/content/siteTextSlots.ts",
     "./site-layout": "./src/content/siteLayoutSlots.ts",
-    "./email-shared": "./src/email/campaignShared.ts"
+    "./email-shared": "./src/email/campaignShared.ts",
+    "./meta-shop": "./src/analytics/metaShop.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

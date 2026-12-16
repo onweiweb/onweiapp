@@ -166,10 +166,14 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
 - **Error monitoring:** nothing alerts on server errors, failed crons or webhooks today (no Sentry or log drain).
   Raised for the handover; needs a yes (new dependency).
 
-- **Meta follow-ups:** shop events are live (2026-12-11, browser for all steps, server for Purchase). Still to do:
-  check them in Events Manager (Test events, set `META_TEST_EVENT_CODE` on the web project for a day), the product
-  catalog feed for Meta and Google (analytics Step 2, not built; owner makes the catalog in Commerce Manager), Google
-  Ads purchase tracking (needs the owner's conversion ID). Prod's privacy text already covers the pixel.
+- **Meta follow-ups (2026-12-16 round):** every shop step goes from browser and server (see CLAUDE.md). Still to do:
+  (1) add `NEXT_PUBLIC_META_PIXEL_ID` and `META_CAPI_ACCESS_TOKEN` to the admin Vercel project (same values as web) so
+  delivered and cancelled events from admin go out; (2) marketing team: turn on Automatic Advanced Matching (all
+  fields), do NOT click "Connect now" on "Conversions API with Meta" (that is Meta's hosted gateway; we send directly,
+  and it would double the work), add UTM tags to every ad; (3) privacy page line about sending hashed contact details
+  to Meta (draft in the release notes, owner edits it in admin); (4) still to build (approved plan stages 3 and 4):
+  admin "Meta tracking" page with Test mode, an event log with retries, domain verification tag, product catalog feed,
+  one-page guide for marketing. Google Ads purchase tracking needs the owner's conversion ID.
 - **Phone page stalls:** shoppers saw 30 to 50s page changes on phones (2026-12-11), cause unknown. A 6s full-reload
   fallback is live; read `slow_navigation`, `slow_request` and `web_vital` in PostHog to find the cause.
 - **GST invoicing:** built 2026-12-14 (admin Invoices), off until the owner sets it up. To go live: add the GSTIN (its

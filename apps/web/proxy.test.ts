@@ -8,6 +8,7 @@ vi.mock("@onwei/core", () => ({
     if (siteMode.down) throw new Error("database unreachable");
     return { siteMode: siteMode.value, showBlogOnWaitlist: false };
   },
+  fbcFromClickId: (id: string) => `fb.1.1700000000000.${id}`,
 }));
 
 const { proxy, _resetProxyForTests } = await import("./proxy");
@@ -64,5 +65,22 @@ describe("proxy", () => {
     siteMode.down = true;
     const res = await proxy(request("/account"));
     expect(res.headers.get("location")).toBe("https://www.onwei.in/ontheway");
+  });
+
+  // Meta's click id saved by our server on an ad landing (90 days), so a sale
+  // a week later is still credited to the ad (2026-12-16).
+  it("saves Meta's click cookies when a visitor lands from an ad", async () => {
+    const res = await proxy(request("/?fbclid=IwAR123"));
+    expect(res.cookies.get("_fbc")?.value).toBe("fb.1.1700000000000.IwAR123");
+    expect(res.cookies.get("_fbc")?.maxAge).toBe(90 * 24 * 60 * 60);
+    expect(res.cookies.get("_fbp")?.value).toMatch(/^fb\.1\.\d+\.\d+$/);
+  });
+
+  it("sets no cookies on normal pages or after Decline", async () => {
+    expect((await proxy(request("/"))).cookies.get("_fbc")).toBeUndefined();
+    const declined = await proxy(
+      request("/?fbclid=IwAR123", "onwei_cookie_choice=denied"),
+    );
+    expect(declined.cookies.get("_fbc")).toBeUndefined();
   });
 });

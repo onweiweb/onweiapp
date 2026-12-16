@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formatIstDate, getAccountSummary, purchaseEventId } from "@onwei/core";
+import { metaCartData } from "@onwei/core/meta-shop";
 import { PurchaseBeacon } from "../_components/PurchaseBeacon";
 import { CheckoutShell, HelpCard } from "../_components/CheckoutShell";
 import { loadResultOrder } from "../_components/loadOrder";
@@ -111,6 +112,25 @@ export default async function CheckoutSuccessPage({
               eventId={purchaseEventId(order.orderNumber)}
               total={order.total}
               paymentMethod={order.paymentMethod === "COD" ? "COD" : "RAZORPAY"}
+              metaParams={{
+                // Same details our server sends Meta for this purchase.
+                ...metaCartData(
+                  order.items
+                    .filter((item) => !item.isFree)
+                    .map((item) => ({
+                      variantId: item.id,
+                      productId: item.productId,
+                      productName: item.productName,
+                      quantity: item.quantity,
+                      total: item.total,
+                    })),
+                  order.total,
+                ),
+                order_id: order.orderNumber,
+                order_kind: order.preorder ? "preorder" : "standard",
+                payment_method:
+                  order.paymentMethod === "COD" ? "cod" : "online",
+              }}
             />
           )}
           <OrderProgress status={order.status} />

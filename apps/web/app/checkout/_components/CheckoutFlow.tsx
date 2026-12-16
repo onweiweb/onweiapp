@@ -22,7 +22,12 @@ import {
 import { SignInPanel } from "@/_components/commerce/SignInPanel";
 import { InsidersOnlyPopup } from "@/_components/preorder/InsidersOnlyPopup";
 import { track } from "../../../lib/analytics/track";
-import { metaTrack } from "../../../lib/analytics/metaPixel";
+import { metaCartData } from "@onwei/core/meta-shop";
+import {
+  metaTrack,
+  metaTrackWithServer,
+  newMetaEventId,
+} from "../../../lib/analytics/metaPixel";
 import {
   getFirstTouch,
   getLandingPage,
@@ -271,13 +276,12 @@ export function CheckoutFlow({
         item_count: view.itemCount,
         total: view.pricing.total,
       });
-      metaTrack("InitiateCheckout", {
-        currency: "INR",
-        value: view.pricing.total / 100,
-        num_items: view.itemCount,
-        content_type: "product",
-        content_ids: view.lines.map((line) => line.productId),
-      });
+      // Pixel plus our server's copy (same id), so Meta counts it once even
+      // when the browser's copy is blocked.
+      metaTrackWithServer(
+        { event: "InitiateCheckout" },
+        metaCartData(view.lines, view.pricing.total),
+      );
     }
     // Only once per visit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -432,6 +436,8 @@ export function CheckoutFlow({
     setError(null);
     if (!(await checkPin())) return;
     setPlacing(true);
+    // Shared with our server's "add payment info" copy.
+    const metaEventId = newMetaEventId();
     const response = await fetch("/api/checkout/place", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -443,6 +449,7 @@ export function CheckoutFlow({
         whatsAppOffers: offers,
         // This visit's source, for sales by source in admin.
         source: { ...getFirstTouch(), landingPage: getLandingPage() },
+        metaEventId,
       }),
     }).catch(() => null);
     const data = (await response?.json().catch(() => null)) as {
@@ -471,6 +478,18 @@ export function CheckoutFlow({
       payment_method: preorder ? "RAZORPAY" : method,
       total: data.total ?? 0,
     });
+    // Meta: payment details given (online or cash on delivery). Our server
+    // sends the same event with the same id.
+    if (view && metaEventId)
+      metaTrack(
+        "AddPaymentInfo",
+        {
+          ...metaCartData(view.lines, data.total ?? view.pricing.total),
+          payment_method:
+            (preorder ? "RAZORPAY" : method) === "COD" ? "cod" : "online",
+        },
+        metaEventId,
+      );
     if (preorder)
       track("preorder_placed", {
         tier: preorder.tierLabel,
@@ -483,10 +502,6 @@ export function CheckoutFlow({
     }
     const orderNumber = data.orderNumber!;
     track("payment_opened", { total: data.total ?? 0 });
-    metaTrack("AddPaymentInfo", {
-      currency: "INR",
-      value: (data.total ?? 0) / 100,
-    });
     const opened = await openRazorpay({
       keyId: data.razorpay.keyId,
       orderId: data.razorpay.orderId,

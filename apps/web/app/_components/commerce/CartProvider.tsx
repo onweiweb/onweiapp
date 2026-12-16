@@ -15,7 +15,12 @@ import {
 } from "react";
 import { CART_ERRORS, codeMessage } from "../../../lib/messages/commerce";
 import { track } from "../../../lib/analytics/track";
-import { metaTrack } from "../../../lib/analytics/metaPixel";
+import { metaAddToCartData } from "@onwei/core/meta-shop";
+import {
+  metaRefreshMatch,
+  metaTrack,
+  newMetaEventId,
+} from "../../../lib/analytics/metaPixel";
 import { SLOW_MS, connectionType } from "../../../lib/analytics/speed";
 
 /** A product card's "add to cart" when the product has several options. */
@@ -143,6 +148,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const data = await call<SessionInfo>("/api/auth/session");
     const next = data?.ok ? { ...data } : null;
     setSession(next);
+    // Just signed in: the pixel learns who this is (hashed).
+    if (next?.signedIn) metaRefreshMatch();
     return next;
   }, []);
 
@@ -169,11 +176,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       dismissPreorderPopup();
       setBusy(true);
       setNotice(null);
+      // Shared with our server's copy of the event, so Meta counts it once.
+      const metaEventId = newMetaEventId();
       const data = await call<{ cart: CartView; limited?: boolean }>(
         "/api/cart",
         {
           method: "POST",
-          body: JSON.stringify({ variantId, quantity }),
+          body: JSON.stringify({ variantId, quantity, metaEventId }),
         },
       );
       setBusy(false);
@@ -186,14 +195,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return false;
       }
       take(data.cart);
-      const line = data.cart.lines.find((l) => l.variantId === variantId);
-      if (line)
-        metaTrack("AddToCart", {
-          currency: "INR",
-          value: (line.unitPrice * quantity) / 100,
-          content_type: "product",
-          content_ids: [line.productId],
-        });
+      const added = metaAddToCartData(data.cart.lines, variantId, quantity);
+      if (added) metaTrack("AddToCart", added, metaEventId);
       if (data.limited)
         setNotice({
           tone: "info",
@@ -210,13 +213,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       dismissPreorderPopup();
       setBusy(true);
       setNotice(null);
-      const data = await call<{ cart?: CartView; choice?: QuickChoice }>(
-        "/api/cart/quick",
-        {
-          method: "POST",
-          body: JSON.stringify({ productId }),
-        },
-      );
+      const metaEventId = newMetaEventId();
+      const data = await call<{
+        cart?: CartView;
+        choice?: QuickChoice;
+        variantId?: string | null;
+      }>("/api/cart/quick", {
+        method: "POST",
+        body: JSON.stringify({ productId, metaEventId }),
+      });
       setBusy(false);
       if (data?.reason === "NEEDS_CHOICE" && data.choice) return data.choice;
       if (!data?.ok || !data.cart) {
@@ -228,6 +233,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return null;
       }
       take(data.cart);
+      // Product cards add straight to the bag: Meta hears "added to cart"
+      // here too (it only heard it from the product page before 2026-12-16).
+      const added = data.variantId
+        ? metaAddToCartData(data.cart.lines, data.variantId, 1)
+        : null;
+      if (added) metaTrack("AddToCart", added, metaEventId);
+      const line = data.cart.lines.find((l) => l.variantId === data.variantId);
+      if (line)
+        track(data.cart.preorderOnly ? "preorder_clicked" : "add_to_cart", {
+          product_slug: line.productSlug,
+          variant_id: line.variantId,
+        });
       setOpen(true);
       return null;
     },

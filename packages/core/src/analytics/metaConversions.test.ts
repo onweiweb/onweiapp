@@ -4,8 +4,12 @@ import {
   buildLeadPayload,
   hashEmail,
   hashPhone,
+  fbcFromClickId,
+  metaMatchForPixel,
   metaRequestContext,
   sendMetaLead,
+  splitName,
+  userDataOf,
 } from "./metaConversions";
 
 const sha = (v: string) => createHash("sha256").update(v).digest("hex");
@@ -120,5 +124,78 @@ describe("metaRequestContext", () => {
       fbc: "fb.1.2.abc",
       sourceUrl: "https://www.onwei.in/ontheway",
     });
+  });
+});
+
+describe("userDataOf (advanced matching)", () => {
+  it("cleans every field the way Meta asks before hashing", () => {
+    const data = userDataOf({
+      email: " Asha@Example.COM ",
+      phone: "98765 43210",
+      firstName: "Asha",
+      lastName: "D'Souza",
+      city: "New Delhi",
+      state: "Tamil Nadu",
+      zip: " 560 001 ",
+      country: "India",
+      externalId: "cust_1",
+    });
+    expect(data).toEqual({
+      em: [sha("asha@example.com")],
+      ph: [sha("919876543210")],
+      fn: [sha("asha")],
+      ln: [sha("dsouza")],
+      ct: [sha("newdelhi")],
+      st: [sha("tamilnadu")],
+      zp: [sha("560001")],
+      country: [sha("in")],
+      external_id: [sha("cust_1")],
+    });
+  });
+  it("leaves out what we don't know", () => {
+    expect(userDataOf({ country: "Narnia" })).toEqual({});
+  });
+});
+
+describe("splitName", () => {
+  it("takes the first and last word", () => {
+    expect(splitName(" Asha Rao Kumar ")).toEqual({
+      firstName: "Asha",
+      lastName: "Kumar",
+    });
+    expect(splitName("Asha")).toEqual({ firstName: "Asha", lastName: null });
+    expect(splitName(null)).toEqual({ firstName: null, lastName: null });
+  });
+});
+
+describe("metaMatchForPixel", () => {
+  it("gives the pixel plain hashed strings, never browser details", () => {
+    const match = metaMatchForPixel({
+      email: "a@b.co",
+      ip: "1.2.3.4",
+      fbp: "fb.1.2.3",
+    });
+    expect(match).toEqual({ em: sha("a@b.co") });
+  });
+});
+
+describe("fbcFromClickId", () => {
+  it("builds Meta's click cookie value", () => {
+    expect(fbcFromClickId("AbC_1-2", new Date(1700000000000))).toBe(
+      "fb.1.1700000000000.AbC_1-2",
+    );
+  });
+  it("refuses odd values", () => {
+    expect(fbcFromClickId("a;b")).toBeNull();
+    expect(fbcFromClickId("")).toBeNull();
+  });
+});
+
+describe("metaRequestContext without a click cookie", () => {
+  it("falls back to the ad's click id on the page address", () => {
+    const request = new Request("https://x/api", {
+      headers: { referer: "https://www.onwei.in/?fbclid=IwAR123" },
+    });
+    expect(metaRequestContext(request).fbc).toMatch(/^fb\.1\.\d+\.IwAR123$/);
   });
 });
