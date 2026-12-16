@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ConsentCheckbox } from "./ConsentCheckbox";
+import { ConsentNotice } from "./ConsentCheckbox";
 import { CTA_PILL } from "./CtaLink";
 import { MESSAGE_INPUT, PILL_INPUT } from "./formStyles";
 import { HoneypotInput } from "./HoneypotInput";
@@ -27,7 +27,7 @@ const ERRORS: Record<string, string> = {
   INVALID_NAME: "Add the name you'd like shown (up to 40 characters).",
   INVALID_EMAIL: "That email doesn't look right.",
   UNKNOWN_PRODUCT: "That product isn't available, pick another.",
-  CONSENT_REQUIRED: "Please tick the box to continue.",
+  CONSENT_REQUIRED: "Please refresh the page and try again.",
   RATE_LIMITED: "You've sent a few reviews already, try again in an hour.",
 };
 
@@ -54,7 +54,6 @@ export function WriteReviewButton({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [picked, setPicked] = useState(productId ?? "");
-  const [consent, setConsent] = useState(false);
   const [honeypot, setHoneypot] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +73,6 @@ export function WriteReviewButton({
     setName("");
     setEmail("");
     setPicked(productId ?? "");
-    setConsent(false);
     setStatus("idle");
     setError(null);
   }
@@ -98,7 +96,7 @@ export function WriteReviewButton({
           name,
           email,
           productId: picked || undefined,
-          consent,
+          consent: true,
           [HONEYPOT_FIELD]: honeypot,
         }),
       });
@@ -257,10 +255,8 @@ export function WriteReviewButton({
                 value={honeypot}
                 onChange={(event) => setHoneypot(event.target.value)}
               />
-              <ConsentCheckbox
-                checked={consent}
-                onChange={setConsent}
-                lead="I agree to Onwei showing this review with my name, and accept the"
+              <ConsentNotice
+                lead="By sending, you agree to Onwei showing this review with your name, and accept the"
                 links={["privacy"]}
               />
               {error ? (

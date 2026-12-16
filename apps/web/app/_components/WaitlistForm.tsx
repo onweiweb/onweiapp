@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { motion } from "motion/react";
 import { Button } from "@onwei/ui";
-import { ConsentCheckbox } from "./ConsentCheckbox";
+import { ConsentNotice } from "./ConsentCheckbox";
 import { FieldError, INVALID_BORDER } from "./FieldError";
 import { PILL_INPUT } from "./formStyles";
 import { WaitlistSuccessModal } from "./WaitlistSuccessModal";
@@ -25,7 +25,7 @@ const ERROR_MESSAGES: Record<string, string> = {
     "This email is already on the list with a different phone number. Use the phone number you signed up with.",
   DUPLICATE_PHONE:
     "This phone number is already on the list with a different email. Use the email you signed up with.",
-  CONSENT_REQUIRED: "Tick the box to agree before joining.",
+  CONSENT_REQUIRED: "Please refresh the page and try again.",
   RATE_LIMITED: "Too many attempts, try again in a few minutes.",
   INVITE_ONLY:
     "Onwei Insiders is invite-only now. Ask an Insider for their number, or apply on the Insiders page.",
@@ -60,7 +60,6 @@ export function WaitlistForm({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [movementFlex, setMovementFlex] = useState(50);
-  const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -110,7 +109,8 @@ export function WaitlistForm({
           email,
           phone,
           movementFlex,
-          consent,
+          // Pressing Join is the agreement (the line above the button).
+          consent: true,
           [HONEYPOT_FIELD]: honeypot,
           source: place === "insiders" ? "insiders_page" : "coming_soon_page",
           attribution: getFirstTouch(),
@@ -157,7 +157,6 @@ export function WaitlistForm({
       setEmail("");
       setPhone("");
       setMovementFlex(50);
-      setConsent(false);
     } catch {
       tracking.submitFailed("NETWORK");
       setError("Something went wrong. Please try again.");
@@ -289,13 +288,11 @@ export function WaitlistForm({
           </div>
         </div>
 
-        <ConsentCheckbox
-          checked={consent}
-          onChange={setConsent}
+        <ConsentNotice
           lead={
             place === "insiders"
-              ? "I agree to Onwei contacting me by email and WhatsApp, and accept the"
-              : "I agree to Onwei contacting me about the launch by email and WhatsApp, and accept the"
+              ? "By joining, you agree to Onwei contacting you by email and WhatsApp, and accept the"
+              : "By joining, you agree to Onwei contacting you about the launch by email and WhatsApp, and accept the"
           }
           links={["privacy"]}
         />

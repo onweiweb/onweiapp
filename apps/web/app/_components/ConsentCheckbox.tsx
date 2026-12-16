@@ -2,26 +2,82 @@
 
 import { useId } from "react";
 
-// Unticked-by-default consent box for every public form (DPDP / GDPR need an
-// explicit, affirmative action, a "by submitting you agree" line is not
-// enough). `tone` matches the surface it sits on. The legal links open in a
-// new tab so the visitor does not lose what they typed.
-// Deliberately minimal, not a Figma-matched design: flagged for design
-// sign-off, see CLAUDE.md ground rule 8.
+// Consent on public forms (owner, 2026-12-16): forms show a "By signing in,
+// you agree to..." line (ConsentNotice) and pressing the button is the
+// agreement, so nobody is stopped by a box they missed. The tick box is kept
+// only for optional extras, like WhatsApp offers at checkout, which must stay
+// unticked until the shopper ticks them. Legal links open in a new tab so the
+// visitor does not lose what they typed.
+
+type Policy = "privacy" | "terms";
+
+const LINK_CLASS = "underline underline-offset-2";
+
+function PolicyLinks({ links }: { links: Policy[] }) {
+  return (
+    <>
+      {links.includes("privacy") && (
+        <a
+          href="/privacy"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={LINK_CLASS}
+        >
+          Privacy Policy
+        </a>
+      )}
+      {links.length === 2 && " and "}
+      {links.includes("terms") && (
+        <a
+          href="/terms"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={LINK_CLASS}
+        >
+          Terms
+        </a>
+      )}
+      .
+    </>
+  );
+}
+
+/** "By signing in, you agree to the Privacy Policy and Terms." No box. */
+export function ConsentNotice({
+  lead,
+  links,
+  tone = "blue",
+}: {
+  /** Text before the links, e.g. "By signing in, you agree to the". */
+  lead: string;
+  links: Policy[];
+  tone?: "blue" | "beige";
+}) {
+  const color = tone === "beige" ? "text-onwei-beige" : "text-onwei-blue";
+  return (
+    <p
+      className={`font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.4] ${color}`}
+    >
+      {lead} <PolicyLinks links={links} />
+    </p>
+  );
+}
+
+/** An optional tick box (marketing extras). Never blocks the form. */
 export function ConsentCheckbox({
   checked,
   onChange,
   tone = "blue",
   links = [],
   lead = "",
-  required = true,
+  required = false,
   children,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   tone?: "blue" | "beige";
   /** Which policies the text links to. */
-  links?: ("privacy" | "terms")[];
+  links?: Policy[];
   /** Text before the links, e.g. "I agree to the". */
   lead?: string;
   /** Optional boxes (marketing) must never block the form. */
@@ -36,7 +92,6 @@ export function ConsentCheckbox({
       ? "border-onwei-beige checked:bg-onwei-beige focus-visible:outline-onwei-beige"
       : "border-onwei-blue checked:bg-onwei-blue focus-visible:outline-onwei-blue";
   const tick = tone === "beige" ? "text-onwei-purple" : "text-onwei-green";
-  const linkClass = "underline underline-offset-2";
 
   return (
     <div
@@ -73,29 +128,7 @@ export function ConsentCheckbox({
       <label htmlFor={id} className="cursor-pointer">
         {children ?? (
           <>
-            {lead}{" "}
-            {links.includes("privacy") && (
-              <a
-                href="/privacy"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={linkClass}
-              >
-                Privacy Policy
-              </a>
-            )}
-            {links.length === 2 && " and "}
-            {links.includes("terms") && (
-              <a
-                href="/terms"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={linkClass}
-              >
-                Terms
-              </a>
-            )}
-            .
+            {lead} <PolicyLinks links={links} />
           </>
         )}
       </label>

@@ -29,8 +29,8 @@ import { HONEYPOT_FIELD, isHoneypotHit } from "../../../lib/honeypot";
 // prefix. Both name email and WhatsApp; the /insiders page drops "about the
 // launch" (see WaitlistForm).
 const CONSENT_WORDING = {
-  coming_soon_page: "waitlist-v2",
-  insiders_page: "insiders-v1",
+  coming_soon_page: "waitlist-v3",
+  insiders_page: "insiders-v2",
 } as const;
 
 const bodySchema = z.object({

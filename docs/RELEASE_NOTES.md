@@ -9,6 +9,17 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-16: No more "tick this box" on forms
+
+Shoppers were stopped at sign-in by a required "I agree" tick box they hadn't noticed.
+
+**For shoppers:** sign-in, the waitlist, the Insider application, the newsletter and "Write a review" show one line
+above the button instead ("By signing in, you agree to the Privacy Policy and Terms."). Pressing the button is the
+agreement. The optional "Send me offers on WhatsApp" box at checkout stays, unticked.
+
+**For the team:** nothing to do. Agreements are still saved the same way; new waitlist and Insider rows carry the
+versions `waitlist-v3` and `insiders-v2`.
+
 ## 2026-12-15: Page changes no longer fade the whole page (not live yet)
 
 Shoppers on slow phone connections saw the whole page fade with a squiggle in the middle, sometimes for half a minute,

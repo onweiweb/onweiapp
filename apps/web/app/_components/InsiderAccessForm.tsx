@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { getFirstTouch } from "../../lib/analytics/attribution";
 import { metaTrack, newMetaEventId } from "../../lib/analytics/metaPixel";
-import { ConsentCheckbox } from "./ConsentCheckbox";
+import { ConsentNotice } from "./ConsentCheckbox";
 import { FieldError } from "./FieldError";
 import { PILL_INPUT, MESSAGE_INPUT } from "./formStyles";
 import { phoneChannels, useSignInOptions } from "./commerce/useSignInOptions";
@@ -39,7 +39,7 @@ const ERRORS: Record<string, string> = {
   DUPLICATE_EMAIL:
     "This email is already with us under a different mobile number.",
   UNKNOWN_INVITER: "That Insider number doesn't match. You can still apply.",
-  CONSENT_REQUIRED: "Tick the box to agree before sending.",
+  CONSENT_REQUIRED: "Please refresh the page and try again.",
   RATE_LIMITED: "Too many tries. Wait a few minutes and try again.",
   INCORRECT_CODE: "That code isn't right. Check it and try again.",
   EXPIRED: "That code has expired. Send a new one.",
@@ -216,7 +216,6 @@ function JoinForm({
   const [reasons, setReasons] = useState<string[]>([]);
   const [session, setSession] = useState<number | null>(null);
   const [gearWish, setGearWish] = useState("");
-  const [consent, setConsent] = useState(false);
   const [codeSent, setCodeSent] = useState<null | "WHATSAPP" | "SMS">(null);
   const [code, setCode] = useState("");
   const [working, setWorking] = useState(false);
@@ -255,7 +254,6 @@ function JoinForm({
       return ERRORS.INVALID_EMAIL!;
     if (activity.trim().length < 2) return ERRORS.INVALID_ACTIVITY!;
     if (apply && reasons.length === 0) return ERRORS.INVALID_REASONS!;
-    if (!consent) return ERRORS.CONSENT_REQUIRED!;
     return null;
   }
 
@@ -311,7 +309,8 @@ function JoinForm({
       joinReasons: reasons,
       sessionPick: session === null ? null : SESSIONS[session],
       gearWish: gearWish.trim() || null,
-      consent,
+      // Sending the form is the agreement (the line above the button).
+      consent: true,
       attribution: getFirstTouch(),
       eventId,
     });
@@ -458,10 +457,8 @@ function JoinForm({
         </>
       ) : null}
 
-      <ConsentCheckbox
-        checked={consent}
-        onChange={setConsent}
-        lead="I agree to Onwei contacting me by email and WhatsApp, and accept the"
+      <ConsentNotice
+        lead="By continuing, you agree to Onwei contacting you by email and WhatsApp, and accept the"
         links={["privacy"]}
       />
 

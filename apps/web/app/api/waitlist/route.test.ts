@@ -68,7 +68,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         where: { email: body.email },
       });
       expect(row.source).toBe("insiders_page");
-      expect(row.consentVersion).toMatch(/^insiders-v1:/);
+      expect(row.consentVersion).toMatch(/^insiders-v2:/);
     });
 
     it("returns 200 and creates a row on the happy path", async () => {

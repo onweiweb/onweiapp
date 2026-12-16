@@ -42,9 +42,15 @@ so this plan treats them as Phase 1 requirements, not a later add-on.
 - `ConsentLog` records what policy version a customer accepted and when, at
   signup and whenever the policy changes materially, this is the
   demonstrable-consent record DPDP requires.
-- Public forms use an unticked, required checkbox (`apps/web/app/_components/ConsentCheckbox.tsx`).
-  A "by submitting you agree" line is not valid consent under DPDP or GDPR. The API routes
-  reject a missing flag with `CONSENT_REQUIRED`, so the checkbox cannot be bypassed.
+- Public forms (sign-in, waitlist, Insider application, newsletter, write a review) show a line above the button,
+  "By signing in, you agree to the Privacy Policy and Terms" (`ConsentNotice` in
+  `apps/web/app/_components/ConsentCheckbox.tsx`). Pressing the button is the agreement and the form sends
+  `consent: true`; the API routes still reject a missing flag with `CONSENT_REQUIRED` and still write the
+  `ConsentLog` rows. Owner decision 2026-12-16: the required tick box stopped shoppers at sign-in. Known trade-off:
+  DPDP asks for a "clear affirmative action"; a tick box is the stronger record, especially for marketing contact on
+  the waitlist and Insider forms. The waitlist version moved to `waitlist-v3` and Insiders to `insiders-v2` so
+  rows from the notice era can be told apart. Optional extras (WhatsApp offers at checkout) keep an unticked box
+  (`ConsentCheckbox`, never required).
   - Waitlist: stores `WaitlistEntry.consentVersion` and `ipAddress`. From 2026-11-16 the box names email and
     WhatsApp and the version is stored as `waitlist-v2:<privacy version>`. Earlier entries agreed to "contacting me
     about the launch" without naming WhatsApp; the owner decided on 2026-11-16 that they also get the Insider WhatsApp.

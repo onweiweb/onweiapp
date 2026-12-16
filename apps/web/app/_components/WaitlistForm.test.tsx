@@ -28,30 +28,19 @@ function fillAndSubmit() {
   type("FULL NAME", "Asha");
   type("EMAIL ADDRESS", "a@b.co");
   type("PHONE NUMBER", "9876543210");
-  fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(screen.getByRole("button", { name: /start my warm up/i }));
 }
 
 describe("WaitlistForm consent", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("starts unticked and does not submit until the box is ticked", () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+  it("has no tick box and shows the agreement line instead", () => {
     render(<WaitlistForm />);
-    const box = screen.getByRole("checkbox") as HTMLInputElement;
-    expect(box.checked).toBe(false);
-    expect(box.required).toBe(true);
-
-    type("FULL NAME", "Asha");
-    type("EMAIL ADDRESS", "a@b.co");
-    type("PHONE NUMBER", "9876543210");
-    fireEvent.click(screen.getByRole("button", { name: /start my warm up/i }));
-
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByText(/By joining, you agree/i)).toBeTruthy();
   });
 
-  it("sends consent: true once ticked", async () => {
+  it("sends consent: true when the form is sent", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue({ json: async () => ({ ok: true }) });
@@ -75,7 +64,7 @@ describe("WaitlistForm consent", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<WaitlistForm place="insiders" />);
     expect(
-      screen.getByText(/contacting me by email and WhatsApp/i),
+      screen.getByText(/contacting you by email and WhatsApp/i),
     ).toBeTruthy();
     expect(screen.queryByText(/about the launch/i)).toBeNull();
 

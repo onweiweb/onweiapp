@@ -2,13 +2,12 @@
 
 import { useId, useState } from "react";
 import { Button } from "@onwei/ui";
-import { ConsentCheckbox } from "./ConsentCheckbox";
+import { ConsentNotice } from "./ConsentCheckbox";
 
 type Status = "idle" | "submitting" | "success" | "already" | "error";
 
 export function NewsletterForm() {
   const [email, setEmail] = useState("");
-  const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const inputId = useId();
 
@@ -20,7 +19,7 @@ export function NewsletterForm() {
       const response = await fetch("/api/newsletter/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, consent }),
+        body: JSON.stringify({ email, consent: true }),
       });
       const data = (await response.json()) as {
         ok: boolean;
@@ -35,7 +34,6 @@ export function NewsletterForm() {
 
       setStatus(data.alreadySubscribed ? "already" : "success");
       setEmail("");
-      setConsent(false);
     } catch {
       setStatus("error");
     }
@@ -58,11 +56,9 @@ export function NewsletterForm() {
         placeholder="EMAIL ADDRESS"
         className="h-11 w-full rounded-[31.25rem] border border-onwei-beige bg-transparent px-5 font-cta text-[0.75rem] uppercase desk:h-12 desk:text-cta text-onwei-beige placeholder:text-onwei-beige placeholder:opacity-100 focus:outline-none focus:shadow-[inset_0_0_0_1px_currentColor] hover:shadow-[inset_0_0_0_1px_currentColor]"
       />
-      <ConsentCheckbox
-        checked={consent}
-        onChange={setConsent}
+      <ConsentNotice
         tone="beige"
-        lead="I agree to receive Onwei emails and accept the"
+        lead="By submitting, you agree to receive Onwei emails and accept the"
         links={["privacy"]}
       />
       <Button

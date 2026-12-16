@@ -93,7 +93,7 @@ export const SIGN_IN_ERRORS: Record<string, string> = {
     "We couldn't send the text. Try again, or use WhatsApp or your email instead.",
   WHATSAPP_SEND_FAILED:
     "We couldn't send the code on WhatsApp or by text. Try again, or use your email instead.",
-  CONSENT_REQUIRED: "Tick the box to agree to our Terms and Privacy Policy.",
+  CONSENT_REQUIRED: "Please refresh the page and try again.",
   INCORRECT_CODE: "That code isn't right. Check it and try again.",
   EXPIRED: "That code has expired. Ask for a new one.",
   NOT_FOUND: "Ask for a new code and try again.",

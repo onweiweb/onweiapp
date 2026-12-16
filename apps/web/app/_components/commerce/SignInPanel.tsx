@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ConsentCheckbox } from "../ConsentCheckbox";
+import { ConsentNotice } from "../ConsentCheckbox";
 import { FieldError } from "../FieldError";
 import { SIGN_IN_ERRORS } from "../../../lib/messages/commerce";
 import { phoneChannels, useSignInOptions } from "./useSignInOptions";
@@ -82,7 +82,6 @@ export function SignInPanel({
   const [identifier, setIdentifier] = useState("");
   const [channel, setChannel] = useState<Channel>("EMAIL");
   const [code, setCode] = useState("");
-  const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   // Which button asked for the code, so only that one says "Sending...".
@@ -162,10 +161,6 @@ export function SignInPanel({
     const digits = code.replace(/\D/g, "");
     if (digits.length !== 6) {
       setError("Enter the 6-digit code.");
-      return;
-    }
-    if (mode === "signIn" && !consent) {
-      setError(SIGN_IN_ERRORS.CONSENT_REQUIRED!);
       return;
     }
     setWorking(true);
@@ -305,11 +300,9 @@ export function SignInPanel({
           />
           <FieldError id={`${codeId}-error`} message={error ?? undefined} />
           {mode === "signIn" ? (
-            <ConsentCheckbox
-              checked={consent}
-              onChange={setConsent}
-              lead="I agree to the"
-              links={["terms", "privacy"]}
+            <ConsentNotice
+              lead="By signing in, you agree to the"
+              links={["privacy", "terms"]}
             />
           ) : null}
           <button type="submit" disabled={working} className={PRIMARY}>
