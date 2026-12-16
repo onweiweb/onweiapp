@@ -104,7 +104,7 @@ until the owner sends the mat illustration.
   and the bag share `placeAndPay` (same Meta and PostHog events: InitiateCheckout, AddPaymentInfo, then Purchase on the
   success page and from the server, `payment_method` online, cod or part_cod; `checkout_started` has `from: "bag"`).
 - Unpaid part payment order (My Orders, payment failed and not finished pages): "Pay ₹199 now, rest on delivery" or
-  "Pay ₹X in full online" (back to checkout with online picked; the unpaid order is replaced when the new one is placed).
+  "Pay ₹X in full" button (back to checkout with online picked; the unpaid order is replaced when the new one is placed).
 - The bag's Insider box sends the sign-in code as soon as Log in is tapped (`SignInPanel autoSend`), with "Send by SMS
   instead" on the code step. Account page: orders and details on the left, Insider card and invites in a column on the
   right (below on phones).

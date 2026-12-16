@@ -31,7 +31,7 @@ export function RetryPayment({
   orderNumber: string;
   primaryLabel: string;
   secondary: { label: string; href: string };
-  /** One more way, as a link under the buttons (e.g. pay in full). */
+  /** Another way to pay, as the second button (e.g. pay in full). */
   alsoLink?: { label: string; href: string } | null;
   prefill: {
     name?: string | null;
@@ -102,16 +102,18 @@ export function RetryPayment({
         >
           {working ? "Opening payment..." : primaryLabel}
         </button>
-        <Link href={secondary.href} className={SECONDARY}>
-          {secondary.label}
+        {/* Part payment: paying in full is a button of its own (owner,
+            2026-12-16), and the way back becomes a link under them. */}
+        <Link href={(alsoLink ?? secondary).href} className={SECONDARY}>
+          {(alsoLink ?? secondary).label}
         </Link>
       </div>
       {alsoLink ? (
         <Link
-          href={alsoLink.href}
+          href={secondary.href}
           className="w-fit font-grotesk text-[length:max(0.8125rem,11px)] underline underline-offset-4"
         >
-          {alsoLink.label}
+          {secondary.label}
         </Link>
       ) : null}
       {error ? (

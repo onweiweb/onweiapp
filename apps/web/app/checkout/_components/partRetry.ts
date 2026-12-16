@@ -17,7 +17,7 @@ export function partPaymentChoices(order: OrderDetail): {
     advanceLabel: `Pay ${rupees(order.codAdvance)} now, rest on delivery`,
     inFull: {
       // Online has no cash fee.
-      label: `Pay ${rupees(order.total - order.codFee)} in full online`,
+      label: `Pay ${rupees(order.total - order.codFee)} in full`,
       href: "/checkout?pay=online",
     },
   };
