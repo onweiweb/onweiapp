@@ -278,6 +278,8 @@ export function buildOrderParcel(
     totalAmount: total,
     paymentMode: cod ? "COD" : "Prepaid",
     codAmount: cod ? due : 0,
+    // Part payment: the advance paid online, so iThink shows the split.
+    advanceAmount: cod ? Math.min(paidOnline, total) : 0,
     shippingCharges: shipping,
     codCharges: codFee,
     totalDiscount: discount,

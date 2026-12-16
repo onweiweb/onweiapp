@@ -47,12 +47,14 @@ describe("part payment parcel (iThink)", () => {
     const parcel = buildOrderParcel(order, 199, "ONW2001", box)!;
     expect(parcel.paymentMode).toBe("COD");
     expect(parcel.codAmount).toBe(1101);
+    expect(parcel.advanceAmount).toBe(199);
     expect(parcel.totalAmount).toBe(1300);
   });
 
   it("is full cash on delivery when nothing was paid online", () => {
     const parcel = buildOrderParcel(order, 0, "ONW2001", box)!;
     expect(parcel.codAmount).toBe(1300);
+    expect(parcel.advanceAmount).toBe(0);
   });
 
   it("tells staff to refund the advance when a parcel comes back", () => {

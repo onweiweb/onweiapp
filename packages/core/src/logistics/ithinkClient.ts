@@ -199,6 +199,12 @@ export interface IthinkParcel {
   paymentMode: "Prepaid" | "COD";
   /** Cash the courier collects, rupees. 0 when prepaid. */
   codAmount?: number;
+  /**
+   * Part payment: what the customer already paid online, rupees (owner and
+   * iThink, 2026-12-16: the advance goes in the API, the courier collects
+   * the balance in cod_amount). 0 otherwise.
+   */
+  advanceAmount?: number;
   shippingCharges?: number;
   codCharges?: number;
   totalDiscount?: number;
@@ -270,7 +276,7 @@ export function buildIthinkShipment(
     total_discount: num(parcel.totalDiscount ?? 0, 2),
     first_attemp_discount: "0",
     cod_charges: num(parcel.codCharges ?? 0, 2),
-    advance_amount: "0",
+    advance_amount: cod ? num(parcel.advanceAmount ?? 0, 2) : "0",
     cod_amount: cod ? num(parcel.codAmount ?? 0, 2) : "0",
     payment_mode: cod ? "COD" : "Prepaid",
     reseller_name: "",

@@ -184,12 +184,30 @@ describe("order parcels", () => {
     expect(products[1]?.product_price).toBe("1");
   });
 
+  it("sends a part payment's advance and the balance to collect", () => {
+    const body = buildIthinkShipment(config, {
+      ...parcel("ONW1003"),
+      totalAmount: 1300,
+      paymentMode: "COD",
+      codAmount: 1101,
+      advanceAmount: 199,
+    });
+    expect(body).toMatchObject({
+      payment_mode: "COD",
+      total_amount: "1300",
+      advance_amount: "199",
+      cod_amount: "1101",
+    });
+  });
+
   it("never asks a prepaid parcel for cash", () => {
     const body = buildIthinkShipment(config, {
       ...parcel("ONW1002"),
       codAmount: 500,
+      advanceAmount: 100,
     });
     expect(body.cod_amount).toBe("0");
+    expect(body.advance_amount).toBe("0");
   });
 });
 

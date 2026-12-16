@@ -114,7 +114,7 @@ until the owner sends the mat illustration.
   RAZORPAY / COD / PART_COD, `cashChoiceProblem`, `paymentSplit`); the cart view returns `cash`, `payNow` and
   `payOnDelivery`. A part payment order is stored as `paymentMethod COD` with `Order.codAdvance` above 0: PENDING with a
   stock hold until the advance is paid through Razorpay (`markOrderPaid` expects the advance), then CONFIRMED and sent
-  to iThink with `cod_amount` = total minus online payments. Cash collected, COD money payouts and "Cash to collect"
+  to iThink with `advance_amount` = what was paid online and `cod_amount` = the balance (iThink's request, 2026-12-16). Cash collected, COD money payouts and "Cash to collect"
   use total minus the advance. Cancel refunds the advance in full; a parcel coming back flags the order "refund the
   advance" (staff press Refund, not automatic, because a returning parcel is sometimes delivered after another try).
   Returns refund the advance through Razorpay first, the rest by UPI. "Prepaid only" coupons are refused for both cash
@@ -129,6 +129,8 @@ until the owner sends the mat illustration.
 - iThink Logistics: cards and orders booked automatically, PIN check at checkout, shipped and delivered emails, tracking
   numbers pasted by staff when iThink returns none, webhook `POST /api/webhooks/ithink` (Bearer `ITHINK_WEBHOOK_TOKEN`).
   Build plan section 19. Also NDR (failed deliveries), return pickups, COD money page.
+- iThink pays COD money on the first Friday after delivery + 7 days (account manager, 2026-12-16). The COD money import
+  reads 14 days, so pressing "Update from iThink" once a week catches every payout.
 - Every cancelled order emails the customer with the refund. Staff get a new-order alert as Onwei Orders.
 - GST invoices: admin Invoices (`/invoices`). Core `packages/core/src/invoices/`: `buildInvoice` (pure GST maths, gaps
   listed in `warnings`), `issueInvoice` (yearly counter, frozen snapshot), `issueCreditNote`, `renderInvoicePdf` (drawn on

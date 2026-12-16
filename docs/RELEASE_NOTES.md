@@ -9,6 +9,13 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-16: Part payment orders tell iThink the advance (not live yet)
+
+iThink asked for the advance to go in the booking. Part payment parcels now send `advance_amount` (paid online) next to
+`cod_amount` (the balance the courier collects), so iThink's label and payout figures show the split. Prepaid and full
+cash on delivery parcels are unchanged. iThink pays COD money on the first Friday after delivery + 7 days: press
+"Update from iThink" on COD money once a week.
+
 ## 2026-12-16: Part payment (pay a small advance now, the rest on delivery) (pushed, off until switched on)
 
 A shopper asked to pay part online and the rest in cash. Both cash options can now be switched on for normal orders

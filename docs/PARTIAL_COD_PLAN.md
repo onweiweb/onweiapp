@@ -129,6 +129,13 @@ the ₹199."
 - Order confirmed WhatsApp template: needs one more blank for the amount, or a new template
   (`onwei_order_part_paid`, Utility). Out for delivery template: "Please keep ₹{{3}} ready." Both need Gupshup approval.
 
+### iThink's answers (2026-12-16)
+
+- Send the advance in `advance_amount` and the balance in `cod_amount` (done the same day).
+- COD money is paid on the first Friday after delivery + 7 days.
+- Still to confirm: whether `cod_amount` is needed alongside `advance_amount` (we send both), the COD charge base, UPI at
+  the door, RTO cost.
+
 ### Message to the iThink account manager
 
 > We're adding part payment: the customer pays some online and the rest by COD. We'll book these as COD with
