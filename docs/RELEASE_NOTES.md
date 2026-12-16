@@ -11,7 +11,7 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ## 2026-12-16: Pay from the bag, quicker Insider sign-in, account page layout (not live yet)
 
-**For shoppers:** the bag shows one button per way to pay ("Pay ₹2,232 online", "Pay ₹199 now, rest on delivery",
+**For shoppers:** the bag shows one button per way to pay ("Pay ₹2,232", "Pay ₹199 now, rest on delivery",
 "Cash on delivery"). Signed in with a saved address, a tap pays straight from the bag; otherwise it opens checkout with
 that way already picked. An unpaid part payment order can also be paid in full online. Typing a number or Insider ID in
 the bag's Insider box and tapping Log in sends the code at once. My Account shows orders first, with the Insider card and

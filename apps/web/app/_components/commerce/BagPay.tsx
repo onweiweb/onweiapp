@@ -92,9 +92,9 @@ export function BagPay({
     [
       {
         choice: "RAZORPAY",
-        label: ready
-          ? `Pay ${rupees(total)} online`
-          : `Pay online - ${rupees(total)}`,
+        // Just the amount (owner, 2026-12-16): the cash buttons say "now"
+        // and "on delivery", so this one needs no "online".
+        label: `Pay ${rupees(total)}`,
         note: null,
       },
       ...(cart.cash.partCod === null
