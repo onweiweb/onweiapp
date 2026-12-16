@@ -152,7 +152,11 @@ function Body({
             </span>
           </span>
         ) : null}
-        <div className="flex items-center gap-4 rounded-[1.25rem] bg-onwei-blue px-4 py-4 text-onwei-beige desk:px-6">
+        {/* The sticker hangs about 1.25rem into the card: extra room on top
+            keeps it off the lap line (it covered "Tier 1" on phones). */}
+        <div
+          className={`flex items-center gap-4 rounded-[1.25rem] bg-onwei-blue px-4 pb-4 text-onwei-beige desk:px-6 ${insiderExtra ? "pt-[2.25rem]" : "pt-4"}`}
+        >
           <GiftIcon className="size-10 shrink-0 text-onwei-green desk:size-12" />
           <div className="flex min-w-0 flex-col gap-1.5">
             <span className="w-fit rounded-md bg-onwei-green px-2 py-0.5 font-grotesk text-[length:max(0.6875rem,10px)] font-bold uppercase tracking-[0.12em] text-onwei-blue">
