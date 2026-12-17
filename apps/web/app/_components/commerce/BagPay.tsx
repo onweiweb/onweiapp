@@ -21,7 +21,10 @@ interface Quick {
     id: string;
     fullName: string;
     phone: string;
+    line1: string;
+    line2: string | null;
     city: string;
+    state: string;
     postalCode: string;
   } | null;
   email: string | null;
@@ -131,18 +134,24 @@ export function BagPay({
   return (
     <div className="flex flex-col gap-2">
       {ready?.address ? (
-        // Where it goes matters more than any other line here (owner,
-        // 2026-12-16), so it gets its own row with Change beside it.
-        <div className="flex items-center justify-between gap-3 rounded-[0.75rem] border border-onwei-blue/30 bg-onwei-white px-4 py-2 font-grotesk text-onwei-blue">
-          <p className="min-w-0">
-            <span className="block text-[length:max(0.6875rem,10px)] font-bold uppercase tracking-[0.06em]">
+        // The full address, as checkout shows it (owner, 2026-12-17: name and
+        // city alone didn't say which address). The street stops at two
+        // lines on phones; city, state and PIN always show.
+        <div className="flex items-start justify-between gap-3 rounded-[0.75rem] border border-onwei-blue/30 bg-onwei-white px-4 py-2 font-grotesk text-onwei-blue">
+          <div className="min-w-0 text-[length:max(0.8125rem,11px)] leading-[1.45]">
+            <p className="text-[length:max(0.6875rem,10px)] font-bold uppercase tracking-[0.06em]">
               Delivering to
-            </span>
-            <span className="block truncate text-[length:max(0.8125rem,11px)] font-semibold">
-              {ready.address.fullName}, {ready.address.city}{" "}
+            </p>
+            <p className="font-semibold">{ready.address.fullName}</p>
+            <p className="max-desk:line-clamp-2">
+              {ready.address.line1}
+              {ready.address.line2 ? `, ${ready.address.line2}` : ""}
+            </p>
+            <p>
+              {ready.address.city}, {ready.address.state}{" "}
               {ready.address.postalCode}
-            </span>
-          </p>
+            </p>
+          </div>
           <Link
             href="/checkout"
             onClick={onLeave}

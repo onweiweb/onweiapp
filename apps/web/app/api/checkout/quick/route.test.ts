@@ -21,7 +21,7 @@ describe("GET /api/checkout/quick", () => {
     customerIdFrom.mockReset();
   });
 
-  it("gives the bag the saved address and order email, nothing more", async () => {
+  it("gives the bag the full saved address and the order email", async () => {
     customerIdFrom.mockResolvedValue("c1");
     getQuickCheckout.mockResolvedValue({
       address: {
@@ -48,14 +48,18 @@ describe("GET /api/checkout/quick", () => {
         id: "a1",
         fullName: "Test Buyer",
         phone: "+919876543210",
+        line1: "14 Test Road",
+        line2: null,
         city: "Mumbai",
+        state: "Maharashtra",
         postalCode: "400050",
       },
       email: "buyer@example.test",
       name: "Test Buyer",
       phone: "+919876543210",
     });
-    expect(JSON.stringify(body)).not.toContain("14 Test Road");
+    // Nothing beyond the address and contact (no ids of other rows, no flags).
+    expect(Object.keys(body.address as object)).not.toContain("isDefault");
   });
 
   it("refuses when signed out", async () => {
