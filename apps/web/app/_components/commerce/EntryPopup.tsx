@@ -24,7 +24,7 @@ const SKIP_PREFIXES = [
 
 export function EntryPopup() {
   const pathname = usePathname();
-  const { session, refresh, refreshSession } = useCart();
+  const { session } = useCart();
   const [visible, setVisible] = useState(false);
   const [step, setStep] = useState<"choose" | "signIn" | "name">("choose");
   const titleId = useId();
@@ -138,7 +138,6 @@ export function EntryPopup() {
               heading="Sign in"
               intro="We'll send a one-time code."
               onDone={async ({ needsName }) => {
-                await Promise.all([refreshSession(), refresh()]);
                 if (needsName) setStep("name");
                 else dismiss();
               }}

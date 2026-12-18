@@ -9,6 +9,17 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-18: Faster sign-in, order source in admin, Meta pixel back to loading at once (not live yet)
+
+**For shoppers:** after the code is entered, the box says "Signing you in..." with the top bar, and taps elsewhere are
+held off until the page is ready. Signing in needs one trip to the server instead of three in a row.
+
+**For staff (admin Orders):** each order shows where the purchase came from (Instagram, Facebook, Google, WhatsApp,
+direct, or the site that sent them) with the campaign, a Source filter, and "Where they came from" on the order page.
+
+**For the marketing team:** Meta's pixel loads at once again. Delaying it 3 seconds (2026-12-17) dropped landing page
+views against link clicks in Ads Manager. PostHog gets `sign_in_finished` with how long sign-in took.
+
 ## 2026-12-17: Quieter page changes, Meta pixel loads later, better slow-tap reports (not live yet)
 
 **For shoppers:** a tap that takes a moment shows only the thin bar at the top (the squiggle over the page is gone).

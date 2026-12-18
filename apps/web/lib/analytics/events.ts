@@ -43,6 +43,17 @@ export interface AnalyticsEvents {
     /** Processor blocked by long tasks during the wait (Chrome only). */
     busy_ms: number;
   };
+  /**
+   * A sign-in finished (owner, 2026-12-18: sign-in felt long): the code check
+   * and the whole wait until the page was ready, ms. one_trip: the account
+   * and bag came with the sign-in reply. Never what was typed.
+   */
+  sign_in_finished: {
+    channel: string;
+    verify_ms: number;
+    total_ms: number;
+    one_trip: boolean;
+  };
   /** A bag or sign-in call took over 3s, or failed. */
   slow_request: {
     path: string;

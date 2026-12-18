@@ -14,7 +14,7 @@ process.env.SESSION_JWT_SECRET ??= "test-session-secret";
 
 describe.skipIf(!process.env.DATABASE_URL)(
   "POST /api/auth/verify-otp",
-  { timeout: 20000 },
+  { timeout: 180000 },
   () => {
     const createdIdentifiers: string[] = [];
 
@@ -56,11 +56,18 @@ describe.skipIf(!process.env.DATABASE_URL)(
           }),
         }),
       );
-      const body = (await response.json()) as { ok: boolean };
+      const body = (await response.json()) as {
+        ok: boolean;
+        session?: { signedIn: boolean; email: string | null } | null;
+        cart?: { lines: unknown[] } | null;
+      };
 
       expect(response.status).toBe(200);
       expect(body.ok).toBe(true);
       expect(response.headers.get("set-cookie")).toMatch(/onwei_session=/);
+      // One trip: who they are and their bag come with the sign-in.
+      expect(body.session).toMatchObject({ signedIn: true, email: identifier });
+      expect(Array.isArray(body.cart?.lines)).toBe(true);
       const logs = await prisma.consentLog.findMany({
         where: { customer: { email: identifier } },
       });

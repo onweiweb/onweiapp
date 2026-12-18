@@ -272,7 +272,6 @@ export function CheckoutFlow({
             heading="Sign in to check out"
             intro="We'll send a one-time code. Your bag stays as it is."
             onDone={async () => {
-              await Promise.all([refresh(), refreshSession()]);
               router.refresh();
               // Signing in can change the bag (items saved on an earlier
               // visit merge in, the Insider discount applies), so show it

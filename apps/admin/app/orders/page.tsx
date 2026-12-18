@@ -15,6 +15,10 @@ import {
   REAL_ORDER_WHERE,
   unpaidAmount,
   type OrderViewId,
+  ORDER_SOURCE_GROUPS,
+  ORDER_SOURCE_LABELS,
+  orderSourceLabel,
+  orderSourceWhere,
 } from "@onwei/core";
 import { prisma } from "@onwei/database";
 import type { Prisma } from "@onwei/database";
@@ -72,6 +76,7 @@ export default async function OrdersPage({
     from?: string;
     to?: string;
     flag?: string;
+    source?: string;
   }>;
 }) {
   const staff = await requirePageSession("order:view");
@@ -82,14 +87,17 @@ export default async function OrdersPage({
   const kindFilter = filterOneOf(params.kind, ["PREORDER", "STANDARD"]);
   const payFilter = filterOneOf(params.pay, ["RAZORPAY", "COD", "PART_COD"]);
   const flagFilter = filterOneOf(params.flag, ["attention"]);
+  // Where the purchase came from (owner, 2026-12-18).
+  const sourceFilter = filterOneOf(params.source, ORDER_SOURCE_GROUPS);
   const query = filterText(params.q);
   const placed = istDayRange(params.from, params.to);
   const active = Boolean(
-    kindFilter || payFilter || flagFilter || query || placed,
+    kindFilter || payFilter || flagFilter || sourceFilter || query || placed,
   );
 
   const filters: Prisma.OrderWhereInput = {
     ...(kindFilter ? { kind: kindFilter } : {}),
+    ...(sourceFilter ? { AND: [orderSourceWhere(sourceFilter)] } : {}),
     // "Cash on delivery" lists every cash order, part payments included.
     ...(payFilter === "PART_COD"
       ? { paymentMethod: "COD", codAdvance: { gt: 0 } }
@@ -316,6 +324,16 @@ export default async function OrdersPage({
           ]}
         />
         <FilterSelect
+          label="Source"
+          name="source"
+          allLabel="Every source"
+          defaultValue={sourceFilter}
+          options={ORDER_SOURCE_GROUPS.map((group) => ({
+            value: group,
+            label: ORDER_SOURCE_LABELS[group],
+          }))}
+        />
+        <FilterSelect
           label="Needs a look"
           name="flag"
           allLabel="All orders"
@@ -355,6 +373,7 @@ export default async function OrdersPage({
             <AdminTableHeaderCell>Placed</AdminTableHeaderCell>
             <AdminTableHeaderCell>Customer</AdminTableHeaderCell>
             <AdminTableHeaderCell>Items</AdminTableHeaderCell>
+            <AdminTableHeaderCell>Source</AdminTableHeaderCell>
             <AdminTableHeaderCell>Payment</AdminTableHeaderCell>
             <AdminTableHeaderCell>Delivery</AdminTableHeaderCell>
             <AdminTableHeaderCell>Total</AdminTableHeaderCell>
@@ -434,6 +453,19 @@ export default async function OrdersPage({
                       </span>
                     </span>
                   </AdminTableCell>
+                  <AdminTableCell className="text-sm">
+                    <span className="block max-w-[10rem] truncate">
+                      {orderSourceLabel(order)}
+                    </span>
+                    {order.utmCampaign ? (
+                      <span
+                        title={order.utmCampaign}
+                        className="block max-w-[10rem] truncate text-xs text-onwei-blue/60"
+                      >
+                        {order.utmCampaign}
+                      </span>
+                    ) : null}
+                  </AdminTableCell>
                   <AdminTableCell>
                     <AdminBadge tone={payment.tone}>{payment.text}</AdminBadge>
                     {owed > 0 ? (
@@ -470,6 +502,7 @@ export default async function OrdersPage({
           kind: kindFilter,
           pay: payFilter,
           flag: flagFilter,
+          source: sourceFilter,
           q: query,
           from: params.from,
           to: params.to,

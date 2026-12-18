@@ -16,6 +16,7 @@ import {
   invoiceBlocker,
   listOrderInvoices,
   INVOICEABLE_STATUSES,
+  orderSourceLabel,
 } from "@onwei/core";
 import { prisma } from "@onwei/database";
 import { requirePageSession } from "../../_lib/requirePageSession";
@@ -319,6 +320,37 @@ export default async function OrderDetailPage({
               Shipped with {order.courierName}, tracking {order.trackingNumber}
             </p>
           ) : null}
+          {/* Where the purchase came from (owner, 2026-12-18): the visit
+              the order was placed in. */}
+          <h3 className="mt-4 text-sm font-semibold">Where they came from</h3>
+          <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+            <dt className="text-onwei-blue/70">Source</dt>
+            <dd>{orderSourceLabel(order)}</dd>
+            {order.utmCampaign ? (
+              <>
+                <dt className="text-onwei-blue/70">Campaign</dt>
+                <dd className="break-all">{order.utmCampaign}</dd>
+              </>
+            ) : null}
+            {order.utmContent ? (
+              <>
+                <dt className="text-onwei-blue/70">Ad</dt>
+                <dd className="break-all">{order.utmContent}</dd>
+              </>
+            ) : null}
+            {order.referrerHost ? (
+              <>
+                <dt className="text-onwei-blue/70">Sent from</dt>
+                <dd className="break-all">{order.referrerHost}</dd>
+              </>
+            ) : null}
+            {order.landingPage ? (
+              <>
+                <dt className="text-onwei-blue/70">First page</dt>
+                <dd className="break-all">{order.landingPage}</dd>
+              </>
+            ) : null}
+          </dl>
         </AdminCard>
 
         <AdminCard>

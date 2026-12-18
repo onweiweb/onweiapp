@@ -106,6 +106,10 @@ until the owner sends the mat illustration.
   success page and from the server, `payment_method` online, cod or part_cod; `checkout_started` has `from: "bag"`).
 - Unpaid part payment order (My Orders, payment failed and not finished pages): "Pay ₹199 now, rest on delivery" or
   "Pay ₹X in full" button (back to checkout with online picked; the unpaid order is replaced when the new one is placed).
+- Sign-in (2026-12-18): the code check's reply carries the account and the bag (`sessionBodyFor`, `getCartView`), so
+  the browser doesn't ask twice more; the box says "Signing you in..." with the top bar and a light cover that holds
+  off taps until the page is ready ("Still signing you in, almost there" after 8s). PostHog `sign_in_finished`
+  (`verify_ms`, `total_ms`, `one_trip`).
 - The bag's Insider box sends the sign-in code as soon as Log in is tapped (`SignInPanel autoSend`), with "Send by SMS
   instead" on the code step. Account page: orders and details on the left, Insider card and invites in a column on the
   right (below on phones).
@@ -211,6 +215,10 @@ PostHog Cloud (US, project 649503), cookieless. Privacy notes in `docs/SECURITY_
   dev; "Refresh numbers" limited to 6 a minute. Link builder at `/analytics/links` saves `TrackedLink` rows. With a page
   filter on, signup columns hide. UTM values are slugified on both sides before matching.
 - Orders save the buying visit's source (`utmSource`, `referrerHost`, `landingPage`) for sales by source.
+- Admin Orders shows each order's source (owner, 2026-12-18): a Source column (with the campaign), a Source filter
+  (Instagram, Facebook, Google, WhatsApp, Direct or unknown, Other) and "Where they came from" on the order page
+  (source, campaign, ad, sending site, first page). Rules in core `analytics/orderSource.ts` (`orderSourceLabel`,
+  `orderSourceGroup`, `orderSourceWhere`; Meta's `ig`/`fb` tags and paid mediums read as "Instagram ad").
 - PostHog speed: an uncached query takes about 5s; a cold page about 5 to 10s. `runHogql` times out at 20s.
 - Env: web `NEXT_PUBLIC_POSTHOG_KEY`, `POSTHOG_INGEST_HOST`; admin `POSTHOG_PROJECT_ID`, `POSTHOG_HOST`,
   `POSTHOG_PERSONAL_API_KEY` (or `POSTHOG_ALLACCESS_TOKEN`). Local admin sets `POSTHOG_ENVIRONMENT=development`; never on
@@ -234,9 +242,9 @@ Marketing guide (for the marketing team): https://claude.ai/artifact/TrVykRLqTW1
 - Web: forms send `metaEventId` with their own request (cart, quick add, place, contact, newsletter, verify-otp) and the
   route calls `sendMetaFromRequest` (`app/api/_lib/metaServer.ts`, after the response). Product view, start checkout and
   search post to `/api/meta/event` (three names only, rate limited, prices worked out on the server).
-- The pixel loader is in `<head>` (`MetaPixelHead`); `MetaPixel` sends one PageView per new address. The `fbq` queue,
-  init and PageView start at once; Meta's script (about 940KB) is fetched 3s after the page's load event when idle
-  (2026-12-17: it doubled how long phones were blocked in the first seconds). Never fetched on a tap.
+- The pixel loader is in `<head>` (`MetaPixelHead`); `MetaPixel` sends one PageView per new address. Meta's script loads at
+  once (2026-12-17 it was delayed 3s for phone speed; landing page views against link clicks dropped in Ads Manager, so
+  it was put back on 2026-12-18).
 - Matching: `/api/auth/session` sets `onwei_mm` (hashed details, 30 days, cleared on sign-out and Decline), passed to
   `fbq("init")`. Ad landings (`fbclid`) get `_fbc`/`_fbp` for 90 days from `proxy.ts` (only on those responses: a
   Set-Cookie on every page would stop caching).

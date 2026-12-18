@@ -295,6 +295,15 @@ export {
   type BuildUtmLinkResult,
 } from "./analytics/utmBuilder";
 export { describeSource } from "./analytics/sourceLabels";
+export {
+  ORDER_SOURCE_GROUPS,
+  ORDER_SOURCE_LABELS,
+  orderSourceGroup,
+  orderSourceLabel,
+  orderSourceWhere,
+  type OrderSourceFields,
+  type OrderSourceGroup,
+} from "./analytics/orderSource";
 export { listKnownCampaigns } from "./analytics/campaigns";
 export {
   saveTrackedLink,

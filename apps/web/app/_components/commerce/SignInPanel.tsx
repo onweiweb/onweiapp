@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import type { CartView } from "@onwei/core";
+import { track } from "../../../lib/analytics/track";
+import { useCart, type SessionInfo } from "./CartProvider";
 import { ConsentNotice } from "../ConsentCheckbox";
 import { FieldError } from "../FieldError";
 import { SIGN_IN_ERRORS } from "../../../lib/messages/commerce";
@@ -50,6 +54,9 @@ async function post(url: string, body: unknown) {
       resendAfterSeconds?: number;
       needsName?: boolean;
       isNewCustomer?: boolean;
+      /** Signing in: the account and the bag, so nobody asks again. */
+      session?: SessionInfo | null;
+      cart?: CartView | null;
     };
   } catch (error) {
     const timedOut =
@@ -74,7 +81,8 @@ export function SignInPanel({
   autoSend = false,
   onUnknownInsider,
 }: {
-  onDone: (result: { needsName: boolean }) => void;
+  /** After a sign-in: the account and bag are already loaded. */
+  onDone: (result: { needsName: boolean }) => void | Promise<void>;
   mode?: "signIn" | "link";
   heading?: string;
   intro?: string;
@@ -96,6 +104,11 @@ export function SignInPanel({
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
+  // The code was right and the page is getting ready: the box says so and
+  // taps elsewhere are held off (owner, 2026-12-18).
+  const [finishing, setFinishing] = useState(false);
+  const [slowFinish, setSlowFinish] = useState(false);
+  const { applySignIn } = useCart();
   // Which button asked for the code, so only that one says "Sending...".
   const [sendingVia, setSendingVia] = useState<Channel | null>(null);
   const [wait, setWait] = useState(0);
@@ -195,6 +208,7 @@ export function SignInPanel({
       return;
     }
     setWorking(true);
+    const startedAt = performance.now();
     // Shared with our server's "registration" copy when this is a new account.
     const metaEventId = mode === "signIn" ? newMetaEventId() : undefined;
     const data = await post(verifyUrl, {
@@ -217,7 +231,30 @@ export function SignInPanel({
         { content_name: channel.toLowerCase() },
         metaEventId,
       );
-    onDone({ needsName: Boolean(data.needsName) });
+    if (mode !== "signIn") {
+      await onDone({ needsName: Boolean(data.needsName) });
+      return;
+    }
+    const verifyMs = Math.round(performance.now() - startedAt);
+    setFinishing(true);
+    const slow = setTimeout(() => setSlowFinish(true), 8000);
+    try {
+      await applySignIn({
+        session: data.session ?? null,
+        cart: data.cart ?? null,
+      });
+      await onDone({ needsName: Boolean(data.needsName) });
+    } finally {
+      clearTimeout(slow);
+      track("sign_in_finished", {
+        channel: channel.toLowerCase(),
+        verify_ms: verifyMs,
+        total_ms: Math.round(performance.now() - startedAt),
+        one_trip: Boolean(data.session && data.cart),
+      });
+      setFinishing(false);
+      setSlowFinish(false);
+    }
   }
 
   const where =
@@ -345,13 +382,42 @@ export function SignInPanel({
               links={["privacy", "terms"]}
             />
           ) : null}
-          <button type="submit" disabled={working} className={PRIMARY}>
-            {working && !sendingVia
-              ? "Checking..."
-              : mode === "link"
-                ? "Confirm"
-                : "Sign in"}
+          <button
+            type="submit"
+            disabled={working || finishing}
+            className={PRIMARY}
+          >
+            {finishing
+              ? "Signing you in..."
+              : working && !sendingVia
+                ? "Checking..."
+                : mode === "link"
+                  ? "Confirm"
+                  : "Sign in"}
           </button>
+          {slowFinish ? (
+            <p
+              role="status"
+              className="text-center font-grotesk text-[length:max(0.75rem,11px)]"
+            >
+              Still signing you in, almost there.
+            </p>
+          ) : null}
+          {finishing
+            ? createPortal(
+                // Holds off taps on the page and shows the same thin bar as
+                // page changes, until the page is ready.
+                <div
+                  aria-hidden
+                  className="fixed inset-0 z-[95] cursor-wait bg-onwei-blue/10"
+                >
+                  <div className="absolute inset-x-0 top-0 h-[max(0.1875rem,2px)] overflow-hidden">
+                    <div className="nav-progress h-full w-full bg-onwei-blue" />
+                  </div>
+                </div>,
+                document.body,
+              )
+            : null}
           {/* WhatsApp didn't arrive: the other way, without going back. */}
           {channel === "WHATSAPP" && options.sms ? (
             <button

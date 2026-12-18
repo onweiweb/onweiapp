@@ -197,7 +197,7 @@ function InsiderDialog({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const { refresh, refreshSession, setOpen } = useCart();
+  const { setOpen } = useCart();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -299,7 +299,6 @@ function InsiderDialog({
                 onChange({ kind: "join", signedIn: false })
               }
               onDone={async () => {
-                await Promise.all([refresh(), refreshSession()]);
                 router.refresh();
                 onClose();
               }}

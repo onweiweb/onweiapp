@@ -51,6 +51,14 @@ interface CartState {
   setOpen: (open: boolean) => void;
   refresh: () => Promise<void>;
   refreshSession: () => Promise<SessionInfo | null>;
+  /**
+   * A sign-in just succeeded and its reply carried the account and the bag:
+   * use them without asking the server again (owner, 2026-12-18).
+   */
+  applySignIn: (data: {
+    session: SessionInfo | null;
+    cart: CartView | null;
+  }) => Promise<void>;
   add: (variantId: string, quantity?: number) => Promise<boolean>;
   /** Adds a single-option product; returns the options when there are several. */
   quickAdd: (productId: string) => Promise<QuickChoice | null>;
@@ -152,6 +160,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (next?.signedIn) metaRefreshMatch();
     return next;
   }, []);
+
+  const applySignIn = useCallback(
+    async (data: { session: SessionInfo | null; cart: CartView | null }) => {
+      // Anything missing is asked for, as before.
+      await Promise.all([
+        data.cart ? Promise.resolve(take(data.cart)) : refresh(),
+        data.session
+          ? Promise.resolve().then(() => {
+              setSession({ ...data.session! });
+              metaRefreshMatch();
+            })
+          : refreshSession(),
+      ]);
+    },
+    [take, refresh, refreshSession],
+  );
 
   useEffect(() => {
     signedInNow = Boolean(session?.signedIn);
@@ -394,6 +418,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setOpen,
       refresh,
       refreshSession,
+      applySignIn,
       add,
       quickAdd,
       setQuantity,
@@ -412,6 +437,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       notice,
       refresh,
       refreshSession,
+      applySignIn,
       add,
       quickAdd,
       setQuantity,
@@ -437,6 +463,7 @@ const INERT: CartState = {
   setOpen: () => {},
   refresh: async () => {},
   refreshSession: async () => null,
+  applySignIn: async () => {},
   add: async () => false,
   quickAdd: async () => null,
   setQuantity: async () => {},

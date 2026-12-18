@@ -1,6 +1,7 @@
 import { createSessionToken, SESSION_COOKIE_NAME } from "@onwei/auth";
 import {
   findInsiderPhone,
+  getCartView,
   getClientIp,
   isInsiderCodeFormat,
   getCurrentConsentVersion,
@@ -17,6 +18,11 @@ import { renderCustomerWelcomeEmail } from "@onwei/emails";
 import { invalidInput } from "../../_lib/invalidInput";
 import { metaEventIdField, sendMetaFromRequest } from "../../_lib/metaServer";
 import { sendWelcomeEmailInBackground } from "../../_lib/sendWelcomeEmail";
+import {
+  sessionBodyFor,
+  setMetaMatchCookie,
+  type SessionBody,
+} from "../../_lib/sessionInfo";
 import {
   clearGuestCookie,
   GUEST_CART_COOKIE,
@@ -122,11 +128,27 @@ export async function POST(request: Request) {
     { customerId: result.customerId! },
     sessionSecret,
   );
+  // Who they are and their bag come back with the sign-in, so the browser
+  // needn't ask twice more before the page can move on (owner, 2026-12-18:
+  // sign-in felt long). If either fails, the browser asks for it as before.
+  const [session, cart] = await Promise.all([
+    sessionBodyFor(result.customerId!).catch((error: unknown) => {
+      console.error("[auth] session details failed", error);
+      return null as SessionBody | null;
+    }),
+    getCartView({ customerId: result.customerId! }).catch((error: unknown) => {
+      console.error("[auth] bag after sign-in failed", error);
+      return null;
+    }),
+  ]);
   const response = NextResponse.json({
     ok: true,
     isNewCustomer: Boolean(result.isNewCustomer),
     needsName: !result.name,
+    session,
+    cart,
   });
+  if (session) await setMetaMatchCookie(request, response, result.customerId!);
   response.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
