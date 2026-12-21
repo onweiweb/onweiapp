@@ -9,6 +9,16 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-21: "Paid" no longer counts a reopened thank-you page (not live yet)
+
+**For staff (admin Visitors, Shop funnel):** a customer reopening their thank-you page days later counted as another
+"Paid", so the funnel showed more paid visits than the Orders page. The page now reports a sale only within an hour of
+payment and once per device, and an order counts only in the visit that first paid it. Earlier numbers stay as they
+were. Orders, revenue and Sales by source were always right (they read the real orders).
+
+**For the marketing team:** the same reopened page also sent Meta's browser Purchase again. That stops too. Purchases our
+server sends are unchanged.
+
 ## 2026-12-18: Faster sign-in, order source in admin, Meta pixel back to loading at once (not live yet)
 
 **For shoppers:** after the code is entered, the box says "Signing you in..." with the top bar, and taps elsewhere are

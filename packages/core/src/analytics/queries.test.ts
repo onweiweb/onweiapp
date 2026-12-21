@@ -324,4 +324,37 @@ describe("getShopFunnel", () => {
       Paid: 1,
     });
   });
+
+  it("counts a repeated order once, in the visit that first paid it", async () => {
+    const rows = [
+      ["$pageview", "Mobile", ["a", "b"], []],
+      ["$pageview", "Desktop", ["c", "old"], []],
+      // b paid its own order too, so it stays although it repeated ONW1.
+      [
+        "purchase_completed",
+        "Mobile",
+        ["a", "b"],
+        [
+          ["ONW1", "b", 200],
+          ["ONW1", "a", 100],
+          ["ONW2", "b", 300],
+        ],
+      ],
+      // c only reopened ONW1; "old" was sent before order numbers existed.
+      ["purchase_completed", "Desktop", ["c", "old"], [["ONW1", "c", 400]]],
+    ];
+    const groups = await getShopFunnel({
+      days: 7,
+      split: "device",
+      config,
+      fetchImpl: mockFetch(rows),
+    });
+    const paid = Object.fromEntries(
+      groups.map((g) => [
+        g.group,
+        g.steps.find((step) => step.label === "Paid")!.visits,
+      ]),
+    );
+    expect(paid).toEqual({ Mobile: 2, Desktop: 1 });
+  });
 });

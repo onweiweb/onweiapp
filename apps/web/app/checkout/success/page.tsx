@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatIstDate, getAccountSummary, purchaseEventId } from "@onwei/core";
 import { metaCartData } from "@onwei/core/meta-shop";
 import { PurchaseBeacon } from "../_components/PurchaseBeacon";
+import { isFreshPurchase } from "../_components/freshPurchase";
 import { CheckoutShell, HelpCard } from "../_components/CheckoutShell";
 import { loadResultOrder } from "../_components/loadOrder";
 import {
@@ -112,7 +113,7 @@ export default async function CheckoutSuccessPage({
               details as soon as it ships.{cashLine}
             </p>
           )}
-          {confirming || paidLate ? null : (
+          {confirming || paidLate || !isFreshPurchase(order) ? null : (
             <PurchaseBeacon
               orderNumber={order.orderNumber}
               eventId={purchaseEventId(order.orderNumber)}

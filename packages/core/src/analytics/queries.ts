@@ -676,6 +676,28 @@ export interface FunnelGroup {
 const SOURCE_EXPR =
   "coalesce(nullIf(properties.ft_utm_source, ''), nullIf(properties.ft_referrer_host, ''), 'Direct')";
 
+/**
+ * Visits whose every "paid" event repeats an order first paid in another
+ * visit (the thank-you page opened again elsewhere): not a sale of their own.
+ * Events from before order numbers were sent (2026-12-21) are left as they are.
+ */
+function repeatPurchaseVisits(cells: readonly unknown[]): Set<string> {
+  const paid = cells
+    .flatMap((cell) => (Array.isArray(cell) ? (cell as unknown[]) : []))
+    .filter((x): x is unknown[] => Array.isArray(x))
+    .map(([order, visit, at]) => ({
+      order: String(order),
+      visit: String(visit),
+      at: Number(at),
+    }))
+    .sort((a, b) => a.at - b.at);
+  const firstVisit = new Map<string, string>();
+  for (const p of paid)
+    if (!firstVisit.has(p.order)) firstVisit.set(p.order, p.visit);
+  const own = new Set(firstVisit.values());
+  return new Set(paid.map((p) => p.visit).filter((v) => !own.has(v)));
+}
+
 export function getShopFunnel(
   opts: AnalyticsQueryOptions & { split?: FunnelSplit },
 ): Promise<FunnelGroup[]> {
@@ -693,8 +715,9 @@ export function getShopFunnel(
     // One row per event, group and visit, so a visit that did two "added to
     // bag" events still counts once for that step.
     const rows = await s.run(
-      `SELECT event, ${key} AS k, groupUniqArray(properties.visit_id) AS visits FROM events WHERE event IN (${events.map((e) => `'${e}'`).join(", ")}) AND ${s.where} AND properties.visit_id IS NOT NULL GROUP BY event, k`,
+      `SELECT event, ${key} AS k, groupUniqArray(properties.visit_id) AS visits, groupArrayIf(tuple(toString(properties.order_number), toString(properties.visit_id), toUnixTimestamp(timestamp)), event = 'purchase_completed' AND properties.order_number IS NOT NULL) AS orders FROM events WHERE event IN (${events.map((e) => `'${e}'`).join(", ")}) AND ${s.where} AND properties.visit_id IS NOT NULL GROUP BY event, k`,
     );
+    const repeats = repeatPurchaseVisits(rows.map((r) => r[3]));
     const groups = new Map<string, Map<string, Set<string>>>();
     for (const r of rows) {
       const group = str(r[1]) ?? "Unknown";
@@ -705,7 +728,10 @@ export function getShopFunnel(
       );
       if (!step) continue;
       const set = byStep.get(step.label) ?? new Set<string>();
-      for (const v of visits) set.add(v);
+      for (const v of visits) {
+        if (step.label === "Paid" && repeats.has(v)) continue;
+        set.add(v);
+      }
       byStep.set(step.label, set);
       groups.set(group, byStep);
     }

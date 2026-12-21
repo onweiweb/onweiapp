@@ -98,6 +98,8 @@ export interface AnalyticsEvents {
   payment_opened: { total: number };
   /** The order page showed it confirmed: paid, or cash on delivery placed. */
   purchase_completed: {
+    /** So a repeat of the same order is never counted as a second sale. */
+    order_number: string;
     payment_method: "RAZORPAY" | "COD" | "PART_COD";
     total: number;
   };

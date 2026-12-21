@@ -214,6 +214,9 @@ PostHog Cloud (US, project 649503), cookieless. Privacy notes in `docs/SECURITY_
   declined, didn't choose); How people use the site shows "Page ready on phones" (median, slowest 10%, in-app). Reports cached 60s in production (`_data.ts`), none in
   dev; "Refresh numbers" limited to 6 a minute. Link builder at `/analytics/links` saves `TrackedLink` rows. With a page
   filter on, signup columns hide. UTM values are slugified on both sides before matching.
+- Shop funnel "Paid" (`purchase_completed`, with `order_number` since 2026-12-21) comes from the thank-you page
+  (`PurchaseBeacon`): only within an hour of payment (`isFreshPurchase`) and once per device, and `getShopFunnel` credits
+  an order to the visit that first paid it. For sales counts trust Orders, not the funnel.
 - Orders save the buying visit's source (`utmSource`, `referrerHost`, `landingPage`) for sales by source.
 - Admin Orders shows each order's source (owner, 2026-12-18): a Source column (with the campaign), a Source filter
   (Instagram, Facebook, Google, WhatsApp, Direct or unknown, Other) and "Where they came from" on the order page
