@@ -257,11 +257,11 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 - `docs/SITE_TEXT_PLAN.md` and `docs/SITE_TEXT_GUIDE.md` (Site text), `docs/FIGMA_AUDIT.md`,
   `docs/WHATSAPP_ORDER_TEMPLATES.md` (template drafts for Gupshup).
 
-## Current state (2026-12-16)
+## Current state (2026-12-21)
 
 - Prod is in PREORDERS mode since 2026-12-10: the storefront is public and takes real pre-orders, so every push reaches
   shoppers. Flipping to LIVE is the owner's call. Normal orders move to Shopify after the campaign.
-- Prod and dev are migrated to `20261224100000_meta_tracking`.
+- Prod and dev are migrated to `20261225100000_part_payment_cod`.
 - Everything in `docs/FEATURES.md` is live. Open items live only in `docs/OPEN_DECISIONS.md`; keep it current instead of
   adding pending lists here.
 
@@ -294,6 +294,17 @@ docs/       -> architecture, schema rationale, test plan, security notes, open d
 - React error #441 in the browser is the generic "server component failed"; read the Vercel runtime logs
   (`/v1/projects/<id>/deployments/<dpl>/runtime-logs`, streams live only, token `VERCEL_TOKEN` in `.env`).
 
+- Never delay the Meta pixel script (2026-12-18): loading `fbevents.js` 3s after the page dropped landing page views
+  against link clicks in Ads Manager within a day (LPV only counts once the script has sent the PageView). Speed work
+  must not move it; it stays in `<head>` and starts at once.
+- Pay buttons, not a choice to tick (owner, 2026-12-16): the bag and checkout share `PayWays` (one button per way to
+  pay: online, part payment, cash on delivery) and `placeAndPay` (order, Razorpay, Meta and PostHog events). Change
+  payment UI there, never in one place only.
+- Sign-in is one server trip (2026-12-18): the code check's reply carries the account and the bag (`sessionBodyFor`,
+  `getCartView`) and `SignInPanel` applies them (`applySignIn`) and holds a "Signing you in..." cover until the page is
+  ready. Callers' `onDone` must not fetch the bag or session again.
+- A test file may already exist: add to it, never write over it (`speed.test.ts` was overwritten once and restored).
+  Never pass `--env-file=.env.local` of an app to a test run (real Resend, Meta and WhatsApp keys).
 - Phone speed (2026-12-16): until a page's scripts arrive, a tap reloads the whole page, so the first download decides
   how "frozen" phones feel. Never import `posthog-js` (or any big library) at the top of a shared module, React preloads
   the first 10 non-lazy `<img>` ahead of the scripts (so `ScaledImage` sends `loading="eager"` at low priority), and only

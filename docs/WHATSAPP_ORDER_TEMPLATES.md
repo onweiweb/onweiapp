@@ -162,8 +162,11 @@ to Insiders and shoppers who ticked "Send me offers and news on WhatsApp", at mo
 
 - Category: **Marketing** (Meta files cart reminders under Marketing; submitting it as Utility gets it moved or
   rejected). Language: English.
-- Button: type **Visit website**, text `Finish my order`, static URL `https://www.onwei.in/checkout` (their bag still
-  has the items). Add Gupshup's **Stop promotions** button too.
+- Button: type **Visit website**, text `Finish my order`, static URL
+  `https://www.onwei.in/checkout?utm_source=whatsapp&utm_medium=message&utm_campaign=finish_order` (owner, 2026-12-19).
+  Their bag is saved to their account: signed in, checkout opens with it; otherwise they sign in with a code and it
+  appears. The link tags make orders from this message show as "WhatsApp message" in admin Orders (Source). Add
+  Gupshup's **Stop promotions** button too.
 
 Name: `onwei_finish_order`
 

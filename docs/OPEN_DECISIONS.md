@@ -170,11 +170,22 @@ an answer or a plan, design gaps and known loose ends. Audited 2026-11-26. When 
   admin Visitors, "Page ready on phones", a few days after release; if the median is still over 3s, next steps are lazy
   photos in sideways rows and smaller hero photos. Owner: point Meta ads at `https://www.onwei.in/...` (not
   `onwei.in`), which saves every ad visitor a redirect.
-- **Part payment (partial COD):** built 2026-12-16 (owner decisions in `docs/PARTIAL_COD_PLAN.md`), not live yet. To go
-  live (prod migrated 2026-12-16 by the owner): switch it on in COD money;
-  update the legal pages on prod with `packages/core/scripts/update-part-payment-legal.ts` (dry run, then `--apply`); send
-  iThink the five questions (plan section 5); optionally add "Cash to pay on delivery" to the Order confirmed and Out
-  for delivery WhatsApp templates (Gupshup approval).
+- **Part payment (partial COD):** live 2026-12-16 (switched off until the owner turns it on in COD money; decisions in
+  `docs/PARTIAL_COD_PLAN.md`). Before switching on: update the live legal pages with
+  `packages/core/scripts/update-part-payment-legal.ts` (dry run, then `--apply`). iThink answered 2026-12-16
+  (advance goes in `advance_amount`, done; COD paid on the first Friday after delivery + 7 days); still to confirm with
+  them: whether `cod_amount` is needed next to `advance_amount` (we send both), COD charge on the cash amount or the
+  order value, UPI at the door, RTO cost. Optional: "Cash to pay on delivery" (`cashDue`) in the Order confirmed and
+  Out for delivery WhatsApp templates (Gupshup approval).
+- **Meta landing page views:** the pixel was delayed 3s on 2026-12-17 and put back on 2026-12-18 after LPV/LC dropped.
+  Marketing team: check LPV/LC recovers for clicks after 2026-12-18 in Ads Manager.
+- **Finish your order WhatsApp:** template drafted (`docs/WHATSAPP_ORDER_TEMPLATES.md` section 8). Owner/client: submit
+  it in Gupshup (Marketing) with the button link
+  `https://www.onwei.in/checkout?utm_source=whatsapp&utm_medium=message&utm_campaign=finish_order`, then switch it on in
+  admin WhatsApp. Covers only shoppers who reached payment and agreed to WhatsApp offers.
+- **Sign-in speed:** fixed 2026-12-18 (one trip, holding loader). Check PostHog `sign_in_finished` (`total_ms`) after a
+  few days; if still slow, the `verify_ms` share says whether it's the server.
+- **Orders CSV export:** not built (admin Orders shows source per order since 2026-12-18). Build only if the client asks.
 - **GST invoicing:** built 2026-12-14 (admin Invoices), off until the owner sets it up. To go live: add the GSTIN (its
   first two digits set the business state), fill HSN codes and GST rates (Invoices > HSN and GST per product; rates
   given: yoga mats 18%, pickleball 5%), check Preview, then tick "Make invoices for orders". Defaults the CA should
