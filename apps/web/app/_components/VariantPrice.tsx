@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { track } from "../../lib/analytics/track";
+import { useCart } from "./commerce/CartProvider";
 import { useProductVariant } from "./ProductVariantContext";
 
 /** One variant's price block, formatted on the server. */
@@ -17,6 +20,32 @@ export interface PriceBlock {
   insiderPercentOff?: number;
   /** The full price (MRP), formatted. */
   fullPrice?: string;
+}
+
+/**
+ * Under the Insider price (owner, 2026-12-22: shoppers didn't know how to
+ * join, and few look in the top menu). A signed-in Insider sees that the
+ * price is theirs instead, at the same height, so nothing moves. About 44px
+ * tall with space above and below (owner, 2026-12-22: avoid mis-taps). The
+ * tax line stays below it.
+ */
+function InsiderJoin() {
+  const { session } = useCart();
+  if (session?.insider)
+    return (
+      <p className="my-2 flex min-h-[2.75rem] items-center font-grotesk text-[length:max(0.8125rem,11px)] font-semibold text-onwei-blue">
+        You get the Insider price <span aria-hidden>✓</span>
+      </p>
+    );
+  return (
+    <Link
+      href="/insiders"
+      onClick={() => track("insider_join_clicked", { from: "product_price" })}
+      className="ui-btn my-2 inline-flex min-h-[2.75rem] w-fit items-center gap-2 rounded-full bg-onwei-green px-5 font-grotesk text-[length:max(0.875rem,12px)] font-bold uppercase leading-none tracking-[0.04em] text-onwei-blue"
+    >
+      Become an Insider <span aria-hidden>→</span>
+    </Link>
+  );
 }
 
 // Client feedback 2026-12-09: today's price large, the MRP struck through
@@ -57,9 +86,10 @@ export function VariantPrice({
         <p className="font-grotesk text-[length:max(0.875rem,12px)] text-onwei-blue">
           Insider price
           {block.insiderNote ? (
-            <span className="text-onwei-blue/70"> ({block.insiderNote})</span>
+            <span className="font-semibold"> ({block.insiderNote})</span>
           ) : null}
         </p>
+        <InsiderJoin />
         <p className="font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/60">
           Inclusive of all taxes
         </p>
@@ -87,10 +117,11 @@ export function VariantPrice({
         <p className="font-grotesk text-[length:max(0.875rem,12px)] text-onwei-blue">
           Insider price <span className="font-semibold">{block.insider}</span>
           {block.insiderNote ? (
-            <span className="text-onwei-blue/70"> ({block.insiderNote})</span>
+            <span className="font-semibold"> ({block.insiderNote})</span>
           ) : null}
         </p>
       ) : null}
+      {block.insider ? <InsiderJoin /> : null}
       <p className="font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/60">
         Inclusive of all taxes
       </p>

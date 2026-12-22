@@ -9,6 +9,14 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-22: "Become an Insider" under the Insider price (not live yet)
+
+**For shoppers:** product pages show a green "Become an Insider" button under the Insider price, opening the Insiders
+page (shoppers didn't know how to join, and few look in the top menu). Signed-in Insiders see "You get the Insider
+price" instead. "Inclusive of all taxes" stays.
+
+**For the marketing team:** taps are counted in PostHog as `insider_join_clicked`.
+
 ## 2026-12-21: "Paid" no longer counts a reopened thank-you page (not live yet)
 
 **For staff (admin Visitors, Shop funnel):** a customer reopening their thank-you page days later counted as another

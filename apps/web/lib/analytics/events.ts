@@ -112,6 +112,8 @@ export interface AnalyticsEvents {
   preorder_placed: { tier: string; total: number };
   /** The Insider box in the bag or at checkout was used. */
   insider_box_opened: { signed_in: boolean };
+  /** "Become an Insider" under the Insider price (owner, 2026-12-22). */
+  insider_join_clicked: { from: "product_price" };
 
   // Blog events.
   blog_card_clicked: {
