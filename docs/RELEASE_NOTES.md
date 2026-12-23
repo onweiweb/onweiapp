@@ -9,7 +9,13 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
-## 2026-12-23: Smaller cookie line, smoother sign-in (not live yet)
+## 2026-12-23: Full address by the pay button, "Bag updated" pill (not live yet)
+
+**For shoppers:** the bag pins the full delivery address (name, street, city and PIN) right above the pay buttons,
+with Change; a long street is cut at two lines. When signing in changes the bag, a small "Bag updated" pill shows
+instead of a message. The cookie line now reads "Cookies help us improve your experience and ads."
+
+## 2026-12-23: Smaller cookie line, smoother sign-in
 
 **For shoppers:**
 

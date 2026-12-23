@@ -139,6 +139,6 @@ describe("BagPay, signed out", () => {
     await tapThenSignIn(/^pay ₹4,000$/i);
     expect(placeAndPay).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toMatch(/bag is updated/);
+    expect(screen.getByRole("status").textContent).toMatch(/Bag updated/);
   });
 });

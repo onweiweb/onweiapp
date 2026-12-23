@@ -196,18 +196,19 @@ export function BagPay({
 
   return (
     <>
-      <BagScroll>
-        {details(signInFor !== null)}
+      <BagScroll>{details(signInFor !== null)}</BagScroll>
+      <BagFooter>
         {ready?.address ? (
-          // The full address, as checkout shows it (owner, 2026-12-17: name
-          // and city alone didn't say which address).
-          <div className="flex items-start justify-between gap-3 rounded-[0.75rem] border border-onwei-blue/30 bg-onwei-white px-4 py-2 font-grotesk text-onwei-blue">
-            <div className="min-w-0 text-[length:max(0.8125rem,11px)] leading-[1.45]">
-              <p className="text-[length:max(0.6875rem,10px)] font-bold uppercase tracking-[0.06em]">
+          // The full address, pinned by the pay buttons (owner, 2026-12-23:
+          // name and city alone didn't say which address). A long street is
+          // cut at two lines so the buttons stay in view.
+          <div className="flex items-start justify-between gap-3 font-grotesk text-[length:max(0.75rem,11px)] leading-[1.4] text-onwei-blue">
+            <div className="min-w-0">
+              <p className="text-[length:max(0.625rem,10px)] font-bold uppercase tracking-[0.06em]">
                 Delivering to
               </p>
               <p className="font-semibold">{ready.address.fullName}</p>
-              <p>
+              <p className="line-clamp-2">
                 {ready.address.line1}
                 {ready.address.line2 ? `, ${ready.address.line2}` : ""}
               </p>
@@ -219,28 +220,11 @@ export function BagPay({
             <Link
               href="/checkout"
               onClick={onLeave}
-              className="shrink-0 text-[length:max(0.75rem,11px)] underline underline-offset-2"
-            >
-              Change
-            </Link>
-          </div>
-        ) : null}
-      </BagScroll>
-      <BagFooter>
-        {ready?.address ? (
-          <p className="flex justify-between gap-3 font-grotesk text-[length:max(0.75rem,11px)] text-onwei-blue">
-            <span className="min-w-0 truncate">
-              Delivering to {ready.address.fullName}, {ready.address.city}{" "}
-              {ready.address.postalCode}
-            </span>
-            <Link
-              href="/checkout"
-              onClick={onLeave}
               className="shrink-0 underline underline-offset-2"
             >
               Change
             </Link>
-          </p>
+          </div>
         ) : null}
 
         {error ? (
@@ -260,12 +244,24 @@ export function BagPay({
         ) : null}
 
         {changed ? (
+          // A small pill, not a message (owner, 2026-12-23).
           <p
             role="status"
-            className="rise-short rounded-[0.75rem] bg-onwei-green px-4 py-2 font-grotesk text-[length:max(0.75rem,11px)] text-onwei-blue"
+            className="ui-pop flex items-center gap-1.5 self-start rounded-full bg-onwei-green px-3 py-1 font-grotesk text-[length:max(0.6875rem,10px)] font-semibold uppercase tracking-[0.04em] text-onwei-blue"
           >
-            You&apos;re signed in and your bag is updated. Check it, then tap
-            pay.
+            <svg
+              aria-hidden
+              viewBox="0 0 16 16"
+              className="size-3"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M3 8.5 6.5 12 13 4.5" />
+            </svg>
+            Bag updated
           </p>
         ) : null}
 

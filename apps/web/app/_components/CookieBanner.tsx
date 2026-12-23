@@ -95,7 +95,7 @@ export function CookieBanner() {
         <Link href="/privacy" className="underline underline-offset-2">
           Cookies
         </Link>{" "}
-        help us improve your visit and our ads.
+        help us improve your experience and ads.
       </p>
       <div className="flex shrink-0 gap-1.5 desk:ml-auto">
         <button
