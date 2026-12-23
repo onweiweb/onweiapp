@@ -9,6 +9,7 @@ import {
 import { shopperShipDate } from "../dates/ordinalDates";
 import { prisma, type Prisma } from "@onwei/database";
 import { mapVariant } from "../catalog/mapProduct";
+import { getProductDisplayPrices } from "../catalog/productPage";
 import type { ProductVariantDTO } from "../catalog/types";
 import { toMinorUnits } from "../catalog/helpers";
 import { normalizeCode, isInsiderCodeFormat } from "../insiders/insiderCode";
@@ -838,14 +839,32 @@ export async function quickAddProduct(
       (row) => row.quantityOnHand - row.quantityReserved > 0,
     ),
   );
-  if (product.variants.length > 1)
+  if (product.variants.length > 1) {
+    // The picker shows today's price (pre-order and offers off) with the MRP,
+    // the same as the card and product page (owner, 2026-12-23).
+    const variants = product.variants.map(mapVariant);
+    const prices = await getProductDisplayPrices({
+      id: product.id,
+      categoryId: product.categoryId,
+      variants,
+    });
     return {
       ok: false,
       reason: "NEEDS_CHOICE",
       slug: product.slug,
       name: product.name,
-      variants: product.variants.map(mapVariant),
+      variants: variants.map((variant) => {
+        const price = prices[variant.id];
+        return price
+          ? {
+              ...variant,
+              priceMinorUnits: price.selling,
+              compareAtPriceMinorUnits: price.mrp,
+            }
+          : variant;
+      }),
     };
+  }
   const only = inStock[0];
   if (!only) return { ok: false, reason: "OUT_OF_STOCK" };
   const result = await addToCart(owner, only.id, 1);

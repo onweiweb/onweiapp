@@ -42,9 +42,16 @@ export function buildBreadcrumbJsonLd(entries: BreadcrumbEntry[]) {
 
 /** AggregateOffer across variants, not a single Offer, the PDP shows a
  * variant picker, so a single price would misrepresent a product whose
- * variants span a price range. */
-export function buildProductJsonLd(product: ProductDetail) {
-  const prices = product.variants.map((v) => v.priceMinorUnits / 100);
+ * variants span a price range. Prices are today's (owner, 2026-12-23), so
+ * search results show what the page shows. */
+export function buildProductJsonLd(
+  product: ProductDetail,
+  /** Today's price per variant (what the page shows); list price without. */
+  selling: Record<string, { selling: number }> = {},
+) {
+  const prices = product.variants.map(
+    (v) => (selling[v.id]?.selling ?? v.priceMinorUnits) / 100,
+  );
   const inStock = product.variants.some((v) => v.inStock);
 
   return {

@@ -9,6 +9,13 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-23: Same price everywhere (not live yet)
+
+**For shoppers:** the "Pick what fits you" comparison table (collection and product pages) showed the MRP while the
+cards showed the pre-order price. It now shows today's price with the MRP struck through and the % off, like the cards.
+The size picker that opens from a card's add button, and the price Google reads from product pages, now use today's
+price too. Cards, product pages, comparison tables, the size picker and the bag are checked by one test to agree.
+
 ## 2026-12-23: Client feedback of 22 Dec: pre-order box, simpler pop-up, pinned buttons, Insiders pop-up, closer search (not live yet)
 
 **For shoppers:**

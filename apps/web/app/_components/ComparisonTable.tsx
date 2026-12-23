@@ -121,8 +121,26 @@ export function ComparisonTable({
                   >
                     {product.name}
                   </p>
-                  <p className="font-display text-[length:max(0.75rem,11px)] font-medium text-onwei-blue">
+                  {/* Today's price with the MRP struck through and the % off,
+                      as on the product cards (owner, 2026-12-23). */}
+                  <p className="flex flex-wrap items-baseline gap-x-1.5 font-display text-[length:max(0.75rem,11px)] font-medium text-onwei-blue">
                     {money(product.priceMinorUnits)}
+                    {product.mrpMinorUnits &&
+                    product.mrpMinorUnits > product.priceMinorUnits ? (
+                      <span className="text-[length:max(0.6875rem,10px)]">
+                        <span className="text-onwei-blue/60 line-through">
+                          {money(product.mrpMinorUnits)}
+                        </span>{" "}
+                        <span className="font-semibold">
+                          {Math.round(
+                            ((product.mrpMinorUnits - product.priceMinorUnits) /
+                              product.mrpMinorUnits) *
+                              100,
+                          )}
+                          % off
+                        </span>
+                      </span>
+                    ) : null}
                   </p>
                   {isCurrent(product) ? null : (
                     <CtaLink

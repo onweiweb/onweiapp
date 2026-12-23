@@ -17,6 +17,11 @@ import {
 } from "../commerce/cart";
 import { updateSiteSetting } from "../settings/siteSetting";
 import { listGiftableItems } from "./giftItems";
+import { listActiveProductsByCategorySlug } from "../catalog/listActiveProductsByCategorySlug";
+import {
+  listCategoryComparison,
+  listComparableProducts,
+} from "../catalog/listComparableProducts";
 import { previewPreorderJourney } from "./journey";
 import {
   canStartPreorderMode,
@@ -566,6 +571,101 @@ describe.skipIf(!process.env.DATABASE_URL)(
         { variantId: boxVariantId, quantity: 1, reason: "Tier 1 mystery box" },
       ]);
       expect(view.canCheckout).toBe(true);
+    });
+
+    // Owner, 2026-12-23: the comparison table showed MRPs and the size
+    // picker list prices while cards showed the lap price. Every place a
+    // shopper sees a price must say the same, and nothing is discounted twice.
+    it("shows the same price on cards, comparison tables, the size picker and the bag", async () => {
+      const specs = [
+        { label: "Weight", value: "220g" },
+        { label: "Core", value: "16mm" },
+      ];
+      await prisma.product.update({
+        where: { id: productId },
+        data: { specs },
+      });
+      const sibling = await prisma.product.create({
+        data: {
+          name: "Pre Paddle Two",
+          slug: `${TAG}-two`,
+          categoryId,
+          status: "ACTIVE",
+          gstRate: 18,
+          specs,
+          variants: {
+            create: [
+              { sku: `TWO-A-${TAG}`, attributes: { size: "S" }, price: 3000 },
+              { sku: `TWO-B-${TAG}`, attributes: { size: "L" }, price: 3500 },
+            ],
+          },
+        },
+      });
+      const campaign = await prisma.preorderCampaign.findUniqueOrThrow({
+        where: { id: campaignId },
+        select: { productIds: true },
+      });
+      await prisma.preorderCampaign.update({
+        where: { id: campaignId },
+        data: { productIds: [...campaign.productIds, sibling.id] },
+      });
+      try {
+        const listed = await listActiveProductsByCategorySlug(TAG);
+        const card = new Map(
+          listed!.products.map((p) => [
+            p.slug,
+            { price: p.priceRangeMinorUnits.min, mrp: p.mrpMinorUnits },
+          ]),
+        );
+        // The lap takes 15% or 10% off: below the list price, not twice.
+        const main = card.get(TAG)!;
+        expect(main.price).toBeLessThan(400000);
+        expect(main.price).toBeGreaterThanOrEqual(400000 * 0.85);
+        expect(main.mrp).toBe(400000);
+
+        const table = await listCategoryComparison(TAG);
+        expect(table.map((p) => p.slug).sort()).toEqual(
+          [TAG, `${TAG}-two`].sort(),
+        );
+        for (const column of table) {
+          expect(column.priceMinorUnits).toBe(card.get(column.slug)!.price);
+          expect(column.mrpMinorUnits).toBe(card.get(column.slug)!.mrp);
+        }
+        const [pdpSibling] = await listComparableProducts(productId, 2);
+        expect(pdpSibling!.priceMinorUnits).toBe(card.get(`${TAG}-two`)!.price);
+
+        // Not an Insider: the public price.
+        const buyer = await makeCustomer(false);
+        const picker = await quickAddProduct(
+          { customerId: buyer.id },
+          sibling.id,
+        );
+        expect(picker).toMatchObject({ ok: false, reason: "NEEDS_CHOICE" });
+        const cheapest = Math.min(
+          ...(
+            picker as { variants: { priceMinorUnits: number }[] }
+          ).variants.map((v) => v.priceMinorUnits),
+        );
+        expect(cheapest).toBe(card.get(`${TAG}-two`)!.price);
+
+        await addToCart({ customerId: buyer.id }, variantId, 1);
+        const bag = await getCartView({ customerId: buyer.id });
+        const line = bag.lines.find((l) => l.variantId === variantId)!;
+        expect(line.total).toBe(main.price);
+      } finally {
+        await prisma.preorderCampaign.update({
+          where: { id: campaignId },
+          data: { productIds: campaign.productIds },
+        });
+        await prisma.productVariant.deleteMany({
+          where: { productId: sibling.id },
+        });
+        await prisma.product.delete({ where: { id: sibling.id } });
+        await prisma.product.update({
+          where: { id: productId },
+          data: { specs: [] },
+        });
+      }
     });
 
     it("previews each tier's price for everyone and for Insiders", async () => {

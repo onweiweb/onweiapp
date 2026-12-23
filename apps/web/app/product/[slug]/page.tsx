@@ -183,14 +183,23 @@ export default async function ProductPage({
     ]),
   );
   const leadImage = product.images[0] ?? null;
+  // Today's price everywhere on the page (owner, 2026-12-23: prices must
+  // match the cards, the bag and the comparison table).
   const formattedPrices = Object.fromEntries(
     product.variants.map((variant) => [
       variant.id,
-      formatCurrency(variant.priceMinorUnits, "INR", "en-IN", {
-        dropZeroPaise: true,
-      }),
+      formatCurrency(
+        displayPrices[variant.id]?.selling ?? variant.priceMinorUnits,
+        "INR",
+        "en-IN",
+        { dropZeroPaise: true },
+      ),
     ]),
   );
+  const cheapest = product.variants
+    .map((variant) => displayPrices[variant.id])
+    .filter((price) => price !== undefined)
+    .sort((a, b) => a.selling - b.selling)[0];
 
   const comparisonProducts =
     compareSet.length > 1
@@ -200,7 +209,9 @@ export default async function ProductPage({
             {
               slug: product.slug,
               name: product.name,
-              priceMinorUnits: product.variants[0]?.priceMinorUnits ?? 0,
+              priceMinorUnits:
+                cheapest?.selling ?? product.variants[0]?.priceMinorUnits ?? 0,
+              mrpMinorUnits: cheapest?.mrp ?? null,
               imageUrl: leadImage?.url ?? null,
               specs: product.specs,
             },
@@ -232,7 +243,7 @@ export default async function ProductPage({
         })}
         server={{ event: "ViewContent", productId: product.id }}
       />
-      <JsonLd data={buildProductJsonLd(product)} />
+      <JsonLd data={buildProductJsonLd(product, displayPrices)} />
       <JsonLd
         data={buildBreadcrumbJsonLd([
           { name: "Home", path: "/" },

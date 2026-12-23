@@ -58,9 +58,24 @@ export async function listCompareSet(
   return withShopPricesForComparison(set);
 }
 
+/**
+ * Siblings for the product page's table, at today's prices (pre-order and
+ * offers off, the MRP kept) like every product card (owner, 2026-12-23: the
+ * table showed MRPs).
+ */
 export async function listComparableProducts(
   productId: string,
   limit = 2,
+): Promise<ComparisonProduct[]> {
+  return withShopPricesForComparison(
+    await comparableSiblings(productId, limit),
+  );
+}
+
+/** At list prices: the callers price the whole table once. */
+async function comparableSiblings(
+  productId: string,
+  limit: number,
 ): Promise<ComparisonProduct[]> {
   const product = await prisma.product.findUnique({
     where: { id: productId },
@@ -151,9 +166,10 @@ export async function listCategoryComparison(
     const specs = mapSpecs(anchor.specs);
     const variant = anchor.variants[0];
     if (specs.length === 0 || !variant) continue;
-    const siblings = await listComparableProducts(anchor.id, limit - 1);
+    const siblings = await comparableSiblings(anchor.id, limit - 1);
     if (siblings.length === 0) continue;
-    return [
+    // Priced once for the whole table, as the cards are.
+    return withShopPricesForComparison([
       {
         slug: anchor.slug,
         name: anchor.name,
@@ -162,7 +178,7 @@ export async function listCategoryComparison(
         specs,
       },
       ...siblings,
-    ];
+    ]);
   }
   return [];
 }
