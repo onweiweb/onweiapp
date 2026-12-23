@@ -72,6 +72,26 @@ async function post(url: string, body: unknown) {
  * bag's Insider box and /login. The same component links a missing contact
  * on the account page (`mode="link"`, no Insider IDs there).
  */
+/** "Sending" with three soft dots, while a code is on its way. */
+function Sending() {
+  return (
+    <span>
+      Sending
+      <span aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className="ui-dot"
+            style={{ animationDelay: `${i * 0.16}s` }}
+          >
+            .
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 export function SignInPanel({
   onDone,
   mode = "signIn",
@@ -97,6 +117,10 @@ export function SignInPanel({
   onUnknownInsider?: () => void;
 }) {
   const [step, setStep] = useState<"contact" | "code">("contact");
+  // Which way the last step change went, for its slide (none on first show).
+  const [dir, setDir] = useState<"next" | "back" | null>(null);
+  // A wrong code shakes the box once.
+  const [shaking, setShaking] = useState(false);
   const [contact, setContact] = useState(initialContact);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [identifier, setIdentifier] = useState("");
@@ -196,6 +220,7 @@ export function SignInPanel({
     setIdentifier(data.identifier ?? contact.trim());
     setWait(data.resendAfterSeconds ?? 30);
     setCode("");
+    setDir("next");
     setStep("code");
   }
 
@@ -230,6 +255,10 @@ export function SignInPanel({
       setError(
         SIGN_IN_ERRORS[data.reason ?? "NETWORK"] ?? SIGN_IN_ERRORS.NETWORK!,
       );
+      // Cleared for a fresh try, with a short shake.
+      setShaking(true);
+      setCode("");
+      codeRef.current?.focus();
       return;
     }
     if (data.isNewCustomer && metaEventId)
@@ -278,7 +307,7 @@ export function SignInPanel({
       ) : null}
       {step === "contact" ? (
         <form
-          className="flex flex-col gap-3"
+          className={`flex flex-col gap-3 ${dir === "back" ? "step-back" : ""}`}
           onSubmit={(event) => {
             event.preventDefault();
             if (paused) return;
@@ -327,7 +356,7 @@ export function SignInPanel({
           ) : phone && phoneWays.length === 2 ? (
             <div className="grid grid-cols-1 gap-2 desk:grid-cols-2">
               <button type="submit" disabled={working} className={PRIMARY}>
-                {sendingVia === "WHATSAPP" ? "Sending..." : "Code on WhatsApp"}
+                {sendingVia === "WHATSAPP" ? <Sending /> : "Code on WhatsApp"}
               </button>
               <button
                 type="button"
@@ -335,22 +364,26 @@ export function SignInPanel({
                 onClick={() => sendCode("SMS")}
                 className={SECONDARY}
               >
-                {sendingVia === "SMS" ? "Sending..." : "Code by SMS"}
+                {sendingVia === "SMS" ? <Sending /> : "Code by SMS"}
               </button>
             </div>
           ) : (
             <button type="submit" disabled={working} className={PRIMARY}>
-              {sendingVia ? "Sending..." : "Send me a code"}
+              {sendingVia ? <Sending /> : "Send me a code"}
             </button>
           )}
         </form>
       ) : (
-        <form className="flex flex-col gap-3" onSubmit={verify}>
+        <form
+          className={`flex flex-col gap-3 ${dir === "next" ? "step-next" : ""}`}
+          onSubmit={verify}
+        >
           <p className="font-grotesk text-[length:max(0.875rem,12px)] leading-[1.5]">
             We sent a 6-digit code to {where}.{" "}
             <button
               type="button"
               onClick={() => {
+                setDir("back");
                 setStep("contact");
                 setError(null);
               }}
@@ -365,25 +398,41 @@ export function SignInPanel({
           >
             Code
           </label>
-          <input
-            ref={codeRef}
-            id={codeId}
-            value={code}
-            onChange={(event) => {
-              const next = event.target.value.replace(/[^\d]/g, "").slice(0, 6);
-              setCode(next);
-              setError(null);
-              if (next.length === 6 && next !== code) void checkCode(next);
-            }}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="\d{6}"
-            maxLength={6}
-            placeholder="••••••"
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? `${codeId}-error` : undefined}
-            className={`${INPUT} text-center tracking-[0.5em]`}
-          />
+          <div
+            className={`relative ${shaking ? "ui-shake" : ""}`}
+            onAnimationEnd={() => setShaking(false)}
+          >
+            <input
+              ref={codeRef}
+              id={codeId}
+              value={code}
+              onChange={(event) => {
+                const next = event.target.value
+                  .replace(/[^\d]/g, "")
+                  .slice(0, 6);
+                setCode(next);
+                setError(null);
+                if (next.length === 6 && next !== code) void checkCode(next);
+              }}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="\d{6}"
+              maxLength={6}
+              placeholder="••••••"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? `${codeId}-error` : undefined}
+              className={`${INPUT} text-center tracking-[0.5em]`}
+            />
+            {/* Checking the code: a thin line runs along the box. */}
+            {working && !sendingVia ? (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-6 bottom-1.5 h-[2px] overflow-hidden rounded-full"
+              >
+                <span className="ui-sweep block h-full w-2/5 rounded-full bg-onwei-blue" />
+              </span>
+            ) : null}
+          </div>
           <FieldError id={`${codeId}-error`} message={error ?? undefined} />
           {mode === "signIn" ? (
             <ConsentNotice
@@ -396,13 +445,29 @@ export function SignInPanel({
             disabled={working || finishing}
             className={PRIMARY}
           >
-            {finishing
-              ? "Signing you in..."
-              : working && !sendingVia
-                ? "Checking..."
-                : mode === "link"
-                  ? "Confirm"
-                  : "Sign in"}
+            {finishing ? (
+              <span className="flex items-center gap-2">
+                <svg
+                  aria-hidden
+                  viewBox="0 0 16 16"
+                  className="ui-pop size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M3 8.5 6.5 12 13 4.5" />
+                </svg>
+                Signed in
+              </span>
+            ) : working && !sendingVia ? (
+              "Checking..."
+            ) : mode === "link" ? (
+              "Confirm"
+            ) : (
+              "Sign in"
+            )}
           </button>
           {slowFinish ? (
             <p

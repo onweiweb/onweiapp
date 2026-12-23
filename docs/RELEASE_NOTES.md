@@ -9,6 +9,18 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-23: Smaller cookie line, smoother sign-in (not live yet)
+
+**For shoppers:**
+
+- The cookie choice is one short line on phones ("Cookies help us improve your visit and our ads", Decline, Accept)
+  and a small card in the bottom-left corner on computers. It stays out of the way while the bag or a pop-up is open
+  and on checkout, and the product page's pinned buttons sit above it instead of under it. Ads tracking is still on
+  unless they tap Decline.
+- Sign-in moves gently: the sign-in box eases in over the bag's pay buttons, the code step slides in, "Sending" pulses,
+  a thin line runs along the code box while it's checked, a wrong code shakes the box and clears it, and a tick shows
+  "Signed in". Nothing moves for people whose phone asks for less motion.
+
 ## 2026-12-23: Pay from the bag without leaving it
 
 **For shoppers:** signed out, a pay button in the bag now asks for the one-time code right there, with no checkout

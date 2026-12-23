@@ -24,8 +24,10 @@ vi.mock("../../../lib/analytics/metaPixel", () => ({
 import { SignInPanel } from "./SignInPanel";
 
 const calls: string[] = [];
+let codeOk = true;
 beforeEach(() => {
   calls.length = 0;
+  codeOk = true;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
@@ -37,7 +39,9 @@ beforeEach(() => {
             identifier: "a@b.co",
             resendAfterSeconds: 30,
           }
-        : { ok: true, session: null, cart: null };
+        : codeOk
+          ? { ok: true, session: null, cart: null }
+          : { ok: false, reason: "INVALID_CODE" };
       return new Response(JSON.stringify(body), { status: 200 });
     }),
   );
@@ -67,5 +71,29 @@ describe("SignInPanel", () => {
     });
     expect(calls.filter((u) => u.includes("verify-otp"))).toHaveLength(1);
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears a wrong code and shakes the box for a fresh try", async () => {
+    codeOk = false;
+    const onDone = vi.fn();
+    render(<SignInPanel onDone={onDone} />);
+    fireEvent.change(screen.getByLabelText(/email, mobile/i), {
+      target: { value: "a@b.co" },
+    });
+    await act(async () => {
+      fireEvent.submit(
+        screen.getByLabelText(/email, mobile/i).closest("form")!,
+      );
+    });
+    const codeBox = (await screen.findByLabelText(
+      /^code$/i,
+    )) as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(codeBox, { target: { value: "000000" } });
+    });
+    expect(onDone).not.toHaveBeenCalled();
+    expect(codeBox.value).toBe("");
+    expect(codeBox.parentElement?.className).toContain("ui-shake");
+    expect(document.activeElement).toBe(codeBox);
   });
 });

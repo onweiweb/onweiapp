@@ -86,6 +86,8 @@ export function BagPay({
   // Signing in changed the bag (saved items, the Insider price): they look
   // at it before paying.
   const [changed, setChanged] = useState(false);
+  // Back from the sign-in: the pay buttons ease back in.
+  const [cameBack, setCameBack] = useState(false);
 
   // The saved address and order email, once signed in.
   useEffect(() => {
@@ -260,7 +262,7 @@ export function BagPay({
         {changed ? (
           <p
             role="status"
-            className="rounded-[0.75rem] bg-onwei-green px-4 py-2 font-grotesk text-[length:max(0.75rem,11px)] text-onwei-blue"
+            className="rise-short rounded-[0.75rem] bg-onwei-green px-4 py-2 font-grotesk text-[length:max(0.75rem,11px)] text-onwei-blue"
           >
             You&apos;re signed in and your bag is updated. Check it, then tap
             pay.
@@ -268,14 +270,17 @@ export function BagPay({
         ) : null}
 
         {signInFor ? (
-          <div className="flex flex-col gap-2">
+          <div className="rise-short flex flex-col gap-2">
             <SignInPanel
               intro="Enter your mobile or email for a one-time code. Your bag stays as it is."
               onDone={() => afterSignIn(signInFor.choice, signInFor.before)}
             />
             <button
               type="button"
-              onClick={() => setSignInFor(null)}
+              onClick={() => {
+                setSignInFor(null);
+                setCameBack(true);
+              }}
               className="self-center font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
             >
               Back
@@ -298,21 +303,23 @@ export function BagPay({
             </button>
           )
         ) : (
-          <PayWays
-            ways={ways}
-            working={working}
-            disabled={updating}
-            onPay={
-              ready
-                ? payHere
-                : signedIn
-                  ? undefined
-                  : (choice) => setSignInFor({ choice, before: cart })
-            }
-            linkFor={(choice) => `/checkout?pay=${PAY_PARAM[choice]}`}
-            onLeave={onLeave}
-            compact
-          />
+          <div className={cameBack ? "rise-short" : ""}>
+            <PayWays
+              ways={ways}
+              working={working}
+              disabled={updating}
+              onPay={
+                ready
+                  ? payHere
+                  : signedIn
+                    ? undefined
+                    : (choice) => setSignInFor({ choice, before: cart })
+              }
+              linkFor={(choice) => `/checkout?pay=${PAY_PARAM[choice]}`}
+              onLeave={onLeave}
+              compact
+            />
+          </div>
         )}
       </BagFooter>
     </>

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import {
   CONSENT_EVENT,
   readCookieChoice,
@@ -11,57 +12,106 @@ import {
 import { track } from "../../lib/analytics/track";
 
 /**
- * Cookie choice bar (owner-approved layout, 2026-11-30: thin bar fixed at the
- * bottom, site tokens, no Figma frame). Shows until the visitor chooses. The
+ * Cookie choice (owner-approved, 2026-11-30; compact since 2026-12-23: the
+ * old bar covered the bag's pay button and the product page's pinned bar).
+ * Phones: one short line pinned at the bottom. Desktop: a small card in the
+ * bottom-left corner. Stays out of the way while the bag or a pop-up is open
+ * and on checkout, and comes back after if they still haven't chosen. The
  * Meta pixel is on unless they tap "Decline" (owner, 2026-12-04).
  */
 export function CookieBanner() {
-  const [open, setOpen] = useState(false);
+  const [undecided, setUndecided] = useState(false);
+  const [covered, setCovered] = useState(false);
+  const pathname = usePathname();
+  const barRef = useRef<HTMLDivElement>(null);
+  const show = undecided && !covered && !pathname.startsWith("/checkout");
 
   useEffect(() => {
-    const sync = () => setOpen(readCookieChoice() === null);
+    const sync = () => setUndecided(readCookieChoice() === null);
     sync();
     window.addEventListener(CONSENT_EVENT, sync);
     return () => window.removeEventListener(CONSENT_EVENT, sync);
   }, []);
 
-  if (!open) return null;
+  // Any open pop-up or the bag (they all mark themselves aria-modal).
+  useEffect(() => {
+    if (!undecided) return;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      setCovered(
+        document.querySelector('[aria-modal="true"], dialog[open]') !== null,
+      );
+    };
+    check();
+    const observer = new MutationObserver(() => {
+      if (!frame) frame = requestAnimationFrame(check);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [undecided]);
+
+  // Phones: the product page's pinned buttons sit just above this line.
+  useEffect(() => {
+    const root = document.documentElement;
+    const bar = barRef.current;
+    if (!show || !bar) {
+      root.style.removeProperty("--cookie-bar-h");
+      return;
+    }
+    const measure = () =>
+      root.style.setProperty(
+        "--cookie-bar-h",
+        window.innerWidth < 768 ? `${bar.offsetHeight}px` : "0px",
+      );
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(bar);
+    return () => {
+      resize.disconnect();
+      root.style.removeProperty("--cookie-bar-h");
+    };
+  }, [show]);
+
+  if (!show) return null;
+  const choose = (choice: "granted" | "denied") => {
+    saveCookieChoice(choice);
+    track("cookie_choice", {
+      choice: choice === "granted" ? "accepted" : "declined",
+    });
+  };
   return (
     <div
+      ref={barRef}
       role="region"
       aria-label="Cookie choice"
-      className="fixed inset-x-0 bottom-0 z-[60] border-t border-onwei-blue bg-onwei-beige px-4 py-3 desk:px-11"
+      className="popup-backdrop-in fixed inset-x-0 bottom-0 z-[60] flex items-center gap-3 border-t border-onwei-blue bg-onwei-beige px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] font-grotesk text-onwei-blue desk:bottom-6 desk:left-6 desk:right-auto desk:max-w-[27rem] desk:flex-wrap desk:rounded-[1rem] desk:border desk:p-4 desk:shadow-[0_0.5rem_1.5rem_rgba(22,24,69,0.12)]"
     >
-      <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-3 desk:flex-row desk:items-center desk:justify-between desk:gap-8">
-        <p className="font-grotesk text-[length:max(0.8125rem,12px)] leading-[1.4] text-onwei-blue">
-          We use cookies to measure our ads and see what works. Tap Decline if
-          you&apos;d rather we didn&apos;t.{" "}
-          <Link href="/privacy" className="underline underline-offset-2">
-            Privacy Policy
-          </Link>
-        </p>
-        <div className="flex shrink-0 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              saveCookieChoice("denied");
-              track("cookie_choice", { choice: "declined" });
-            }}
-            className="flex h-10 flex-1 items-center justify-center rounded-full border border-onwei-blue px-6 font-grotesk text-[length:max(0.8125rem,12px)] uppercase tracking-[0.04em] text-onwei-blue desk:flex-none"
-          >
-            Decline
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              saveCookieChoice("granted");
-              track("cookie_choice", { choice: "accepted" });
-            }}
-            className="flex h-10 flex-1 items-center justify-center rounded-full bg-onwei-blue px-6 font-grotesk text-[length:max(0.8125rem,12px)] uppercase tracking-[0.04em] text-onwei-green desk:flex-none"
-          >
-            Okay
-          </button>
-        </div>
+      <p className="min-w-0 flex-1 text-[length:max(0.75rem,11px)] leading-[1.35] desk:basis-full">
+        {/* The word links to the privacy page: one short line on phones. */}
+        <Link href="/privacy" className="underline underline-offset-2">
+          Cookies
+        </Link>{" "}
+        help us improve your visit and our ads.
+      </p>
+      <div className="flex shrink-0 gap-1.5 desk:ml-auto">
+        <button
+          type="button"
+          onClick={() => choose("denied")}
+          className="flex h-8 items-center justify-center rounded-full border border-onwei-blue px-2.5 text-[length:max(0.6875rem,10px)] uppercase tracking-[0.03em] desk:px-5"
+        >
+          Decline
+        </button>
+        <button
+          type="button"
+          onClick={() => choose("granted")}
+          className="flex h-8 items-center justify-center rounded-full bg-onwei-blue px-2.5 text-[length:max(0.6875rem,10px)] uppercase tracking-[0.03em] text-onwei-green desk:px-5"
+        >
+          Accept
+        </button>
       </div>
     </div>
   );

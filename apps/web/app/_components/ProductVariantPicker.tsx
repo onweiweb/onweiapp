@@ -225,7 +225,7 @@ export function ProductVariantPicker({
               {full ? (
                 <div
                   aria-hidden={!pin}
-                  className={`fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-onwei-blue/15 bg-onwei-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-0.25rem_1rem_rgba(22,24,69,0.08)] transition-transform duration-200 desk:hidden ${
+                  className={`fixed inset-x-0 bottom-[var(--cookie-bar-h,0px)] z-30 flex gap-2 border-t border-onwei-blue/15 bg-onwei-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-0.25rem_1rem_rgba(22,24,69,0.08)] transition-transform duration-200 desk:hidden ${
                     pin
                       ? "translate-y-0"
                       : "pointer-events-none translate-y-full"

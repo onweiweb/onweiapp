@@ -227,6 +227,119 @@ body {
   }
 }
 
+/* Sign-in steps (owner, 2026-12-23: subtle movement between number and
+   code). Opacity and short slides only; nothing for people who ask for less
+   motion. */
+@keyframes onwei-step-next {
+  from {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes onwei-step-back {
+  from {
+    opacity: 0;
+    transform: translateX(-1rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes onwei-rise-short {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes onwei-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-0.375rem);
+  }
+  40% {
+    transform: translateX(0.375rem);
+  }
+  60% {
+    transform: translateX(-0.25rem);
+  }
+  80% {
+    transform: translateX(0.25rem);
+  }
+}
+@keyframes onwei-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@keyframes onwei-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes onwei-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.step-next {
+  animation: onwei-step-next 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.step-back {
+  animation: onwei-step-back 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rise-short {
+  animation: onwei-rise-short 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ui-shake {
+  animation: onwei-shake 320ms ease-in-out;
+}
+.ui-sweep {
+  animation: onwei-sweep 1.1s ease-in-out infinite;
+}
+.ui-dot {
+  animation: onwei-dot 1.2s ease-in-out infinite;
+}
+.ui-pop {
+  animation: onwei-pop 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-next,
+  .step-back,
+  .rise-short,
+  .ui-shake,
+  .ui-pop {
+    animation: none;
+  }
+  .ui-sweep {
+    animation-duration: 3s;
+  }
+}
+
 /*
  * Interaction feedback (owner, 2026-12-11: links and buttons didn't look
  * clickable and taps felt sluggish). In the base layer with zero-specificity
