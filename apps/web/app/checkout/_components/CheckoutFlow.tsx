@@ -283,11 +283,10 @@ export function CheckoutFlow({
             heading="Sign in to check out"
             intro="We'll send a one-time code. Your bag stays as it is."
             onDone={async () => {
+              // Stay here (owner, 2026-12-23: the bag popping open again was
+              // one step too many). The order summary shows any change
+              // signing in made (saved items, the Insider price).
               router.refresh();
-              // Signing in can change the bag (items saved on an earlier
-              // visit merge in, the Insider discount applies), so show it
-              // before carrying on.
-              setOpen(true);
             }}
           />
         </Card>

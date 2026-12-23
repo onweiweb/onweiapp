@@ -12,6 +12,7 @@ import { CHECKOUT_ERRORS } from "../../../lib/messages/commerce";
 import { useCart } from "./CartProvider";
 import { placeAndPay } from "./placeAndPay";
 import { PayWays, payWaysFor } from "./PayWays";
+import { SignInPanel } from "./SignInPanel";
 
 const SIGN_IN =
   "flex h-12 w-full items-center justify-center rounded-full bg-onwei-blue px-6 font-grotesk text-[length:max(0.875rem,12px)] uppercase tracking-[0.04em] text-onwei-beige";
@@ -51,6 +52,11 @@ const PAY_PARAM: Record<PaymentChoice, string> = {
  * of the bag; everything else (`details`: items, suggestions, totals, codes,
  * Insider box, and the full address) scrolls above them. A one-line
  * "Delivering to" stays by the buttons so nobody pays blind.
+ *
+ * Signed out (owner, 2026-12-23: a page for checkout, then the code, then
+ * the bag again and pay again was too many steps): a pay button asks for the
+ * code right here. With a saved address the payment then opens for the way
+ * they tapped; without one, checkout opens with that way picked.
  */
 export function BagPay({
   cart,
@@ -61,7 +67,8 @@ export function BagPay({
   /** Closes the bag (going to checkout or to the success page). */
   onLeave: () => void;
   /** The scrolling part of the bag, shown above the pinned buttons. */
-  details: ReactNode;
+  /** Given whether the bag's own sign-in is open. */
+  details: (signingIn: boolean) => ReactNode;
 }) {
   const router = useRouter();
   const { session, updating, refresh } = useCart();
@@ -70,6 +77,15 @@ export function BagPay({
   const [quick, setQuick] = useState<Quick | null>(null);
   const [error, setError] = useState<string | null>(null);
   const signedIn = Boolean(session?.signedIn);
+  // Signed out: the way they tapped, while the code is asked for here.
+  // The bag as it was then, to tell whether signing in changed it.
+  const [signInFor, setSignInFor] = useState<{
+    choice: PaymentChoice;
+    before: CartView;
+  } | null>(null);
+  // Signing in changed the bag (saved items, the Insider price): they look
+  // at it before paying.
+  const [changed, setChanged] = useState(false);
 
   // The saved address and order email, once signed in.
   useEffect(() => {
@@ -94,9 +110,12 @@ export function BagPay({
       : null;
   const ways = payWaysFor(cart);
 
-  async function payHere(chosen: PaymentChoice) {
-    if (!ready?.address || !ready.email) return;
+  async function payHere(chosen: PaymentChoice, saved: Quick | null = ready) {
+    if (!saved?.address || !saved.email) return;
+    const address = saved.address;
+    const email = saved.email;
     setWorking(chosen);
+    setChanged(false);
     setError(null);
     // The bag priced for this payment (its fee), as checkout does.
     const priced = (await fetch(`/api/cart?payment=${chosen}`)
@@ -118,13 +137,13 @@ export function BagPay({
     );
     const result = await placeAndPay({
       view: priced.cart,
-      addressId: ready.address.id,
-      email: ready.email,
+      addressId: address.id,
+      email,
       method: chosen,
       prefill: {
-        name: ready.address.fullName || ready.name,
-        email: ready.email,
-        contact: ready.address.phone || ready.phone,
+        name: address.fullName || saved.name,
+        email,
+        contact: address.phone || saved.phone,
       },
       onPlacedCod: (orderNumber) => {
         onLeave();
@@ -139,10 +158,44 @@ export function BagPay({
     }
   }
 
+  function goToCheckout(chosen: PaymentChoice) {
+    onLeave();
+    router.push(`/checkout?pay=${PAY_PARAM[chosen]}`);
+  }
+
+  // After the code: pay straight away when nothing needs a look first.
+  async function afterSignIn(chosen: PaymentChoice, before: CartView) {
+    const [saved, priced] = await Promise.all([
+      fetch("/api/checkout/quick")
+        .then((r) => r.json() as Promise<{ ok: boolean } & Quick>)
+        .then((data) => (data.ok ? data : null))
+        .catch(() => null),
+      fetch("/api/cart?payment=RAZORPAY")
+        .then((r) => r.json() as Promise<{ ok: boolean; cart: CartView }>)
+        .then((data) => (data.ok ? data.cart : null))
+        .catch(() => null),
+    ]);
+    setSignInFor(null);
+    setQuick(saved);
+    // Insider week and not an Insider: checkout says so.
+    if (!priced || !priced.canCheckout) return goToCheckout(chosen);
+    const same =
+      priced.itemCount === before.itemCount &&
+      priced.pricing.total - priced.pricing.codFee ===
+        before.pricing.total - before.pricing.codFee;
+    if (!same) {
+      setChanged(true);
+      return;
+    }
+    if (!saved?.address || !saved.email) return goToCheckout(chosen);
+    // Not awaited: the sign-in cover lifts while the payment opens.
+    void payHere(chosen, saved);
+  }
+
   return (
     <>
       <BagScroll>
-        {details}
+        {details(signInFor !== null)}
         {ready?.address ? (
           // The full address, as checkout shows it (owner, 2026-12-17: name
           // and city alone didn't say which address).
@@ -204,18 +257,58 @@ export function BagPay({
           </p>
         ) : null}
 
-        {!cart.canCheckout ? (
-          // Insider week, signed out: sign in (or the Insiders pop-up) at
-          // checkout first.
-          <Link href="/checkout" onClick={onLeave} className={SIGN_IN}>
-            {signedIn ? "Continue to checkout" : "Sign in to check out"}
-          </Link>
+        {changed ? (
+          <p
+            role="status"
+            className="rounded-[0.75rem] bg-onwei-green px-4 py-2 font-grotesk text-[length:max(0.75rem,11px)] text-onwei-blue"
+          >
+            You&apos;re signed in and your bag is updated. Check it, then tap
+            pay.
+          </p>
+        ) : null}
+
+        {signInFor ? (
+          <div className="flex flex-col gap-2">
+            <SignInPanel
+              intro="Enter your mobile or email for a one-time code. Your bag stays as it is."
+              onDone={() => afterSignIn(signInFor.choice, signInFor.before)}
+            />
+            <button
+              type="button"
+              onClick={() => setSignInFor(null)}
+              className="self-center font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
+            >
+              Back
+            </button>
+          </div>
+        ) : !cart.canCheckout ? (
+          signedIn ? (
+            <Link href="/checkout" onClick={onLeave} className={SIGN_IN}>
+              Continue to checkout
+            </Link>
+          ) : (
+            // Insider week, signed out: the code here, then checkout says
+            // whether they can pre-order.
+            <button
+              type="button"
+              onClick={() => setSignInFor({ choice: "RAZORPAY", before: cart })}
+              className={SIGN_IN}
+            >
+              Sign in to check out
+            </button>
+          )
         ) : (
           <PayWays
             ways={ways}
             working={working}
             disabled={updating}
-            onPay={ready ? payHere : undefined}
+            onPay={
+              ready
+                ? payHere
+                : signedIn
+                  ? undefined
+                  : (choice) => setSignInFor({ choice, before: cart })
+            }
             linkFor={(choice) => `/checkout?pay=${PAY_PARAM[choice]}`}
             onLeave={onLeave}
             compact

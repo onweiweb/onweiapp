@@ -563,7 +563,9 @@ export function CartDrawer() {
               // Client feedback 2026-12-22: the items, then suggestions, then
               // the order details (codes, totals, Insider box) all scroll;
               // only the pay buttons stay pinned at the bottom.
-              const details = (
+              // signingIn: the bag's own sign-in is open, so the Insider
+              // log-in box steps aside (one place to type, 2026-12-23).
+              const detailsFor = (signingIn: boolean) => (
                 <>
                   <ul className="flex flex-col gap-3">
                     {cart.lines.map((line) => (
@@ -582,7 +584,7 @@ export function CartDrawer() {
                   <div className="flex flex-col gap-4 border-t border-onwei-blue pt-6">
                     <CodeBox />
                     <Totals />
-                    <InsiderBox />
+                    {signingIn ? null : <InsiderBox />}
                   </div>
                 </>
               );
@@ -595,10 +597,10 @@ export function CartDrawer() {
               // checkout; anyone else gets the Insiders pop-up there. How to
               // pay, and paying from here when we can (BagPay).
               return payable ? (
-                <BagPay cart={cart} onLeave={close} details={details} />
+                <BagPay cart={cart} onLeave={close} details={detailsFor} />
               ) : (
                 <>
-                  <BagScroll>{details}</BagScroll>
+                  <BagScroll>{detailsFor(false)}</BagScroll>
                   <BagFooter>
                     <p
                       role="alert"

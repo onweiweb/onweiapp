@@ -201,12 +201,19 @@ export function SignInPanel({
 
   async function verify(event: React.FormEvent) {
     event.preventDefault();
-    setError(null);
     const digits = code.replace(/\D/g, "");
     if (digits.length !== 6) {
       setError("Enter the 6-digit code.");
       return;
     }
+    await checkCode(digits);
+  }
+
+  // Checked as soon as the 6th digit is typed or filled in from the SMS
+  // (owner, 2026-12-23: fewer taps to pay); the button stays as a fallback.
+  async function checkCode(digits: string) {
+    if (working || finishing) return;
+    setError(null);
     setWorking(true);
     const startedAt = performance.now();
     // Shared with our server's "registration" copy when this is a new account.
@@ -363,8 +370,10 @@ export function SignInPanel({
             id={codeId}
             value={code}
             onChange={(event) => {
-              setCode(event.target.value.replace(/[^\d]/g, "").slice(0, 6));
+              const next = event.target.value.replace(/[^\d]/g, "").slice(0, 6);
+              setCode(next);
               setError(null);
+              if (next.length === 6 && next !== code) void checkCode(next);
             }}
             inputMode="numeric"
             autoComplete="one-time-code"
