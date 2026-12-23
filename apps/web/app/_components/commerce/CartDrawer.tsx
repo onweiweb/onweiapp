@@ -8,18 +8,18 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ProductImage } from "@/_components/ProductImage";
 import { codeMessage, rupees } from "../../../lib/messages/commerce";
 import { InsiderBox } from "./InsiderBox";
-import { BagPay } from "./BagPay";
+import { BagFooter, BagPay, BagScroll } from "./BagPay";
 import { looksLikeInsiderId } from "./SignInPanel";
 import { useCart } from "./CartProvider";
 import { QuickAddButton } from "./QuickAddButton";
-import { EdgeTab } from "../EdgeTab";
 import { ScrollArrows } from "../ScrollArrows";
 
 // Figma "Cart Drawer" (TgMpkXMC2QpghHlH6N63oV, 1217:3338 with items,
 // 1217:3486 empty). Desktop 580px from the right; full width on phones (no
 // mobile frame, approved to adapt in the same style). The free-shipping
-// progress bar was removed (owner, 2026-12-11). Totals sit above the button so
-// no fee is a surprise.
+// progress bar was removed (owner, 2026-12-11). Only the pay buttons are
+// pinned; totals, codes and the Insider box scroll below the suggestions
+// (client feedback 2026-12-22), and each pay button carries its amount.
 
 // A free gift in the bag, drawn like a bag item with "Free" for the price
 // and no quantity or remove buttons (owner, 2026-12-11).
@@ -445,7 +445,6 @@ export function CartDrawer() {
   const { cart, open, setOpen, notice, clearNotice } = useCart();
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const [detailsOpen, setDetailsOpen] = useState(true);
 
   useEffect(() => {
     if (!open) return;
@@ -482,8 +481,6 @@ export function CartDrawer() {
   const close = () => {
     setOpen(false);
     clearNotice();
-    // The next time the bag opens, its details start open.
-    setDetailsOpen(true);
   };
 
   return (
@@ -555,64 +552,57 @@ export function CartDrawer() {
           />
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto">
-              <div className="flex flex-col gap-6 px-6 py-6 desk:px-8">
-                <ul className="flex flex-col gap-3">
-                  {cart.lines.map((line) => (
-                    <Line key={line.variantId} line={line} />
-                  ))}
-                  {cart.preorder?.gifts.map((gift) => (
-                    <GiftLine
-                      key={`${gift.variantId}-${gift.reason}`}
-                      gift={gift}
-                    />
-                  ))}
-                </ul>
-                <Recommendations
-                  excludeIds={cart.lines.map((l) => l.productId)}
-                />
-              </div>
-            </div>
-            <div className="relative flex shrink-0 flex-col gap-3 border-t border-onwei-blue bg-onwei-beige px-6 py-5 desk:px-8">
-              {/* A round tab on the dividing line folds the details (codes,
-                  totals, gift, Insider box) away, leaving the checkout button,
-                  which carries the total (owner, 2026-12-11). */}
-              <EdgeTab
-                pointing={detailsOpen ? "down" : "up"}
-                label={
-                  detailsOpen ? "Hide order details" : "Show order details"
-                }
-                aria-expanded={detailsOpen}
-                onActivate={() => setDetailsOpen((open) => !open)}
-                className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2"
-              />
-              {/* Codes, totals and the Insider box scroll on their own when
-                  they're taller than about half a phone screen, so the bag
-                  items above and the button below stay in view. */}
-              <div
-                className={`flex max-h-[45dvh] flex-col gap-3 overflow-y-auto desk:max-h-none ${detailsOpen ? "" : "hidden"}`}
-              >
-                <CodeBox />
-                <Totals />
-                <InsiderBox />
-              </div>
-              {cart.canCheckout ||
-              (cart.insidersOnly &&
-                cart.lines.length > 0 &&
-                cart.lines.every((line) => line.issue === null)) ? (
-                // Insider week: an Insider who isn't signed in yet signs in
-                // at checkout; anyone else gets the Insiders pop-up there.
-                // How to pay, and paying from here when we can (BagPay).
-                <BagPay cart={cart} onLeave={close} />
+            {(() => {
+              // Client feedback 2026-12-22: the items, then suggestions, then
+              // the order details (codes, totals, Insider box) all scroll;
+              // only the pay buttons stay pinned at the bottom.
+              const details = (
+                <>
+                  <ul className="flex flex-col gap-3">
+                    {cart.lines.map((line) => (
+                      <Line key={line.variantId} line={line} />
+                    ))}
+                    {cart.preorder?.gifts.map((gift) => (
+                      <GiftLine
+                        key={`${gift.variantId}-${gift.reason}`}
+                        gift={gift}
+                      />
+                    ))}
+                  </ul>
+                  <Recommendations
+                    excludeIds={cart.lines.map((l) => l.productId)}
+                  />
+                  <div className="flex flex-col gap-4 border-t border-onwei-blue pt-6">
+                    <CodeBox />
+                    <Totals />
+                    <InsiderBox />
+                  </div>
+                </>
+              );
+              const payable =
+                cart.canCheckout ||
+                (cart.insidersOnly &&
+                  cart.lines.length > 0 &&
+                  cart.lines.every((line) => line.issue === null));
+              // Insider week: an Insider who isn't signed in yet signs in at
+              // checkout; anyone else gets the Insiders pop-up there. How to
+              // pay, and paying from here when we can (BagPay).
+              return payable ? (
+                <BagPay cart={cart} onLeave={close} details={details} />
               ) : (
-                <p
-                  role="alert"
-                  className="rounded-full bg-onwei-blue/10 px-4 py-3 text-center font-grotesk text-[length:max(0.8125rem,11px)] text-onwei-blue"
-                >
-                  Remove the items marked above to check out.
-                </p>
-              )}
-            </div>
+                <>
+                  <BagScroll>{details}</BagScroll>
+                  <BagFooter>
+                    <p
+                      role="alert"
+                      className="rounded-full bg-onwei-blue/10 px-4 py-3 text-center font-grotesk text-[length:max(0.8125rem,11px)] text-onwei-blue"
+                    >
+                      Remove the items marked above to check out.
+                    </p>
+                  </BagFooter>
+                </>
+              );
+            })()}
           </>
         )}
       </div>

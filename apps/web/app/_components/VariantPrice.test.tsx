@@ -32,16 +32,16 @@ const withInsider: PriceBlock = {
   insiderNote: "extra 5% off for Onwei Insiders",
 };
 
-describe("VariantPrice, Become an Insider", () => {
+describe("VariantPrice, Be an Insider", () => {
   afterEach(() => {
     cleanup();
     track.mockReset();
     session = null;
   });
 
-  it("links shoppers to the Insiders page under the Insider price", () => {
+  it("links shoppers to the Insiders page next to the Insider price", () => {
     show(withInsider);
-    const link = screen.getByRole("link", { name: /become an insider/i });
+    const link = screen.getByRole("link", { name: /be an insider/i });
     expect(link.getAttribute("href")).toBe("/insiders");
     fireEvent.click(link);
     expect(track).toHaveBeenCalledWith("insider_join_clicked", {
@@ -54,16 +54,12 @@ describe("VariantPrice, Become an Insider", () => {
   it("tells a signed-in Insider the price is theirs instead", () => {
     session = { signedIn: true, insider: { code: "WEI1234" } };
     show(withInsider);
-    expect(
-      screen.queryByRole("link", { name: /become an insider/i }),
-    ).toBeNull();
-    expect(screen.getByText(/you get the insider price/i)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /be an insider/i })).toBeNull();
+    expect(screen.getByText(/yours/i)).toBeTruthy();
   });
 
   it("shows nothing about joining when there's no Insider price", () => {
     show({ ...withInsider, insider: null, insiderNote: null });
-    expect(
-      screen.queryByRole("link", { name: /become an insider/i }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: /be an insider/i })).toBeNull();
   });
 });

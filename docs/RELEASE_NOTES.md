@@ -9,6 +9,32 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-23: Client feedback of 22 Dec: pre-order box, simpler pop-up, pinned buttons, Insiders pop-up, closer search (not live yet)
+
+**For shoppers:**
+
+- The header's thin strip and the menu stay pinned together at the top. The navy pre-order banner is gone everywhere.
+- Product pages: a purple "Pre-orders live" box under the price with the offer and when it changes. The Insider price
+  line ends in "Be an Insider" (on its own line on phones), or "Yours" for a signed-in Insider. "Pay in full today,
+  ships with its gifts" is gone.
+- Product cards: the old price and % off sit on their own line, so long names have more room.
+- The launch pop-up is the client's simpler design (Wei Box photo). Its words fill in from the pre-order laps.
+- Phones: Add to cart and Pre-order now pin to the bottom of the product page while the real buttons are off screen.
+- The bag pins only the pay buttons (and a one-line "Delivering to"); codes, totals and the Insider box come after
+  "You'll also love".
+- "Become an Insider" opens over the page: enter an Insider's number, or fill in the form, on one screen. The Insiders
+  page still works for shared links.
+- Search finds close matches when nothing matches exactly ("popti", "pop ti" and "Pop-Ti" are the same; small typos
+  are forgiven) and says "Closest match".
+- New FAQs page (`/faqs`) with every general FAQ. "View all" in a product page's FAQs goes there (it used to land on the
+  top of the homepage). It's in the sitemap and in the footer's About column.
+
+**For staff:** the footer's new FAQs link can be renamed, moved or hidden in admin Site text like the others. The
+"Pre-order pop-up photo" is gone from admin Site photos (the pop-up uses the client's fixed photo).
+The 22 Dec green "Become an Insider" button below the price is replaced by the "Be an Insider" link above.
+
+**Before it goes live:** nothing to migrate.
+
 ## 2026-12-22: "Become an Insider" under the Insider price (not live yet)
 
 **For shoppers:** product pages show a green "Become an Insider" button under the Insider price, opening the Insiders

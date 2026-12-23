@@ -32,6 +32,10 @@ const GIVE_UP_MS = 6000;
 // be used. A link that sometimes stays put marks itself data-no-loader.
 function isInternalNavigation(event: MouseEvent): boolean {
   if (event.button !== 0) return false;
+  // Something earlier in the capture phase kept the page (the Insiders
+  // pop-up opening in place of /insiders): next/link hasn't run yet, so this
+  // is never its own preventDefault.
+  if (event.defaultPrevented) return false;
   // The end of a mouse drag along a row: DragScroll cancels this click.
   if (isDragReleaseClick()) return false;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {

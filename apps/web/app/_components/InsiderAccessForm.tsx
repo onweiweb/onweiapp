@@ -11,7 +11,10 @@ import { phoneChannels, useSignInOptions } from "./commerce/useSignInOptions";
 // Invite-only Insiders (owner brief 2026-11-25). No Figma frame: built in the
 // "join onwei insiders" form's style (approved 2026-11-26). Path A: an
 // Insider's number lets you in straight away. Path B: apply, staff approve.
-// Both check the mobile number with a code before sending.
+// Both check the mobile number with a code before sending. Client feedback
+// 2026-12-22: one view, the number box and the apply form together ("either
+// they put an insider code or they fill the form"); a number that works turns
+// the same form into the shorter join form, keeping what was typed.
 
 const JOIN_REASONS = [
   "First access to drops",
@@ -86,13 +89,12 @@ async function post(url: string, body: unknown) {
 }
 
 type Stage =
-  | { kind: "start"; note?: string }
   | { kind: "invite"; inviterCode: string; firstName: string }
   | { kind: "apply" }
   | { kind: "done"; approved: boolean };
 
 export function InsiderAccessForm() {
-  const [stage, setStage] = useState<Stage>({ kind: "start" });
+  const [stage, setStage] = useState<Stage>({ kind: "apply" });
   const [inviteCode, setInviteCode] = useState("");
   const [checking, setChecking] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
@@ -118,9 +120,8 @@ export function InsiderAccessForm() {
       });
       return;
     }
-    setStage({ kind: "apply" });
     setInviteError(
-      "That number doesn't match. You can still apply to join below.",
+      "That number doesn't match. You can still apply with the form below.",
     );
   }
 
@@ -170,15 +171,6 @@ export function InsiderAccessForm() {
             id={`${inviteId}-error`}
             message={inviteError ?? undefined}
           />
-          {stage.kind === "start" ? (
-            <button
-              type="button"
-              onClick={() => setStage({ kind: "apply" })}
-              className="w-fit font-grotesk text-[length:max(0.8125rem,11px)] underline underline-offset-4"
-            >
-              No Insider number? Apply to join
-            </button>
-          ) : null}
         </form>
       ) : (
         <p className="rounded-[1.25rem] bg-onwei-green px-5 py-4 font-grotesk text-[length:max(0.9375rem,13px)] leading-[1.5]">
@@ -188,14 +180,20 @@ export function InsiderAccessForm() {
           Fill this in and you&apos;re an Insider straight away.
         </p>
       )}
-      {stage.kind === "invite" || stage.kind === "apply" ? (
-        <JoinForm
-          key={stage.kind}
-          path={stage.kind === "invite" ? "INVITE" : "APPLY"}
-          inviterCode={stage.kind === "invite" ? stage.inviterCode : undefined}
-          onDone={(approved) => setStage({ kind: "done", approved })}
-        />
+      {stage.kind === "apply" ? (
+        <div className="flex items-center gap-3" aria-hidden>
+          <span className="h-px flex-1 bg-onwei-blue/30" />
+          <span className="font-grotesk text-[length:max(0.8125rem,11px)] uppercase tracking-[0.04em]">
+            Or apply to join
+          </span>
+          <span className="h-px flex-1 bg-onwei-blue/30" />
+        </div>
       ) : null}
+      <JoinForm
+        path={stage.kind === "invite" ? "INVITE" : "APPLY"}
+        inviterCode={stage.kind === "invite" ? stage.inviterCode : undefined}
+        onDone={(approved) => setStage({ kind: "done", approved })}
+      />
     </div>
   );
 }

@@ -72,6 +72,7 @@ export function PayWays({
   disabled,
   linkFor,
   onLeave,
+  compact = false,
 }: {
   ways: PayWay[];
   /** The filled button (the shopper's earlier pick, else online). */
@@ -83,10 +84,16 @@ export function PayWays({
   /** Without onPay: where each button goes. */
   linkFor?: (choice: PaymentChoice) => string;
   onLeave?: () => void;
+  /**
+   * The bag's pinned buttons (client feedback 2026-12-22): closer together and
+   * without the small notes, so they take little of a phone screen. The
+   * amounts are in the labels; the bag's totals show the rest.
+   */
+  compact?: boolean;
 }) {
   const filled = ways.some((w) => w.choice === primary) ? primary : "RAZORPAY";
   return (
-    <div className="flex flex-col gap-2">
+    <div className={`flex flex-col ${compact ? "gap-1.5" : "gap-2"}`}>
       {ways.map((way) => {
         const style = way.choice === filled ? MAIN : OTHER;
         return (
@@ -122,7 +129,7 @@ export function PayWays({
                 {way.label}
               </Link>
             )}
-            {way.note ? (
+            {way.note && !compact ? (
               <p className="text-center font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/80">
                 {way.note}
               </p>

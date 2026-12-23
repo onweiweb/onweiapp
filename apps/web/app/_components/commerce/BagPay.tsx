@@ -5,7 +5,7 @@ import type { PaymentChoice } from "@onwei/core/payment-choice";
 import { metaCartData } from "@onwei/core/meta-shop";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { track } from "../../../lib/analytics/track";
 import { metaTrackWithServer } from "../../../lib/analytics/metaPixel";
 import { CHECKOUT_ERRORS } from "../../../lib/messages/commerce";
@@ -46,14 +46,22 @@ const PAY_PARAM: Record<PaymentChoice, string> = {
  * outside the limits) aren't shown.
  * No Figma frame: layout approved by the owner the same day, in the bag's
  * style.
+ *
+ * Client feedback 2026-12-22: only the pay buttons stay pinned at the bottom
+ * of the bag; everything else (`details`: items, suggestions, totals, codes,
+ * Insider box, and the full address) scrolls above them. A one-line
+ * "Delivering to" stays by the buttons so nobody pays blind.
  */
 export function BagPay({
   cart,
   onLeave,
+  details,
 }: {
   cart: CartView;
   /** Closes the bag (going to checkout or to the success page). */
   onLeave: () => void;
+  /** The scrolling part of the bag, shown above the pinned buttons. */
+  details: ReactNode;
 }) {
   const router = useRouter();
   const { session, updating, refresh } = useCart();
@@ -132,68 +140,106 @@ export function BagPay({
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      {ready?.address ? (
-        // The full address, as checkout shows it (owner, 2026-12-17: name and
-        // city alone didn't say which address). The street stops at two
-        // lines on phones; city, state and PIN always show.
-        <div className="flex items-start justify-between gap-3 rounded-[0.75rem] border border-onwei-blue/30 bg-onwei-white px-4 py-2 font-grotesk text-onwei-blue">
-          <div className="min-w-0 text-[length:max(0.8125rem,11px)] leading-[1.45]">
-            <p className="text-[length:max(0.6875rem,10px)] font-bold uppercase tracking-[0.06em]">
-              Delivering to
-            </p>
-            <p className="font-semibold">{ready.address.fullName}</p>
-            <p className="max-desk:line-clamp-2">
-              {ready.address.line1}
-              {ready.address.line2 ? `, ${ready.address.line2}` : ""}
-            </p>
-            <p>
-              {ready.address.city}, {ready.address.state}{" "}
-              {ready.address.postalCode}
-            </p>
+    <>
+      <BagScroll>
+        {details}
+        {ready?.address ? (
+          // The full address, as checkout shows it (owner, 2026-12-17: name
+          // and city alone didn't say which address).
+          <div className="flex items-start justify-between gap-3 rounded-[0.75rem] border border-onwei-blue/30 bg-onwei-white px-4 py-2 font-grotesk text-onwei-blue">
+            <div className="min-w-0 text-[length:max(0.8125rem,11px)] leading-[1.45]">
+              <p className="text-[length:max(0.6875rem,10px)] font-bold uppercase tracking-[0.06em]">
+                Delivering to
+              </p>
+              <p className="font-semibold">{ready.address.fullName}</p>
+              <p>
+                {ready.address.line1}
+                {ready.address.line2 ? `, ${ready.address.line2}` : ""}
+              </p>
+              <p>
+                {ready.address.city}, {ready.address.state}{" "}
+                {ready.address.postalCode}
+              </p>
+            </div>
+            <Link
+              href="/checkout"
+              onClick={onLeave}
+              className="shrink-0 text-[length:max(0.75rem,11px)] underline underline-offset-2"
+            >
+              Change
+            </Link>
           </div>
-          <Link
-            href="/checkout"
-            onClick={onLeave}
-            className="shrink-0 text-[length:max(0.75rem,11px)] underline underline-offset-2"
-          >
-            Change
-          </Link>
-        </div>
-      ) : null}
+        ) : null}
+      </BagScroll>
+      <BagFooter>
+        {ready?.address ? (
+          <p className="flex justify-between gap-3 font-grotesk text-[length:max(0.75rem,11px)] text-onwei-blue">
+            <span className="min-w-0 truncate">
+              Delivering to {ready.address.fullName}, {ready.address.city}{" "}
+              {ready.address.postalCode}
+            </span>
+            <Link
+              href="/checkout"
+              onClick={onLeave}
+              className="shrink-0 underline underline-offset-2"
+            >
+              Change
+            </Link>
+          </p>
+        ) : null}
 
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-[0.75rem] bg-onwei-blue px-4 py-2 font-grotesk text-[length:max(0.75rem,11px)] text-onwei-beige"
-        >
-          {error}{" "}
-          <Link
-            href="/checkout"
-            onClick={onLeave}
-            className="underline underline-offset-2"
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-[0.75rem] bg-onwei-blue px-4 py-2 font-grotesk text-[length:max(0.75rem,11px)] text-onwei-beige"
           >
-            Go to checkout
-          </Link>
-        </p>
-      ) : null}
+            {error}{" "}
+            <Link
+              href="/checkout"
+              onClick={onLeave}
+              className="underline underline-offset-2"
+            >
+              Go to checkout
+            </Link>
+          </p>
+        ) : null}
 
-      {!cart.canCheckout ? (
-        // Insider week, signed out: sign in (or the Insiders pop-up) at
-        // checkout first.
-        <Link href="/checkout" onClick={onLeave} className={SIGN_IN}>
-          {signedIn ? "Continue to checkout" : "Sign in to check out"}
-        </Link>
-      ) : (
-        <PayWays
-          ways={ways}
-          working={working}
-          disabled={updating}
-          onPay={ready ? payHere : undefined}
-          linkFor={(choice) => `/checkout?pay=${PAY_PARAM[choice]}`}
-          onLeave={onLeave}
-        />
-      )}
+        {!cart.canCheckout ? (
+          // Insider week, signed out: sign in (or the Insiders pop-up) at
+          // checkout first.
+          <Link href="/checkout" onClick={onLeave} className={SIGN_IN}>
+            {signedIn ? "Continue to checkout" : "Sign in to check out"}
+          </Link>
+        ) : (
+          <PayWays
+            ways={ways}
+            working={working}
+            disabled={updating}
+            onPay={ready ? payHere : undefined}
+            linkFor={(choice) => `/checkout?pay=${PAY_PARAM[choice]}`}
+            onLeave={onLeave}
+            compact
+          />
+        )}
+      </BagFooter>
+    </>
+  );
+}
+
+/** The bag's scrolling part: items, suggestions, then the order details. */
+export function BagScroll({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex-1 overflow-y-auto">
+      <div className="flex flex-col gap-6 px-6 py-6 desk:px-8">{children}</div>
+    </div>
+  );
+}
+
+/** The bag's pinned bottom: just the way to pay. */
+export function BagFooter({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex shrink-0 flex-col gap-2 border-t border-onwei-blue bg-onwei-beige px-6 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 desk:px-8">
+      {children}
     </div>
   );
 }

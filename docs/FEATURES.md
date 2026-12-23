@@ -21,7 +21,13 @@ its safety rules is `docs/COMMERCE_BUILD_PLAN.md`.
 - Offers & gifts row under the price (`ProductOffers`, `listProductOffers` in core `catalog/productOffers.ts`): the live
   lap's gift, the Insider gift and coupons with `Coupon.showOnProductPage`. Same rules as the bag; personal codes never
   show; Insiders-only items show locked (the page is prebuilt).
-- Header search (`SearchLink`) opens a box under the header, Go goes to `/search` (products only).
+- Header search (`SearchLink`) opens a box under the header, Go goes to `/search` (products only). With no product
+  matching every word, `/search` shows "Closest matches": spaces and hyphens ignored, small typos forgiven
+  (`closeMatchScore`, core `catalog/closeMatch.ts`), scored over name, title line, category and tags.
+- Product page on phones: the buy buttons pin to the bottom while the real ones are off screen, and hide over the
+  footer (`ProductVariantPicker`).
+- Bag drawer: only the pay buttons (`PayWays compact`) and a one-line "Delivering to" are pinned; items, "You'll also
+  love", codes, totals, Insider box and the full address scroll above (`BagPay` with `BagScroll` / `BagFooter`).
 - Shop all "Find your wei" quiz box is off unless `SiteSetting.showFindYourWei` (keep off until the quiz exists).
 - Review sections hide when there are no reviews.
 - "Onwei loves" pill (`Product.onweiLoves`, words in `SiteSetting.pickBadgeLabel`, drawn by `PickBadge`); shop order per
@@ -54,14 +60,14 @@ its safety rules is `docs/COMMERCE_BUILD_PLAN.md`.
   words verbatim as `default`, one DOM text node per original run, then the zero-change check in `docs/TEST_PLAN.md`.
   Words with hand-drawn art on them are `locked`. Phases 2 to 4 stopped (Shopify move). Plan: `docs/SITE_TEXT_PLAN.md`.
 
-## Pre-order banner and pop-up
+## Pre-order offer box and pop-up
 
-Follow the owner's own references, not Figma: a slim navy ribbon (offer, "+N% extra for Insiders" in open laps, dates,
-laps as dots via `LapSteps`) and a centred one-screen pop-up (Site photo `preorder.popup`, offer card, "Ends in", laps).
-Headline "You're invited to our launch!", "PS - these savings won't come around again.", sticker "INSIDERS ONLY +N%
-EXTRA DISCOUNT": match the owner's wording and capitals exactly, fix only real grammar. The banner is server-rendered
-(`SiteHeader` passes `cachedPreorderStatus()` as `initial`). The figure is fixed art (`/images/preorder/player.svg`)
-until the owner sends the mat illustration.
+Client feedback 2026-12-22: the navy banner is gone. The product page shows a purple offer box under the price
+(`PreorderOfferBox`) and the launch pop-up is the client's simpler design (`PreorderPopup`, Wei Box photo and drawings in
+`public/images/preorder`). Both fill their words in from the laps (`offerCopy`: "Till 10th Jan", the % off, "exciting
+gifts" when the lap has a gift, "This offer changes on 25th Dec." or, in the last lap, when pre-orders close), so nothing
+needs editing when a lap changes. The pop-up shows once per visit, not over another pop-up, and not once something is
+in the bag.
 
 ## Pricing, coupons and pre-orders
 
@@ -186,6 +192,12 @@ until the owner sends the mat illustration.
 Waitlist signups and Insiders are the same people (admin says Insiders). Printed cards: 500 pre-made codes in
 `InsiderCode`; "Make more cards" adds numbered batches (`fillInsiderCodePool`), each downloads on its own. The Insider
 email is sent only from admin.
+
+Joining opens as a pop-up over the page (`InsiderPopup`, client feedback 2026-12-22): any plain click on a link to
+`/insiders` opens it instead (header, footer, "Be an Insider" by the Insider price, the Insider-week pop-up, the bag);
+`/insiders` stays a page for shared links and new tabs. It asks `/api/insider/mode` which form to show. When joining is
+invite-only, `InsiderAccessForm` shows the Insider-number box and the apply form together; a number that works turns
+the form into the shorter join form, keeping what was typed.
 
 ## Legal and compliance
 

@@ -262,6 +262,14 @@ export const SITE_TEXT_SLOTS = [
     maxLength: 24,
   },
   {
+    key: "footer.link.faqs",
+    page: "Footer",
+    section: "Footer link names",
+    label: "FAQs",
+    default: "FAQs",
+    maxLength: 24,
+  },
+  {
     key: "footer.link.contact",
     page: "Footer",
     section: "Footer link names",

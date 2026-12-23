@@ -16,7 +16,8 @@ import { CartProvider } from "./_components/commerce/CartProvider";
 import { PreviewBar } from "./_components/PreviewBar";
 import { CartDrawer } from "./_components/commerce/CartDrawer";
 import { EntryPopup } from "./_components/commerce/EntryPopup";
-import { PreorderPopupSlot } from "./_components/preorder/PreorderPopupSlot";
+import { PreorderPopup } from "./_components/preorder/PreorderPopup";
+import { InsiderPopup } from "./_components/InsiderPopup";
 import { NavigationLoader } from "./_components/NavigationLoader";
 import { WebVitals } from "./_components/WebVitals";
 import { DragScroll } from "./_components/DragScroll";
@@ -119,9 +120,8 @@ export default function RootLayout({
           <div className="empty:min-h-dvh empty:bg-onwei-green">{children}</div>
           <CartDrawer />
           <EntryPopup />
-          <Suspense fallback={null}>
-            <PreorderPopupSlot />
-          </Suspense>
+          <PreorderPopup />
+          <InsiderPopup />
         </CartProvider>
         <AnalyticsProvider />
         <WebVitals />

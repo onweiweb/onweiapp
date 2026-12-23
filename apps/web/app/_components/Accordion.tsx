@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 // The "Ask me" FAQ teaser (AskMeWidget, on the PDP) opens a specific FAQ
 // entry further down the page from a click above it, a custom window
 // event rather than a URL hash, so it doesn't fight FaqSection's own
-// existing "ask a question" link (href="/#faqs").
+// existing "ask a question" link.
 export const OPEN_ACCORDION_ITEM_EVENT = "onwei:open-accordion-item";
 
 // No accordion existed anywhere in this codebase (confirmed via grep), the

@@ -7,7 +7,8 @@ import { MetaEvent } from "@/_components/MetaEvent";
 
 // Product search from the header magnifier (client feedback 2026-12-09,
 // products only). A plain GET form, so results work without JavaScript and
-// can be shared as a link.
+// can be shared as a link. With no exact match it shows the closest products
+// (spaces, hyphens and small typos forgiven), labelled as such.
 export const metadata: Metadata = {
   title: "Search",
   robots: { index: false },
@@ -21,7 +22,9 @@ export default async function SearchPage({
 }) {
   const { q } = await searchParams;
   const query = (Array.isArray(q) ? q[0] : q)?.trim().slice(0, 80) ?? "";
-  const results = query ? await searchProducts(query) : [];
+  const { products: results, closest } = query
+    ? await searchProducts(query)
+    : { products: [], closest: false };
 
   return (
     <main className="bg-onwei-white">
@@ -48,7 +51,9 @@ export default async function SearchPage({
             <p className="-mt-4 font-grotesk text-onwei-blue">
               {results.length === 0
                 ? "Nothing matches. Try another word, like mat or paddle."
-                : `${results.length} ${results.length === 1 ? "product" : "products"}`}
+                : closest
+                  ? `No exact match. ${results.length === 1 ? "Closest match" : "Closest matches"}:`
+                  : `${results.length} ${results.length === 1 ? "product" : "products"}`}
             </p>
           ) : (
             <form

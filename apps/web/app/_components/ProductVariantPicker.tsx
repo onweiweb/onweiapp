@@ -69,6 +69,31 @@ export function ProductVariantPicker({
       ? waitingCopy(mode, preorder?.opensAt ?? null)
       : null;
 
+  // Phones only (client feedback 2026-12-22): the buy buttons pin to the
+  // bottom of the screen while the real ones are off screen, and step aside
+  // for the footer.
+  const buttonsRef = useRef<HTMLDivElement>(null);
+  const [buttonsOff, setButtonsOff] = useState(false);
+  const [footerOn, setFooterOn] = useState(false);
+  useEffect(() => {
+    if (!full) return;
+    const buttons = buttonsRef.current;
+    const footer = document.querySelector("footer");
+    if (!buttons || typeof IntersectionObserver === "undefined") return;
+    const watchButtons = new IntersectionObserver(([entry]) =>
+      setButtonsOff(!entry?.isIntersecting),
+    );
+    watchButtons.observe(buttons);
+    const watchFooter = new IntersectionObserver(([entry]) =>
+      setFooterOn(Boolean(entry?.isIntersecting)),
+    );
+    if (footer) watchFooter.observe(footer);
+    return () => {
+      watchButtons.disconnect();
+      watchFooter.disconnect();
+    };
+  }, [full]);
+
   // Report a pick, not the default shown on load.
   const pathname = usePathname();
   const router = useRouter();
@@ -155,26 +180,29 @@ export function ProductVariantPicker({
               : "sold out";
           const base =
             "flex w-full items-center justify-center rounded-[1.875rem] px-6 py-3 font-grotesk text-label uppercase leading-none disabled:cursor-not-allowed disabled:opacity-60";
-          return (
-            <div className="flex w-full flex-col gap-2 desk:flex-row">
+          const both = full && !waiting && selectedVariant.inStock;
+          const buttons = (pinned: boolean) => (
+            <>
               <button
                 type="button"
                 disabled={!canBuy}
                 onClick={() => buy(false)}
-                className={`${base} ${
+                tabIndex={pinned ? -1 : undefined}
+                className={`${base} ${pinned ? "px-3" : ""} ${
                   full
-                    ? "border border-onwei-blue bg-transparent text-onwei-blue"
+                    ? "border border-onwei-blue bg-onwei-white text-onwei-blue"
                     : "bg-onwei-blue text-onwei-beige"
                 }`}
               >
                 {label}
               </button>
-              {full && !waiting && selectedVariant.inStock ? (
+              {both ? (
                 <button
                   type="button"
                   disabled={!canBuy}
                   onClick={() => buy(true)}
-                  className={`${base} bg-onwei-blue text-onwei-beige`}
+                  tabIndex={pinned ? -1 : undefined}
+                  className={`${base} ${pinned ? "px-3" : ""} bg-onwei-blue text-onwei-beige`}
                 >
                   {pressed === "now"
                     ? "adding..."
@@ -183,7 +211,30 @@ export function ProductVariantPicker({
                       : "buy now"}
                 </button>
               ) : null}
-            </div>
+            </>
+          );
+          const pin = both && buttonsOff && !footerOn;
+          return (
+            <>
+              <div
+                ref={buttonsRef}
+                className="flex w-full flex-col gap-2 desk:flex-row"
+              >
+                {buttons(false)}
+              </div>
+              {full ? (
+                <div
+                  aria-hidden={!pin}
+                  className={`fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-onwei-blue/15 bg-onwei-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-0.25rem_1rem_rgba(22,24,69,0.08)] transition-transform duration-200 desk:hidden ${
+                    pin
+                      ? "translate-y-0"
+                      : "pointer-events-none translate-y-full"
+                  }`}
+                >
+                  {buttons(true)}
+                </div>
+              ) : null}
+            </>
           );
         })()}
         {full && warrantyText ? (
@@ -204,19 +255,26 @@ export function ProductVariantPicker({
               )}
           </p>
         ) : null}
-        <p className="font-display text-[length:max(0.75rem,11px)] text-onwei-blue">
-          {waiting
+        {(() => {
+          // "Pay in full today, ships with its gifts" was removed (client
+          // feedback 2026-12-22); Insider week still says who it is for.
+          const note = waiting
             ? waiting.note
-            : selectedVariant.inStock
-              ? preordering
+            : !selectedVariant.inStock
+              ? "Out of stock in this size/color"
+              : preordering
                 ? preorder?.tiers[preorder.liveIndex]?.insidersOnly
-                  ? "Insider week: for Onwei Insiders. Pay in full today, ships with its gifts."
-                  : "Pay in full today, ships with its gifts."
+                  ? "Insider week: for Onwei Insiders."
+                  : null
                 : freeShippingThreshold
                   ? `Free shipping on orders over ${rupees(freeShippingThreshold)}`
-                  : "Free shipping on bigger orders"
-              : "Out of stock in this size/color"}
-        </p>
+                  : "Free shipping on bigger orders";
+          return note ? (
+            <p className="font-display text-[length:max(0.75rem,11px)] text-onwei-blue">
+              {note}
+            </p>
+          ) : null;
+        })()}
       </div>
     </div>
   );

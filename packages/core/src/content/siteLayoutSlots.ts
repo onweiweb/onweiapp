@@ -63,6 +63,7 @@ export const SITE_LAYOUTS = [
     items: [
       link("ourStory", "Our story", "/about"),
       link("blogs", "Blogs", "/journal"),
+      link("faqs", "FAQs", "/faqs"),
       link("contact", "Contact us", "/contact"),
     ],
   },

@@ -244,6 +244,8 @@ export type {
 } from "./reviews/types";
 export type { ProductSearchIndex } from "./search/ProductSearchIndex";
 export { searchProducts, searchTerms } from "./catalog/searchProducts";
+export type { SearchResult } from "./catalog/searchProducts";
+export { closeMatchScore, compactText } from "./catalog/closeMatch";
 export {
   clearSiteSettingCache,
   getSiteSetting,

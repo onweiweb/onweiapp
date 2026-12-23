@@ -21,6 +21,7 @@ import {
   cachedListAllActiveProductSlugsForSitemap as listAllActiveProductSlugs,
   cachedListValueProps as listValueProps,
   cachedListProductOffers as listProductOffers,
+  cachedPreorderStatus,
 } from "../../../lib/cachedCatalog";
 import { buildProductMetadata } from "../../../lib/seo/metadata";
 import { JsonLd } from "../../../lib/seo/jsonLd";
@@ -51,6 +52,7 @@ import { TrustStrip } from "@/_components/TrustStrip";
 import { MetaEvent } from "@/_components/MetaEvent";
 import { metaProductData } from "@onwei/core/meta-shop";
 import { ProductOffers } from "@/_components/ProductOffers";
+import { PreorderOfferBox } from "@/_components/preorder/PreorderOfferBox";
 
 // Client feedback 2026-12-09 (annotated screenshots, plus the mat content
 // sheet) reworked the info panel: rating only with this product's own
@@ -127,6 +129,7 @@ export default async function ProductPage({
     storeSettings,
     siteSetting,
     offers,
+    preorderStatus,
   ] = await Promise.all([
     listSurfaceReviews({ surface: "PRODUCT_WALL", productId: product.id }),
     listRelatedProducts(product.id, 4),
@@ -144,6 +147,7 @@ export default async function ProductPage({
     getSiteSetting(),
     // A failed read hides the row instead of breaking the page.
     listProductOffers(product.id, product.category.id).catch(() => []),
+    cachedPreorderStatus().catch(() => null),
   ]);
   const pickBadgeLabel = siteSetting.pickBadgeLabel;
   // What Meta hears a product view is worth: the lowest price shown today.
@@ -272,6 +276,13 @@ export default async function ProductPage({
               </div>
 
               <VariantPrice blocks={priceBlocks} />
+
+              {/* Client's purple pre-order box (2026-12-22), in place of the
+                  navy banner under the header. */}
+              <PreorderOfferBox
+                productId={product.id}
+                initial={preorderStatus}
+              />
 
               {/* Right under the price, where it's seen without scrolling
                   (owner, 2026-12-14). */}

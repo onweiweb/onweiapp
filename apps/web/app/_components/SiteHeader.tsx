@@ -7,11 +7,7 @@ import { SearchLink } from "./SearchLink";
 import { navLinks } from "./navLinks";
 import { getSiteContentForRequest } from "../../lib/siteContent";
 import { CartButton } from "./commerce/CartButton";
-import { PreorderBanner } from "./preorder/PreorderBanner";
-import {
-  cachedListHiddenCategorySlugs,
-  cachedPreorderStatus,
-} from "../../lib/cachedCatalog";
+import { cachedListHiddenCategorySlugs } from "../../lib/cachedCatalog";
 import { showsCategoryLink } from "../../lib/hiddenCategories";
 
 // inverted swaps blue and green throughout (used by the About page): blue
@@ -20,13 +16,11 @@ import { showsCategoryLink } from "../../lib/hiddenCategories";
 // The same header on every page (owner, 2026-11-24). About Us and Contact
 // used to have their own (wordmark logo, no insiders, shipping line only).
 export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
-  const [hiddenSlugs, { freeShippingThreshold }, preorderStatus, content] =
-    await Promise.all([
-      cachedListHiddenCategorySlugs(),
-      getStoreSettings(),
-      cachedPreorderStatus().catch(() => null),
-      getSiteContentForRequest(),
-    ]);
+  const [hiddenSlugs, { freeShippingThreshold }, content] = await Promise.all([
+    cachedListHiddenCategorySlugs(),
+    getStoreSettings(),
+    getSiteContentForRequest(),
+  ]);
   const { text } = content;
   const links = navLinks(content).filter((link) =>
     showsCategoryLink(link.href, hiddenSlugs),
@@ -38,7 +32,10 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
     // page reads as one continuous colored zone instead of a white nav
     // strip butting into a yellow hero. Same caveat: best-effort, not yet
     // re-verified against Figma (API rate-limited).
-    <>
+    // The announcement strip and the nav row stick together (client feedback
+    // 2026-12-22). The navy pre-order banner that sat under them is gone
+    // (offers now show on the product page).
+    <div className="sticky top-0 z-40 w-full">
       <div
         className={`flex w-full flex-col items-center ${inverted ? "bg-onwei-blue" : "bg-onwei-green"}`}
       >
@@ -70,11 +67,8 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
         </div>
       </div>
 
-      {/* Only the nav row sticks, the announcement strip above scrolls
-          away. A fragment (not one wrapping header) so the sticky range is
-          the whole page, not just the header's own box. */}
       <header
-        className={`sticky top-0 z-40 flex w-full flex-col items-center ${inverted ? "bg-onwei-blue" : "bg-onwei-green"}`}
+        className={`flex w-full flex-col items-center ${inverted ? "bg-onwei-blue" : "bg-onwei-green"}`}
       >
         {/* Mobile (node 761:4767): squiggle and the menu button on the left
           (see MobileNav.tsx), logo in the middle, search, account and bag on
@@ -227,7 +221,6 @@ export async function SiteHeader({ inverted = false }: { inverted?: boolean }) {
           </div>
         </nav>
       </header>
-      <PreorderBanner initial={preorderStatus} />
-    </>
+    </div>
   );
 }

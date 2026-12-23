@@ -68,29 +68,30 @@ export function ProductCard({
           {product.reviewSummary ? (
             <ProductRating summary={product.reviewSummary} />
           ) : null}
-          <div className="flex w-full items-start justify-between gap-2 font-display font-medium uppercase text-onwei-blue">
-            {/* One line, cut with "…" when long (owner, 2026-12-10). */}
-            <p
-              title={product.name}
-              className="min-w-0 flex-1 truncate text-[1rem] leading-[1.15] desk:text-[1.25rem]"
-            >
-              {product.name}
-            </p>
-            <div className="flex shrink-0 flex-col items-end gap-0.5">
-              <p className="text-[length:max(0.875rem,12px)] font-semibold">
+          <div className="flex w-full flex-col gap-0.5 font-display font-medium uppercase text-onwei-blue">
+            {/* One line, cut with "…" when long (owner, 2026-12-10). The name shares its row only with the
+                price; the MRP line sits on its own row so its width never squeezes the name (2026-12-23). */}
+            <div className="flex w-full items-start justify-between gap-2">
+              <p
+                title={product.name}
+                className="min-w-0 flex-1 truncate text-[1rem] leading-[1.15] desk:text-[1.25rem]"
+              >
+                {product.name}
+              </p>
+              <p className="shrink-0 text-[length:max(0.875rem,12px)] font-semibold">
                 {price}
               </p>
-              {percentOff > 0 && mrp ? (
-                <p className="text-[length:max(0.6875rem,10px)] normal-case">
-                  <span className="text-onwei-blue/60 line-through">
-                    {formatCurrency(mrp, "INR", "en-IN", {
-                      dropZeroPaise: true,
-                    })}
-                  </span>{" "}
-                  <span className="font-semibold">{percentOff}% off</span>
-                </p>
-              ) : null}
             </div>
+            {percentOff > 0 && mrp ? (
+              <p className="self-end text-[length:max(0.6875rem,10px)] normal-case">
+                <span className="text-onwei-blue/60 line-through">
+                  {formatCurrency(mrp, "INR", "en-IN", {
+                    dropZeroPaise: true,
+                  })}
+                </span>{" "}
+                <span className="font-semibold">{percentOff}% off</span>
+              </p>
+            ) : null}
           </div>
           <HighlightTags tags={tags} />
         </div>

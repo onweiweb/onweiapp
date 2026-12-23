@@ -54,6 +54,8 @@ const FOOTER_COLUMNS: readonly {
     links: {
       ourStory: { text: "footer.link.ourStory", href: "/about" },
       blogs: { text: "footer.link.blogs", href: "/journal" },
+      // Owner, 2026-12-23: the FAQs page (/faqs).
+      faqs: { text: "footer.link.faqs", href: "/faqs" },
       contact: { text: "footer.link.contact", href: "/contact" },
     },
   },

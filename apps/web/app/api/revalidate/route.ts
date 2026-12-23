@@ -18,6 +18,7 @@ const CONTENT_PAGES = [
   "/warranty",
   "/about",
   "/contact",
+  "/faqs",
   "/insiders",
   "/ontheway",
 ];
