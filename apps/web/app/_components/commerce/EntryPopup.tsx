@@ -136,7 +136,6 @@ export function EntryPopup() {
           <div className="pr-6">
             <SignInPanel
               heading="Sign in"
-              intro="We'll send a one-time code."
               onDone={async ({ needsName }) => {
                 if (needsName) setStep("name");
                 else dismiss();

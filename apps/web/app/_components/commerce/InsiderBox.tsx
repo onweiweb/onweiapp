@@ -19,7 +19,7 @@ type Dialog =
   { kind: "join"; signedIn: boolean } | { kind: "signIn"; insiderId: string };
 
 /**
- * "Insider? Log in for your exclusive offers." above the pay button, in the
+ * "Insider? Log in to grab your Insider discount." above the pay button, in the
  * bag and at checkout (owner brief, 2026-11-25; no Figma frame, built in the
  * bag's style). Typing an ID never applies the offer by itself: the customer
  * signs in with a code sent to the number on that membership, and then the
@@ -82,7 +82,7 @@ export function InsiderBox() {
           <p>
             {insider.switchedOn && insider.blockedBy
               ? `Your Insider ${insider.percent}% can't be used with ${insider.blockedBy}. We kept the bigger saving.`
-              : `Insider ${insider.percent}% off is switched off for this order.`}
+              : "Insider discount isn't available on this order."}
           </p>
         )}
         {!insider.switchedOn ? (
@@ -111,7 +111,7 @@ export function InsiderBox() {
           className={`${BOX} text-left`}
         >
           <span className="font-bold">Insider?</span>
-          <span>Log in for your exclusive offers.</span>
+          <span>Log in to grab your Insider discount.</span>
         </button>
       ) : (
         <form
@@ -140,8 +140,8 @@ export function InsiderBox() {
           }}
         >
           <label htmlFor={inputId}>
-            <span className="font-bold">Insider?</span> Log in for your
-            exclusive offers.
+            <span className="font-bold">Insider?</span> Log in to grab your
+            Insider discount.
           </label>
           {/* Field on its own line on phones so the whole hint shows
               (owner, 2026-12-11: "mobile or email" was cut off). */}
@@ -291,7 +291,6 @@ function InsiderDialog({
           <div id={titleId}>
             <SignInPanel
               heading="Insider log in"
-              intro="We'll send you a one-time code. Your bag stays as it is."
               initialContact={dialog.insiderId}
               // Typed in the box already: the code goes out at once.
               autoSend={Boolean(dialog.insiderId)}

@@ -63,7 +63,7 @@ describe("SignInPanel", () => {
         screen.getByLabelText(/email, mobile/i).closest("form")!,
       );
     });
-    const codeBox = await screen.findByLabelText(/^code$/i);
+    const codeBox = await screen.findByLabelText(/^enter otp$/i);
     fireEvent.change(codeBox, { target: { value: "12345" } });
     expect(calls.some((u) => u.includes("verify-otp"))).toBe(false);
     await act(async () => {
@@ -86,7 +86,7 @@ describe("SignInPanel", () => {
       );
     });
     const codeBox = (await screen.findByLabelText(
-      /^code$/i,
+      /^enter otp$/i,
     )) as HTMLInputElement;
     await act(async () => {
       fireEvent.change(codeBox, { target: { value: "000000" } });

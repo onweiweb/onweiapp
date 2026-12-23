@@ -291,7 +291,7 @@ export function CodeBox() {
             if (!value.trim()) return;
             if (looksLikeInsiderId(value)) {
               setMessage(
-                "That's an Insider ID. Log in with it in the Insider box below.",
+                "That's an Insider ID. Use it in the Insider box below.",
               );
               return;
             }

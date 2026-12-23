@@ -18,12 +18,11 @@ export function rupees(paise: number): string {
 export const CART_ERRORS: Record<string, string> = {
   NOT_AVAILABLE: "This item isn't available right now.",
   OUT_OF_STOCK: "That's sold out for now.",
-  PREORDER_ONLY:
-    "We're only taking pre-orders right now, and this one isn't on pre-order. It opens at launch.",
+  PREORDER_ONLY: "Not available for pre-order. Coming at launch.",
   INVALID_QUANTITY: "Pick a quantity from 1 to 10.",
   INSIDERS_ONLY:
-    "Pre-orders are for Onwei Insiders. Apply to become one, or sign in if you already are.",
-  NETWORK: "We couldn't update your bag. Check your connection and try again.",
+    "Pre-orders are for Insiders only. Apply, or log in if you're one.",
+  NETWORK: "Couldn't update your cart. Try again.",
 };
 
 /** Why a code didn't apply, in plain words. */
@@ -75,60 +74,50 @@ export function codeMessage(input: {
 }
 
 export const SIGN_IN_ERRORS: Record<string, string> = {
-  TIMEOUT:
-    "That took too long. Try again, or pick the other way to get your code (WhatsApp, SMS or email).",
+  TIMEOUT: "Request timed out. Try again.",
   UNKNOWN_INSIDER:
-    "That Insider ID doesn't match any member. Check the card, or sign in with your email or mobile number.",
+    "Insider ID not found. Check it, or use email or mobile number.",
   INVALID_EMAIL: "That email doesn't look right. Check it and try again.",
   INVALID_PHONE: "Enter a 10-digit mobile number.",
   PHONE_UNAVAILABLE:
     "Signing in by phone isn't available yet. Use your email instead.",
-  PHONE_OFF:
-    "Codes by phone are paused right now. Sign in with your email for now.",
-  EMAIL_OFF:
-    "Codes by email are paused right now. Use your mobile number instead.",
-  RATE_LIMITED: "Too many codes asked for. Wait a few minutes and try again.",
+  PHONE_OFF: "Mobile OTP is unavailable. Use email.",
+  EMAIL_OFF: "Email OTP is unavailable. Use mobile number.",
+  RATE_LIMITED: "Too many attempts. Try again in a few minutes.",
   SEND_FAILED: "We couldn't send the code. Try again in a moment.",
-  SMS_SEND_FAILED:
-    "We couldn't send the text. Try again, or use WhatsApp or your email instead.",
-  WHATSAPP_SEND_FAILED:
-    "We couldn't send the code on WhatsApp or by text. Try again, or use your email instead.",
+  SMS_SEND_FAILED: "Couldn't send SMS. Try WhatsApp or email.",
+  WHATSAPP_SEND_FAILED: "Couldn't send OTP. Try email.",
   CONSENT_REQUIRED: "Please refresh the page and try again.",
-  INCORRECT_CODE: "That code isn't right. Check it and try again.",
-  EXPIRED: "That code has expired. Ask for a new one.",
+  INCORRECT_CODE: "Incorrect OTP. Try again.",
+  EXPIRED: "OTP expired. Resend OTP.",
   NOT_FOUND: "Ask for a new code and try again.",
-  MAX_ATTEMPTS_EXCEEDED: "Too many wrong tries. Ask for a new code.",
+  MAX_ATTEMPTS_EXCEEDED: "Too many incorrect attempts. Resend OTP.",
   TAKEN: "This is already linked to another Onwei account.",
-  NETWORK: "Something went wrong. Check your connection and try again.",
+  NETWORK: "Something went wrong. Try again.",
 };
 
 export const CHECKOUT_ERRORS: Record<string, string> = {
   NOT_SIGNED_IN: "Sign in to place your order.",
-  PREORDER_ONLY:
-    "Pre-orders aren't open right now. Checkout opens with the next pre-order lap or at launch.",
+  PREORDER_ONLY: "Pre-orders are closed. They reopen with the next lap.",
   EMPTY_CART: "Your bag is empty.",
-  CART_NEEDS_ATTENTION:
-    "Something in your bag needs a look before you pay. Check the items marked below.",
+  CART_NEEDS_ATTENTION: "Review the marked items before you pay.",
   ADDRESS_REQUIRED: "Add the address we should deliver to.",
   EMAIL_REQUIRED: "Add your email so we can send your order details.",
   PIN_NOT_SERVICEABLE:
-    "We can't deliver to this PIN code yet. Check it, or choose another address.",
+    "We don't deliver to this pincode yet. Try another address.",
   COD_NOT_AVAILABLE:
     "Cash on delivery isn't available for this order. Pay online instead.",
   COD_NOT_AVAILABLE_HERE:
-    "Cash on delivery isn't available at this PIN code. Pay online instead.",
-  PRICE_CHANGED:
-    "Your total changed while you were checking out. Have a look at the new total, then place your order.",
-  OUT_OF_STOCK:
-    "Someone just bought the last of an item in your bag. We've updated it, take a look.",
+    "Cash on Delivery isn't available for this pincode. Pay online.",
+  PRICE_CHANGED: "Your total has changed. Review it, then pay.",
+  OUT_OF_STOCK: "An item just went out of stock. Your cart is updated.",
   COUPON_USED_UP: "A code in your bag just ran out. We've updated your total.",
   PAYMENT_UNAVAILABLE:
-    "Online payment isn't working right now. Try again in a minute, or choose cash on delivery.",
+    "Online payment is unavailable. Try again, or choose Cash on Delivery.",
   SIGNATURE_MISMATCH:
     "We couldn't confirm that payment. If money left your account, it'll be refunded automatically.",
-  EXPIRED:
-    "This payment window has closed. Go back to your bag to check out again.",
-  NETWORK: "Something went wrong. Check your connection and try again.",
+  EXPIRED: "Payment session expired. Try again from your cart.",
+  NETWORK: "Something went wrong. Try again.",
 };
 
 export const ADDRESS_FIELD_ERRORS: Record<string, string> = {

@@ -9,7 +9,15 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
-## 2026-12-23: Full address by the pay button, "Bag updated" pill (not live yet)
+## 2026-12-23: Shorter, standard wording in sign-in, cart and checkout (not live yet)
+
+**For shoppers:** sign-in uses the usual terms (Get OTP, Enter OTP, Verify, Resend OTP) with one plain label,
+"Please enter email, mobile number or Insider ID", and no extra sentence above it. Errors and notes in the cart and
+checkout are one short line each ("Incorrect OTP. Try again.", "Your total has changed. Review it, then pay.",
+"Cart updated", "Insider? Log in to grab your Insider discount."). A thin line now sits under the pinned
+address in the cart. The Insiders pop-up uses the same OTP wording. Consent, refund and GST lines are unchanged.
+
+## 2026-12-23: Full address by the pay button, "Bag updated" pill
 
 **For shoppers:** the bag pins the full delivery address (name, street, city and PIN) right above the pay buttons,
 with Change; a long street is cut at two lines. When signing in changes the bag, a small "Bag updated" pill shows

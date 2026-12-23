@@ -321,11 +321,11 @@ export function SignInPanel({
           ) : null}
           <label
             htmlFor={contactId}
-            className="font-grotesk text-[length:max(0.75rem,11px)] uppercase tracking-[0.04em]"
+            className="font-grotesk text-[length:max(0.8125rem,11px)]"
           >
             {mode === "signIn"
-              ? "Email, mobile number or Insider ID"
-              : "Email or mobile number"}
+              ? "Please enter email, mobile number or Insider ID"
+              : "Please enter email or mobile number"}
           </label>
           <input
             id={contactId}
@@ -337,7 +337,9 @@ export function SignInPanel({
             autoComplete="username"
             inputMode={phone && !insiderId ? "tel" : "email"}
             placeholder={
-              mode === "signIn" ? "Email, Phone or WEI code" : "Email or Phone"
+              mode === "signIn"
+                ? "Email, mobile number or Insider ID"
+                : "Email or mobile number"
             }
             aria-invalid={Boolean(error)}
             aria-describedby={error ? `${contactId}-error` : undefined}
@@ -356,7 +358,7 @@ export function SignInPanel({
           ) : phone && phoneWays.length === 2 ? (
             <div className="grid grid-cols-1 gap-2 desk:grid-cols-2">
               <button type="submit" disabled={working} className={PRIMARY}>
-                {sendingVia === "WHATSAPP" ? <Sending /> : "Code on WhatsApp"}
+                {sendingVia === "WHATSAPP" ? <Sending /> : "OTP on WhatsApp"}
               </button>
               <button
                 type="button"
@@ -364,12 +366,12 @@ export function SignInPanel({
                 onClick={() => sendCode("SMS")}
                 className={SECONDARY}
               >
-                {sendingVia === "SMS" ? <Sending /> : "Code by SMS"}
+                {sendingVia === "SMS" ? <Sending /> : "OTP by SMS"}
               </button>
             </div>
           ) : (
             <button type="submit" disabled={working} className={PRIMARY}>
-              {sendingVia ? <Sending /> : "Send me a code"}
+              {sendingVia ? <Sending /> : "Get OTP"}
             </button>
           )}
         </form>
@@ -379,7 +381,7 @@ export function SignInPanel({
           onSubmit={verify}
         >
           <p className="font-grotesk text-[length:max(0.875rem,12px)] leading-[1.5]">
-            We sent a 6-digit code to {where}.{" "}
+            OTP sent to {where}.{" "}
             <button
               type="button"
               onClick={() => {
@@ -396,7 +398,7 @@ export function SignInPanel({
             htmlFor={codeId}
             className="font-grotesk text-[length:max(0.75rem,11px)] uppercase tracking-[0.04em]"
           >
-            Code
+            Enter OTP
           </label>
           <div
             className={`relative ${shaking ? "ui-shake" : ""}`}
@@ -466,7 +468,7 @@ export function SignInPanel({
             ) : mode === "link" ? (
               "Confirm"
             ) : (
-              "Sign in"
+              "Verify"
             )}
           </button>
           {slowFinish ? (
@@ -474,7 +476,7 @@ export function SignInPanel({
               role="status"
               className="text-center font-grotesk text-[length:max(0.75rem,11px)]"
             >
-              Still signing you in, almost there.
+              Almost there...
             </p>
           ) : null}
           {finishing
@@ -500,12 +502,12 @@ export function SignInPanel({
               onClick={() => sendCode("SMS")}
               className="self-center font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2 disabled:no-underline disabled:opacity-60"
             >
-              {sendingVia === "SMS" ? "Sending..." : "Send by SMS instead"}
+              {sendingVia === "SMS" ? "Sending..." : "Get OTP by SMS"}
             </button>
           ) : null}
           <p className="text-center font-grotesk text-[length:max(0.75rem,11px)]">
             {wait > 0 ? (
-              `You can ask for a new code in ${wait}s`
+              `Resend OTP in ${wait}s`
             ) : (
               <button
                 type="button"
@@ -513,7 +515,7 @@ export function SignInPanel({
                 onClick={() => sendCode(channel)}
                 className="underline underline-offset-2"
               >
-                {sendingVia ? "Sending..." : "Send a new code"}
+                {sendingVia ? "Sending..." : "Resend OTP"}
               </button>
             )}
           </p>

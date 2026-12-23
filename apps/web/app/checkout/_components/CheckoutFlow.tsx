@@ -281,7 +281,6 @@ export function CheckoutFlow({
         <Card>
           <SignInPanel
             heading="Sign in to check out"
-            intro="We'll send a one-time code. Your bag stays as it is."
             onDone={async () => {
               // Stay here (owner, 2026-12-23: the bag popping open again was
               // one step too many). The order summary shows any change
@@ -315,10 +314,8 @@ export function CheckoutFlow({
           Pre-orders are for Insiders
         </h1>
         <p className="font-grotesk leading-[1.6]">
-          It&apos;s Insider week: pre-orders are open to Onwei Insiders only.
-          Apply to become an Insider, and once you&apos;re approved you can
-          order at your Insider price. Everyone else can pre-order when the next
-          lap opens.
+          Pre-orders are open to Insiders this week. Apply to join, or pre-order
+          when the next lap opens.
         </p>
         <Link
           href="/insiders"
@@ -337,7 +334,7 @@ export function CheckoutFlow({
           Pre-orders aren&apos;t open
         </h1>
         <p className="font-grotesk leading-[1.6]">
-          Checkout opens with the next pre-order lap or at launch.
+          They reopen with the next lap.
         </p>
         <Link
           href="/collection/all"
@@ -597,7 +594,7 @@ export function CheckoutFlow({
                 prefill={editingId ? undefined : cardPrefill}
                 note={
                   !editingId && cardPrefill
-                    ? "Filled in from your Insider card address. Check it and save."
+                    ? "Filled from your Insider card. Check and save."
                     : undefined
                 }
                 defaultName={account?.name}

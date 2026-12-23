@@ -43,20 +43,17 @@ const ERRORS: Record<string, string> = {
     "This email is already with us under a different mobile number.",
   UNKNOWN_INVITER: "That Insider number doesn't match. You can still apply.",
   CONSENT_REQUIRED: "Please refresh the page and try again.",
-  RATE_LIMITED: "Too many tries. Wait a few minutes and try again.",
-  INCORRECT_CODE: "That code isn't right. Check it and try again.",
-  EXPIRED: "That code has expired. Send a new one.",
-  NOT_FOUND: "Send yourself a code first.",
-  MAX_ATTEMPTS_EXCEEDED: "Too many wrong codes. Send a new one.",
-  PHONE_UNAVAILABLE:
-    "We can't send codes to mobiles right now. Try again in a little while.",
-  PHONE_OFF:
-    "We can't send codes to mobiles right now. Try again in a little while.",
-  SMS_SEND_FAILED: "The text didn't go through. Try WhatsApp instead.",
-  WHATSAPP_SEND_FAILED:
-    "The code didn't go through on WhatsApp or by text. Try again in a moment.",
+  RATE_LIMITED: "Too many attempts. Try again in a few minutes.",
+  INCORRECT_CODE: "Incorrect OTP. Try again.",
+  EXPIRED: "OTP expired. Resend OTP.",
+  NOT_FOUND: "Get an OTP first.",
+  MAX_ATTEMPTS_EXCEEDED: "Too many incorrect attempts. Resend OTP.",
+  PHONE_UNAVAILABLE: "Mobile OTP is unavailable. Try again soon.",
+  PHONE_OFF: "Mobile OTP is unavailable. Try again soon.",
+  SMS_SEND_FAILED: "Couldn't send SMS. Try WhatsApp.",
+  WHATSAPP_SEND_FAILED: "Couldn't send OTP. Try again in a moment.",
   OPEN_SIGNUP: "Joining is open again. Refresh the page to join.",
-  NETWORK: "Something went wrong. Check your connection and try again.",
+  NETWORK: "Something went wrong. Try again.",
 };
 
 const LABEL =
@@ -463,8 +460,8 @@ function JoinForm({
       {codeSent ? (
         <div className="flex flex-col gap-2">
           <label htmlFor={ids.code} className={LABEL}>
-            We sent a 6-digit code by{" "}
-            {codeSent === "WHATSAPP" ? "WhatsApp" : "SMS"} to your mobile
+            OTP sent by {codeSent === "WHATSAPP" ? "WhatsApp" : "SMS"} to your
+            mobile
           </label>
           <input
             id={ids.code}
@@ -488,7 +485,7 @@ function JoinForm({
             >
               {sendingVia
                 ? "Sending..."
-                : `Send it by ${codeSent === "WHATSAPP" ? "SMS" : "WhatsApp"} instead`}
+                : `Get OTP by ${codeSent === "WHATSAPP" ? "SMS" : "WhatsApp"}`}
             </button>
           ) : null}
         </div>
@@ -507,7 +504,7 @@ function JoinForm({
       ) : phoneWays.length === 2 ? (
         <div className="grid grid-cols-1 gap-2 desk:grid-cols-2">
           <button type="submit" disabled={working} className={CODE_BUTTON}>
-            {sendingVia === "WHATSAPP" ? "Sending..." : "Code on WhatsApp"}
+            {sendingVia === "WHATSAPP" ? "Sending..." : "OTP on WhatsApp"}
           </button>
           <button
             type="button"
@@ -515,7 +512,7 @@ function JoinForm({
             onClick={() => sendCode("SMS")}
             className={SECONDARY}
           >
-            {sendingVia === "SMS" ? "Sending..." : "Code by SMS"}
+            {sendingVia === "SMS" ? "Sending..." : "OTP by SMS"}
           </button>
         </div>
       ) : (
@@ -525,10 +522,10 @@ function JoinForm({
           className={CODE_BUTTON}
         >
           {phoneWays.length === 0
-            ? "Codes paused, try again soon"
+            ? "OTP unavailable, try again soon"
             : sendingVia
               ? "Sending..."
-              : "Send me a code"}
+              : "Get OTP"}
         </button>
       )}
     </form>

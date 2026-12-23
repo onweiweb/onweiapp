@@ -202,7 +202,7 @@ export function BagPay({
           // The full address, pinned by the pay buttons (owner, 2026-12-23:
           // name and city alone didn't say which address). A long street is
           // cut at two lines so the buttons stay in view.
-          <div className="flex items-start justify-between gap-3 font-grotesk text-[length:max(0.75rem,11px)] leading-[1.4] text-onwei-blue">
+          <div className="flex items-start justify-between gap-3 border-b border-onwei-blue/25 pb-2.5 font-grotesk text-[length:max(0.75rem,11px)] leading-[1.4] text-onwei-blue">
             <div className="min-w-0">
               <p className="text-[length:max(0.625rem,10px)] font-bold uppercase tracking-[0.06em]">
                 Delivering to
@@ -261,14 +261,13 @@ export function BagPay({
             >
               <path d="M3 8.5 6.5 12 13 4.5" />
             </svg>
-            Bag updated
+            Cart updated
           </p>
         ) : null}
 
         {signInFor ? (
           <div className="rise-short flex flex-col gap-2">
             <SignInPanel
-              intro="Enter your mobile or email for a one-time code. Your bag stays as it is."
               onDone={() => afterSignIn(signInFor.choice, signInFor.before)}
             />
             <button
