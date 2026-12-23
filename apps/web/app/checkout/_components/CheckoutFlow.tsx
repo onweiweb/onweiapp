@@ -13,6 +13,7 @@ import {
 import { CodeBox } from "@/_components/commerce/CartDrawer";
 import { SummaryThumb } from "@/_components/commerce/SummaryThumb";
 import { EdgeTab } from "@/_components/EdgeTab";
+import { MrpOff } from "@/_components/PriceTag";
 import { InsiderBox } from "@/_components/commerce/InsiderBox";
 import { useCart } from "@/_components/commerce/CartProvider";
 import { placeAndPay } from "@/_components/commerce/placeAndPay";
@@ -83,8 +84,18 @@ function Summary({ view }: { view: CartView }) {
                 </span>
               ) : null}
             </span>
-            <span className="font-grotesk text-[length:max(0.8125rem,11px)]">
-              {rupees(line.subtotal)}
+            {/* What this line costs after its discounts, the price before
+                them struck through and the % off, as in the bag (owner,
+                2026-12-23). The discounts are also listed in the totals. */}
+            <span className="flex shrink-0 flex-col items-end text-right font-grotesk text-[length:max(0.8125rem,11px)]">
+              {rupees(line.discount > 0 ? line.total : line.subtotal)}
+              {line.discount > 0 ? (
+                <MrpOff
+                  price={line.total}
+                  mrp={line.subtotal}
+                  className="text-[length:max(0.6875rem,10px)]"
+                />
+              ) : null}
             </span>
           </li>
         ))}

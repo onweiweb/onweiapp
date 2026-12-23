@@ -9,6 +9,13 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-23: One price style everywhere (not live yet)
+
+**For shoppers:** every price with something off now reads the same way: today's price, the MRP struck through, then
+the % off. That covers the comparison table's Price row (it read "₹3,633 (MRP ₹4,275)"), product cards, the bag's
+lines and "You'll also love", the checkout summary (it showed the price before offers), and the size picker that opens
+from a card. Order receipts and account pages keep the invoice layout (price times quantity, offers as their own lines).
+
 ## 2026-12-23: Same price everywhere (not live yet)
 
 **For shoppers:** the "Pick what fits you" comparison table (collection and product pages) showed the MRP while the

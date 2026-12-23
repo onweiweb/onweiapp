@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { ProductVariantProvider } from "../ProductVariantContext";
 import { ProductVariantPicker } from "../ProductVariantPicker";
-import { VariantPrice } from "../VariantPrice";
+import { VariantPrice, type PriceBlock } from "../VariantPrice";
+import { percentOff } from "../PriceTag";
 import { rupees } from "../../../lib/messages/commerce";
 import { useCart, type QuickChoice } from "./CartProvider";
 import {
@@ -96,6 +97,24 @@ function QuickPicker({
       rupees(variant.priceMinorUnits),
     ]),
   );
+  // Today's price, the MRP struck through and the % off, as on the product
+  // page (owner, 2026-12-23). The server sends today's price and the MRP.
+  const blocks: Record<string, PriceBlock> = Object.fromEntries(
+    choice.variants.map((variant) => {
+      const mrp = variant.compareAtPriceMinorUnits;
+      const off = percentOff(variant.priceMinorUnits, mrp);
+      return [
+        variant.id,
+        {
+          selling: rupees(variant.priceMinorUnits),
+          mrp: off && mrp ? rupees(mrp) : null,
+          percentOff: off,
+          insider: null,
+          insiderPercent: 0,
+        },
+      ];
+    }),
+  );
   // Start on an option that's actually in stock.
   const ordered = [
     ...choice.variants.filter((variant) => variant.inStock),
@@ -158,7 +177,7 @@ function QuickPicker({
           variants={ordered}
           formattedPrices={formattedPrices}
         >
-          <VariantPrice />
+          <VariantPrice blocks={blocks} />
           <ProductVariantPicker
             slug={choice.slug}
             productId={productId}

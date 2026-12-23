@@ -12,6 +12,7 @@ import { BagFooter, BagPay, BagScroll } from "./BagPay";
 import { looksLikeInsiderId } from "./SignInPanel";
 import { useCart } from "./CartProvider";
 import { QuickAddButton } from "./QuickAddButton";
+import { MrpOff, PriceTag } from "../PriceTag";
 import { ScrollArrows } from "../ScrollArrows";
 
 // Figma "Cart Drawer" (TgMpkXMC2QpghHlH6N63oV, 1217:3338 with items,
@@ -96,15 +97,18 @@ function Line({ line }: { line: CartLineView }) {
               </p>
             ) : null}
           </div>
-          {/* The price after discounts (Insider, lap, offers), with the
-              price before them struck through (owner, 2026-12-10). */}
+          {/* The price after discounts (Insider, lap, offers), then the
+              price before them struck through and the % off, as on the
+              cards (owner, 2026-12-10 and 2026-12-23). */}
           <p className="flex shrink-0 flex-col items-end text-right font-display text-[length:max(0.875rem,12px)] font-semibold text-onwei-blue">
-            {line.discount > 0 ? (
-              <span className="text-[length:max(0.75rem,11px)] font-medium text-onwei-blue/60 line-through">
-                {rupees(line.subtotal)}
-              </span>
-            ) : null}
             {rupees(line.discount > 0 ? line.total : line.subtotal)}
+            {line.discount > 0 ? (
+              <MrpOff
+                price={line.total}
+                mrp={line.subtotal}
+                className="text-[length:max(0.6875rem,10px)] font-medium"
+              />
+            ) : null}
           </p>
         </div>
         {line.issue ? (
@@ -225,7 +229,10 @@ function Recommendations({ excludeIds }: { excludeIds: string[] }) {
               {product.name}
             </p>
             <p className="font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue">
-              {rupees(product.priceRangeMinorUnits.min)}
+              <PriceTag
+                price={product.priceRangeMinorUnits.min}
+                mrp={product.mrpMinorUnits}
+              />
             </p>
             <QuickAddButton
               productId={product.id}

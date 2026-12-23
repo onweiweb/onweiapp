@@ -4,6 +4,7 @@ import { formatCurrency } from "@onwei/core";
 import type { ProductListItem } from "@onwei/core";
 import { ProductRating } from "./ProductRating";
 import { HighlightTags } from "./HighlightTags";
+import { MrpOff, percentOff } from "./PriceTag";
 import { QuickAddButton } from "./commerce/QuickAddButton";
 import { PickBadge } from "./PickBadge";
 
@@ -37,10 +38,6 @@ export function ProductCard({
   // Today's price after offers, with the MRP struck through and the % off
   // when an offer applies (owner, 2026-12-10).
   const mrp = product.mrpMinorUnits ?? null;
-  const percentOff =
-    mrp && mrp > product.priceRangeMinorUnits.min
-      ? Math.round(((mrp - product.priceRangeMinorUnits.min) / mrp) * 100)
-      : 0;
   const tags = product.highlightTags.slice(0, 3);
 
   return (
@@ -82,14 +79,9 @@ export function ProductCard({
                 {price}
               </p>
             </div>
-            {percentOff > 0 && mrp ? (
-              <p className="self-end text-[length:max(0.6875rem,10px)] normal-case">
-                <span className="text-onwei-blue/60 line-through">
-                  {formatCurrency(mrp, "INR", "en-IN", {
-                    dropZeroPaise: true,
-                  })}
-                </span>{" "}
-                <span className="font-semibold">{percentOff}% off</span>
+            {percentOff(product.priceRangeMinorUnits.min, mrp) > 0 ? (
+              <p className="self-end text-[length:max(0.6875rem,10px)]">
+                <MrpOff price={product.priceRangeMinorUnits.min} mrp={mrp} />
               </p>
             ) : null}
           </div>

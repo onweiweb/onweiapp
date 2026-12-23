@@ -1,7 +1,7 @@
 import Image from "@/_components/ScaledImage";
-import { formatCurrency } from "@onwei/core";
 import type { ComparisonProduct } from "@onwei/core";
 import { CtaLink } from "./CtaLink";
+import { PriceTag } from "./PriceTag";
 import { ScrollArrows } from "./ScrollArrows";
 
 // Figma PDP (frame "PDP_draft 2", node 759:3121 "Table" / "pick what fits
@@ -30,10 +30,6 @@ export function ComparisonTable({
   const written = products.every((p) => (p.compareRows?.length ?? 0) > 0);
   const rowsOf = (product: ComparisonProduct) =>
     written ? (product.compareRows ?? []) : product.specs;
-  const price = (product: ComparisonProduct) =>
-    formatCurrency(product.priceMinorUnits, "INR", "en-IN", {
-      dropZeroPaise: true,
-    });
 
   const rowLabels: string[] = written ? ["Price"] : [];
   for (const product of products) {
@@ -42,16 +38,19 @@ export function ComparisonTable({
     }
   }
   if (rowLabels.length === 0) return null;
-  const valueOf = (product: ComparisonProduct, label: string) =>
-    written && label === "Price"
-      ? product.mrpMinorUnits
-        ? `${price(product)} (MRP ${formatCurrency(product.mrpMinorUnits, "INR", "en-IN", { dropZeroPaise: true })})`
-        : price(product)
-      : rowsOf(product).find((spec) => spec.label === label)?.value;
+  // The Price row: today's price, the MRP struck through and the % off, as on
+  // the cards (owner, 2026-12-23: it read "₹3,633 (MRP ₹4,275)").
+  const valueOf = (
+    product: ComparisonProduct,
+    label: string,
+  ): React.ReactNode =>
+    written && label === "Price" ? (
+      <PriceTag price={product.priceMinorUnits} mrp={product.mrpMinorUnits} />
+    ) : (
+      rowsOf(product).find((spec) => spec.label === label)?.value
+    );
   const isCurrent = (product: ComparisonProduct) =>
     product.slug === currentSlug;
-  const money = (paise: number) =>
-    formatCurrency(paise, "INR", "en-IN", { dropZeroPaise: true });
 
   // Owner, 2026-12-10: one scroll area for photos and rows so every column
   // stays with its product; on phones the feature names stay pinned on the
@@ -123,24 +122,11 @@ export function ComparisonTable({
                   </p>
                   {/* Today's price with the MRP struck through and the % off,
                       as on the product cards (owner, 2026-12-23). */}
-                  <p className="flex flex-wrap items-baseline gap-x-1.5 font-display text-[length:max(0.75rem,11px)] font-medium text-onwei-blue">
-                    {money(product.priceMinorUnits)}
-                    {product.mrpMinorUnits &&
-                    product.mrpMinorUnits > product.priceMinorUnits ? (
-                      <span className="text-[length:max(0.6875rem,10px)]">
-                        <span className="text-onwei-blue/60 line-through">
-                          {money(product.mrpMinorUnits)}
-                        </span>{" "}
-                        <span className="font-semibold">
-                          {Math.round(
-                            ((product.mrpMinorUnits - product.priceMinorUnits) /
-                              product.mrpMinorUnits) *
-                              100,
-                          )}
-                          % off
-                        </span>
-                      </span>
-                    ) : null}
+                  <p className="font-display text-[length:max(0.75rem,11px)] font-medium text-onwei-blue">
+                    <PriceTag
+                      price={product.priceMinorUnits}
+                      mrp={product.mrpMinorUnits}
+                    />
                   </p>
                   {isCurrent(product) ? null : (
                     <CtaLink
