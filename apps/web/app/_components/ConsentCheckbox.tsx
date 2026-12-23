@@ -71,6 +71,7 @@ export function ConsentCheckbox({
   links = [],
   lead = "",
   required = false,
+  small = false,
   children,
 }: {
   checked: boolean;
@@ -82,6 +83,8 @@ export function ConsentCheckbox({
   lead?: string;
   /** Optional boxes (marketing) must never block the form. */
   required?: boolean;
+  /** Smaller box and text, for a one-line note (checkout offers). */
+  small?: boolean;
   /** Own wording instead of lead and links. */
   children?: React.ReactNode;
 }) {
@@ -95,13 +98,15 @@ export function ConsentCheckbox({
 
   return (
     <div
-      className={`flex items-start gap-3 font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.4] ${color}`}
+      className={`flex items-start font-grotesk leading-[1.4] ${small ? "gap-2 text-[length:max(0.75rem,11px)]" : "gap-3 text-[length:max(0.8125rem,11px)]"} ${color}`}
     >
       {/* Custom box: the native one cannot be restyled to match the pill
           inputs. The input stays a real checkbox (keyboard, screen readers,
           native required validation), the tick is a sibling svg shown by
           the peer-checked state. */}
-      <span className="relative mt-[0.0625rem] size-[1.25rem] shrink-0">
+      <span
+        className={`relative mt-[0.0625rem] shrink-0 ${small ? "size-[1rem]" : "size-[1.25rem]"}`}
+      >
         <input
           id={id}
           type="checkbox"

@@ -5,7 +5,7 @@ import type { AddressView, CartView } from "@onwei/core";
 import type { PaymentChoice } from "@onwei/core/payment-choice";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AddressForm,
   type AddressPrefill,
@@ -216,6 +216,11 @@ export function CheckoutFlow({
   );
   const [adding, setAdding] = useState(initialAddresses.length === 0);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // The open address form's save: the pay button saves it, then pays (one
+  // tap, owner 2026-12-23).
+  const saveAddressRef = useRef<(() => Promise<AddressView | null>) | null>(
+    null,
+  );
   // Order email: shown filled in with Edit; a box when there's none
   // (owner, 2026-12-10).
   const [email, setEmail] = useState(account?.contactEmail ?? "");
@@ -365,7 +370,7 @@ export function CheckoutFlow({
     );
   }
 
-  const address = addresses.find((a) => a.id === addressId) ?? null;
+  const addressNow = addresses.find((a) => a.id === addressId) ?? null;
   const preorder = view?.preorder ?? null;
   // One button per way to pay, as in the bag. Cash ways go when the PIN
   // can't take cash.
@@ -375,8 +380,10 @@ export function CheckoutFlow({
    * Checks the PIN can be delivered to (and takes cash on delivery). False
    * stops the payment with a message. One-page checkout (owner, 2026-12-10).
    */
-  async function checkPin(choice: Method): Promise<boolean> {
-    if (!address) return false;
+  async function checkPin(
+    choice: Method,
+    address: AddressView,
+  ): Promise<boolean> {
     setCheckingPin(true);
     const response = await fetch(
       `/api/checkout/pincode?pin=${encodeURIComponent(address.postalCode)}`,
@@ -404,11 +411,19 @@ export function CheckoutFlow({
   }
 
   async function place(choice: Method) {
-    if (!view || !address) return;
+    if (!view) return;
     setError(null);
     // The tapped button says it's working while the PIN is checked too.
     setPlacing(choice);
-    if (!(await checkPin(choice))) {
+    // An open address form is saved first; its own messages show if not.
+    const address = adding
+      ? ((await saveAddressRef.current?.()) ?? null)
+      : addressNow;
+    if (!address) {
+      setPlacing(null);
+      return;
+    }
+    if (!(await checkPin(choice, address))) {
       setPlacing(null);
       return;
     }
@@ -445,11 +460,18 @@ export function CheckoutFlow({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 max-desk:pb-80 desk:grid-cols-[1fr_27.5rem] desk:gap-14">
-      <div className="flex flex-col gap-6">
-        <CheckoutSteps current={1} />
-        <h1 className="font-display text-[length:max(2.5rem,30px)] font-bold uppercase leading-[0.95]">
-          {preorder ? "Pay for your pre-order" : "Checkout"}
+    <div className="grid grid-cols-1 gap-8 max-desk:pb-48 desk:grid-cols-[1fr_27.5rem] desk:gap-14">
+      <div className="flex flex-col gap-6 max-desk:gap-4">
+        {/* Phones: no steps bar and a one-line heading, so the form starts
+            higher (owner, 2026-12-23: too much scrolling). */}
+        <div className="max-desk:hidden">
+          <CheckoutSteps current={1} />
+        </div>
+        <h1 className="font-display text-[length:max(2.5rem,30px)] font-bold uppercase leading-[0.95] max-desk:text-[length:max(1.75rem,22px)]">
+          <span className="max-desk:hidden">
+            {preorder ? "Pay for your pre-order" : "Checkout"}
+          </span>
+          <span className="desk:hidden">Checkout</span>
         </h1>
 
         {error ? (
@@ -508,33 +530,31 @@ export function CheckoutFlow({
                 </button>
               </p>
             )}
-            {account?.phone ? (
-              <p className="font-grotesk text-[length:max(0.8125rem,11px)]">
-                {account.phone}
-              </p>
-            ) : null}
-            <button
-              type="button"
-              onClick={async () => {
-                await fetch("/api/auth/logout", { method: "POST" }).catch(
-                  () => null,
-                );
-                await Promise.all([refresh(), refreshSession()]);
-                router.refresh();
-              }}
-              className="w-fit font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
-            >
-              Not you? Sign out
-            </button>
+            <p className="font-grotesk text-[length:max(0.75rem,11px)]">
+              {account?.phone ? `Signed in as ${account.phone} · ` : ""}
+              <button
+                type="button"
+                onClick={async () => {
+                  await fetch("/api/auth/logout", { method: "POST" }).catch(
+                    () => null,
+                  );
+                  await Promise.all([refresh(), refreshSession()]);
+                  router.refresh();
+                }}
+                className="underline underline-offset-2"
+              >
+                {account?.phone ? "Sign out" : "Not you? Sign out"}
+              </button>
+            </p>
             {account?.whatsAppOffers ? null : (
               <div className="mt-2">
                 <ConsentCheckbox
                   required={false}
+                  small
                   checked={offers}
                   onChange={setOffers}
                 >
-                  Send me offers and news on WhatsApp. Reply STOP anytime to
-                  stop.
+                  Get WhatsApp offers. STOP to opt out.
                 </ConsentCheckbox>
               </div>
             )}
@@ -599,7 +619,9 @@ export function CheckoutFlow({
                 }
                 defaultName={account?.name}
                 defaultPhone={account?.phone ?? account?.contactPhone}
-                submitLabel={editingId ? "Save changes" : "Use this address"}
+                submitLabel="Save changes"
+                hideSubmit={!editingId}
+                saveRef={saveAddressRef}
                 onCancel={
                   addresses.length
                     ? () => {
@@ -635,13 +657,32 @@ export function CheckoutFlow({
           {/* Only when there's something to do (sign in, switch it on, a
               clash with a code); an applied Insider ID shows in the summary. */}
           {insiderApplied(view) ? null : <InsiderBox />}
+
+          {/* Phones: the pinned panel keeps only the buttons; their notes
+              and the terms sit here at the end. */}
+          <div className="flex flex-col gap-1 font-grotesk text-[length:max(0.6875rem,10px)] desk:hidden">
+            {ways
+              .filter((w) => w.note)
+              .map((w) => (
+                <p key={w.choice}>
+                  {w.label}: {w.note}
+                </p>
+              ))}
+            <p>
+              By placing your order you agree to our{" "}
+              <Link href="/terms" className="underline">
+                Terms
+              </Link>
+              . Prices include GST.
+            </p>
+          </div>
         </>
       </div>
 
       {/* Computers: the summary and Pay sit in the right column. Phones:
           both are pinned to the bottom like the bag, the summary folded
           under a round tab until opened (owner, 2026-12-11). */}
-      <div className="relative flex flex-col desk:sticky desk:top-6 desk:self-start max-desk:fixed max-desk:inset-x-0 max-desk:bottom-0 max-desk:z-30 max-desk:border-t max-desk:border-onwei-blue max-desk:bg-onwei-green max-desk:px-4 max-desk:pt-5 max-desk:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="relative flex flex-col desk:sticky desk:top-6 desk:self-start max-desk:fixed max-desk:inset-x-0 max-desk:bottom-0 max-desk:z-30 max-desk:border-t max-desk:border-onwei-blue max-desk:bg-onwei-green max-desk:px-4 max-desk:pt-4 max-desk:pb-[max(0.625rem,env(safe-area-inset-bottom))]">
         <EdgeTab
           pointing={summaryOpen ? "down" : "up"}
           label={summaryOpen ? "Hide order summary" : "Show order summary"}
@@ -674,14 +715,15 @@ export function CheckoutFlow({
             working={placing}
             disabled={
               checkingPin ||
-              adding ||
               !view?.canCheckout ||
-              !address ||
+              (!addressNow && !adding) ||
               !emailOk
             }
             onPay={place}
+            compactOnPhone
+            sideBySide
           />
-          <p className="font-grotesk text-[length:max(0.6875rem,10px)]">
+          <p className="font-grotesk text-[length:max(0.6875rem,10px)] max-desk:hidden">
             By placing your order you agree to our{" "}
             <Link href="/terms" className="underline">
               Terms

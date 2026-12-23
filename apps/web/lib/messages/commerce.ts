@@ -121,12 +121,12 @@ export const CHECKOUT_ERRORS: Record<string, string> = {
 };
 
 export const ADDRESS_FIELD_ERRORS: Record<string, string> = {
-  fullName: "Add the name we should deliver to.",
-  phone: "Add a 10-digit mobile number so the courier can reach you.",
-  line1: "Add your house or flat number and street.",
-  city: "Add your city or town.",
-  state: "Pick your state.",
-  postalCode: "PIN codes are 6 digits, like 400050.",
+  fullName: "Enter full name.",
+  phone: "Enter a 10-digit mobile number.",
+  line1: "Enter flat, house no. and building.",
+  city: "Enter city.",
+  state: "Select state.",
+  postalCode: "Enter a 6-digit pincode.",
 };
 
 export const ORDER_STATUS_LABELS: Record<string, string> = {

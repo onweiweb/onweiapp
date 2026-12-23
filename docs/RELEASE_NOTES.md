@@ -9,7 +9,26 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
-## 2026-12-23: Shorter, standard wording in sign-in, cart and checkout (not live yet)
+## 2026-12-23: Shorter checkout on phones, easier address entry, application answers in admin (not live yet)
+
+**For shoppers:** on phones checkout has a one-line heading (no steps bar), a smaller contact card, a one-line
+WhatsApp tick, and the pay notes and Terms line at the end of the page, so the pinned pay panel is just the buttons.
+Pay buttons sit side by side (way to pay in small type, amount under it); with part payment on, online takes the full
+first row. The address form follows the usual order: flat and building, area, then pincode, city and state together
+(one row on desktop), then name and mobile. A full pincode fills city and state, which stay editable; the only message
+is "We don't deliver to this pincode yet." Fields are checked as they're left, and the pay button saves a new address
+and pays in one tap.
+
+**For staff:** Insiders > Members has an Application column: View answers opens what the person said when they applied
+(activity, why they joined, session, gear idea, approval date). People who joined without applying say so. The Members
+CSV export now has these answers too. The Applications tab uses the standard filter bar and shows the date each
+application was approved or rejected.
+
+## 2026-12-23: Tidier pinned address in the cart (not live yet)
+
+**For shoppers:** "Delivering to" and Change share one row with a thin full-width line under them, above the address.
+
+## 2026-12-23: Shorter, standard wording in sign-in, cart and checkout
 
 **For shoppers:** sign-in uses the usual terms (Get OTP, Enter OTP, Verify, Resend OTP) with one plain label,
 "Please enter email, mobile number or Insider ID", and no extra sentence above it. Errors and notes in the cart and

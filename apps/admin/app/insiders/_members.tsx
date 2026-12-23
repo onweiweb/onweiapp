@@ -14,6 +14,7 @@ import {
 } from "./_memberFilters";
 import { webUrl } from "../api/insiders/_lib/insiderMail";
 import { CopyAddressLink } from "./_copyLinks";
+import { MemberAnswers } from "./_memberAnswers";
 import {
   AdminBadge,
   AdminButton,
@@ -147,6 +148,7 @@ export async function MembersTab({
               <AdminTableHeaderCell>Email</AdminTableHeaderCell>
               <AdminTableHeaderCell>Phone</AdminTableHeaderCell>
               <AdminTableHeaderCell>Fitness level</AdminTableHeaderCell>
+              <AdminTableHeaderCell>Application</AdminTableHeaderCell>
               <AdminTableHeaderCell>Came from</AdminTableHeaderCell>
               <AdminTableHeaderCell>Location</AdminTableHeaderCell>
               <AdminTableHeaderCell>Address link</AdminTableHeaderCell>
@@ -175,6 +177,20 @@ export async function MembersTab({
                   <AdminTableCell>{entry.email}</AdminTableCell>
                   <AdminTableCell>{entry.phone}</AdminTableCell>
                   <AdminTableCell>{entry.movementFlex ?? "-"}</AdminTableCell>
+                  <AdminTableCell>
+                    <MemberAnswers
+                      name={entry.fullName}
+                      answers={{
+                        activity: entry.activity,
+                        joinReasons: entry.joinReasons,
+                        sessionPick: entry.sessionPick,
+                        gearWish: entry.gearWish,
+                        approvedOn: entry.reviewedAt
+                          ? formatIstDate(entry.reviewedAt)
+                          : null,
+                      }}
+                    />
+                  </AdminTableCell>
                   <AdminTableCell>
                     {describeSource(entry)}
                     {entry.utmCampaign ? ` (${entry.utmCampaign})` : ""}

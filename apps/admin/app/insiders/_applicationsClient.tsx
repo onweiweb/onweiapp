@@ -285,6 +285,11 @@ export function ApplicationsList({
                         : "Waiting"}
                   </AdminBadge>
                 )}
+                {!canManage && r.reviewedAt ? (
+                  <p className="mt-1 text-xs text-onwei-blue/70">
+                    on {DATE.format(new Date(r.reviewedAt))}
+                  </p>
+                ) : null}
               </AdminTableCell>
             </AdminTableRow>
           ))}

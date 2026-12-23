@@ -13,6 +13,9 @@ const OTHER = `${BUTTON} border border-onwei-blue bg-onwei-white text-onwei-blue
 export interface PayWay {
   choice: PaymentChoice;
   label: string;
+  /** Side-by-side buttons: a small line, then the amount under it. */
+  title: string;
+  amount: string;
   note: string | null;
 }
 
@@ -34,12 +37,20 @@ export function payWaysFor(
   return [
     // Just the amount (owner, 2026-12-16): the cash buttons say "now" and
     // "on delivery", so this one needs no "online".
-    { choice: "RAZORPAY", label: `Pay ${rupees(total)}`, note: null },
+    {
+      choice: "RAZORPAY",
+      label: `Pay ${rupees(total)}`,
+      title: "Pay now",
+      amount: rupees(total),
+      note: null,
+    },
     ...(cashHere && cart.cash.partCod === null
       ? [
           {
             choice: "PART_COD" as const,
             label: `Pay ${rupees(partNow)} now, rest on delivery`,
+            title: "Part payment",
+            amount: `${rupees(partNow)} now`,
             note: `${rupees(partTotal - partNow)} in cash or UPI when it arrives`,
           },
         ]
@@ -49,6 +60,8 @@ export function payWaysFor(
           {
             choice: "COD" as const,
             label: `Cash on delivery - ${rupees(codTotal)}`,
+            title: "Cash on delivery",
+            amount: rupees(codTotal),
             note:
               terms.codFee > 0
                 ? `Includes a ${rupees(terms.codFee)} cash on delivery fee`
@@ -57,6 +70,20 @@ export function payWaysFor(
         ]
       : []),
   ];
+}
+
+/** Half-width button text: the way in small type, the amount under it. */
+function stacked(way: PayWay) {
+  return (
+    <span className="flex flex-col items-center gap-0.5">
+      <span className="text-[length:max(0.6875rem,10px)] tracking-[0.06em] opacity-80">
+        {way.title}
+      </span>
+      <span className="text-[length:max(1rem,14px)] tracking-normal">
+        {way.amount}
+      </span>
+    </span>
+  );
 }
 
 /**
@@ -73,6 +100,8 @@ export function PayWays({
   linkFor,
   onLeave,
   compact = false,
+  compactOnPhone = false,
+  sideBySide = false,
 }: {
   ways: PayWay[];
   /** The filled button (the shopper's earlier pick, else online). */
@@ -90,14 +119,32 @@ export function PayWays({
    * amounts are in the labels; the bag's totals show the rest.
    */
   compact?: boolean;
+  /**
+   * Checkout on phones (owner, 2026-12-23: the pinned panel took 40% of the
+   * screen): close together and without notes below 768px only; checkout
+   * shows the notes at the end of the page instead.
+   */
+  compactOnPhone?: boolean;
+  /**
+   * Checkout (owner, 2026-12-23): two buttons side by side, so the pinned
+   * panel stays one row. With three, online takes the full first row.
+   */
+  sideBySide?: boolean;
 }) {
   const filled = ways.some((w) => w.choice === primary) ? primary : "RAZORPAY";
   return (
-    <div className={`flex flex-col ${compact ? "gap-1.5" : "gap-2"}`}>
-      {ways.map((way) => {
-        const style = way.choice === filled ? MAIN : OTHER;
+    <div
+      className={`${sideBySide ? "grid grid-cols-2" : "flex flex-col"} ${compact ? "gap-1.5" : compactOnPhone ? "gap-2 max-desk:gap-1.5" : "gap-2"}`}
+    >
+      {ways.map((way, index) => {
+        // With three ways, online takes the full first row, on one line.
+        const wide = sideBySide && ways.length % 2 === 1 && index === 0;
+        const style = `${way.choice === filled ? MAIN : OTHER}${sideBySide && !wide ? " min-h-14 px-3 leading-[1.15]" : ""}`;
         return (
-          <div key={way.choice} className="flex flex-col gap-1">
+          <div
+            key={way.choice}
+            className={`flex min-w-0 flex-col gap-1 ${wide ? "col-span-2" : ""}`}
+          >
             {onPay ? (
               <button
                 type="button"
@@ -109,7 +156,9 @@ export function PayWays({
                   ? way.choice === "COD"
                     ? "Placing your order..."
                     : "Opening payment..."
-                  : way.label}
+                  : sideBySide && !wide
+                    ? stacked(way)
+                    : way.label}
               </button>
             ) : (
               <Link
@@ -130,7 +179,9 @@ export function PayWays({
               </Link>
             )}
             {way.note && !compact ? (
-              <p className="text-center font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/80">
+              <p
+                className={`text-center font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/80 ${compactOnPhone ? "max-desk:hidden" : ""}`}
+              >
                 {way.note}
               </p>
             ) : null}

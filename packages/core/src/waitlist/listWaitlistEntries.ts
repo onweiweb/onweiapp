@@ -112,6 +112,11 @@ function csvEscape(value: string): string {
   return value;
 }
 
+/** Typed by the public: a leading = + - @ would run as a spreadsheet formula. */
+function csvText(value: string): string {
+  return csvEscape(/^[=+\-@]/.test(value) ? `'${value}` : value);
+}
+
 /**
  * Full unpaginated export for the admin CSV download, fine at waitlist
  * scale (thousands, not millions, of rows before December). Revisit if this
@@ -142,9 +147,14 @@ export async function exportWaitlistEntriesToCsv(
     "Link content",
     "Submitted at (India time)",
     "Status",
+    "Fitness activity",
+    "Why they want to join",
+    "Session they picked",
+    "Gear they wish existed",
+    "Approved at (India time)",
   ];
   const rows = entries.map((entry) => [
-    csvEscape(entry.fullName),
+    csvText(entry.fullName),
     csvEscape(entry.email),
     csvEscape(entry.phone),
     entry.insiderCode ?? "",
@@ -160,6 +170,11 @@ export async function exportWaitlistEntriesToCsv(
     csvEscape(entry.utmContent ?? ""),
     istSheetDateTime(entry.submittedAt),
     entry.unsubscribedAt ? "Unsubscribed" : "Active",
+    csvText(entry.activity ?? ""),
+    csvText(entry.joinReasons.join("; ")),
+    csvText(entry.sessionPick ?? ""),
+    csvText(entry.gearWish ?? ""),
+    entry.reviewedAt ? istSheetDateTime(entry.reviewedAt) : "",
   ]);
 
   return [header, ...rows].map((row) => row.join(",")).join("\n");

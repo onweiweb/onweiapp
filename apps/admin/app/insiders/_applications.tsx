@@ -7,10 +7,12 @@ import { pageWindow, trimPage } from "../_lib/pagination";
 import {
   AdminButton,
   AdminCard,
-  AdminInput,
+  AdminFilterBar,
   AdminPager,
-  AdminSelect,
   EmptyState,
+  FilterDates,
+  FilterSearch,
+  FilterSelect,
 } from "../_components/ui";
 import { applicationFiltersFrom } from "./_applicationFilters";
 import { ApplicationsList, JoinModeSwitch } from "./_applicationsClient";
@@ -35,9 +37,17 @@ export async function ApplicationsTab({
     listApplications(filters, pageWindow(page)),
   ]);
   const { rows: shown, hasNext } = trimPage(rows);
+  const active = Boolean(
+    filters.status !== "APPLIED" ||
+    filters.activity ||
+    filters.reason ||
+    filters.from ||
+    filters.to ||
+    filters.search,
+  );
   const query = new URLSearchParams(
     Object.entries({
-      status: filters.status,
+      status: filters.status === "APPLIED" ? undefined : filters.status,
       activity: filters.activity,
       reason: filters.reason,
       from: filters.from,
@@ -55,62 +65,51 @@ export async function ApplicationsTab({
         <JoinModeSwitch mode={mode} canManage={canManage} />
       </AdminCard>
 
-      <form method="get" className="flex flex-wrap items-end gap-3">
-        <input type="hidden" name="tab" value="applications" />
-        <label className="flex flex-col gap-1.5 text-sm">
-          Show
-          <AdminSelect name="status" defaultValue={filters.status}>
-            <option value="APPLIED">Waiting ({waiting})</option>
-            <option value="APPROVED">Approved</option>
-            <option value="REJECTED">Rejected</option>
-          </AdminSelect>
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          Fitness activity
-          <AdminInput
-            name="activity"
-            defaultValue={filters.activity}
-            placeholder="e.g. pilates"
-            className="w-40"
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          Why they want to join
-          <AdminSelect name="reason" defaultValue={filters.reason ?? ""}>
-            <option value="">Any reason</option>
-            {JOIN_REASONS.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </AdminSelect>
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          Applied from
-          <AdminInput type="date" name="from" defaultValue={filters.from} />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          to
-          <AdminInput type="date" name="to" defaultValue={filters.to} />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
-          Name, email or phone
-          <AdminInput
-            type="search"
-            name="q"
-            defaultValue={filters.search}
-            className="w-52"
-          />
-        </label>
-        <AdminButton type="submit" variant="secondary">
-          Filter
-        </AdminButton>
-        <a href={`/api/insiders/applications/export?${query}`}>
-          <AdminButton type="button" variant="secondary">
-            Export as CSV
-          </AdminButton>
-        </a>
-      </form>
+      <AdminFilterBar
+        pathname="/insiders"
+        keep={{ tab: "applications" }}
+        active={active}
+        actions={
+          <a href={`/api/insiders/applications/export?${query}`}>
+            <AdminButton type="button" variant="secondary">
+              {active ? "Export these as CSV" : "Export as CSV"}
+            </AdminButton>
+          </a>
+        }
+      >
+        <FilterSelect
+          label="Show"
+          name="status"
+          allLabel={`Waiting (${waiting})`}
+          defaultValue={filters.status === "APPLIED" ? "" : filters.status}
+          options={[
+            { value: "APPROVED", label: "Approved" },
+            { value: "REJECTED", label: "Rejected" },
+          ]}
+        />
+        <FilterSearch
+          label="Fitness activity"
+          name="activity"
+          defaultValue={filters.activity}
+          placeholder="e.g. pilates"
+        />
+        <FilterSelect
+          label="Why they want to join"
+          name="reason"
+          allLabel="Any reason"
+          defaultValue={filters.reason}
+          options={JOIN_REASONS.map((r) => ({ value: r, label: r }))}
+        />
+        <FilterDates label="Applied" from={filters.from} to={filters.to} />
+        <FilterSearch
+          label="Name, email or phone"
+          defaultValue={filters.search}
+        />
+      </AdminFilterBar>
+      <p className="text-sm text-onwei-blue/70">
+        Approved people also move to Members, where View answers shows what they
+        told us.
+      </p>
 
       <p className="text-sm text-onwei-blue/70">{total} matching</p>
       {shown.length === 0 ? (

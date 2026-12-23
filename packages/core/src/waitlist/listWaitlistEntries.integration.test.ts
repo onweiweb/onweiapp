@@ -41,6 +41,11 @@ describe.skipIf(!process.env.DATABASE_URL)(
             movementFlex: 90,
             submittedAt: new Date("2026-12-01T06:00:00Z"),
             unsubscribedAt: new Date(),
+            activity: "Pilates",
+            joinReasons: ["Events access", "First access to drops"],
+            sessionPick: "6am",
+            gearWish: "=a pocket for keys",
+            reviewedAt: new Date("2026-12-02T06:00:00Z"),
           },
         }),
         prisma.waitlistEntry.create({
@@ -93,6 +98,25 @@ describe.skipIf(!process.env.DATABASE_URL)(
       const lines = csv.split("\n");
       expect(lines).toHaveLength(2);
       expect(lines[1]).toContain("High Mover");
+    });
+
+    it("shows and exports the application answers", async () => {
+      const { entries } = await listWaitlistEntries({
+        search: tag,
+        fitness: "high",
+      });
+      expect(entries[0]).toMatchObject({
+        activity: "Pilates",
+        joinReasons: ["Events access", "First access to drops"],
+        sessionPick: "6am",
+      });
+      const [header, row] = (
+        await exportWaitlistEntriesToCsv({ search: tag, fitness: "high" })
+      ).split("\n");
+      expect(header).toContain("Why they want to join");
+      expect(row).toContain("Pilates,Events access; First access to drops,6am");
+      // Typed by the public: never runs as a spreadsheet formula.
+      expect(row).toContain("'=a pocket for keys");
     });
   },
 );

@@ -202,11 +202,20 @@ export function BagPay({
           // The full address, pinned by the pay buttons (owner, 2026-12-23:
           // name and city alone didn't say which address). A long street is
           // cut at two lines so the buttons stay in view.
-          <div className="flex items-start justify-between gap-3 border-b border-onwei-blue/25 pb-2.5 font-grotesk text-[length:max(0.75rem,11px)] leading-[1.4] text-onwei-blue">
-            <div className="min-w-0">
+          <div className="flex flex-col gap-1.5 border-b border-onwei-blue/25 pb-2.5 font-grotesk text-[length:max(0.75rem,11px)] leading-[1.4] text-onwei-blue">
+            <div className="flex items-baseline justify-between gap-3 border-b border-onwei-blue/25 pb-1">
               <p className="text-[length:max(0.625rem,10px)] font-bold uppercase tracking-[0.06em]">
                 Delivering to
               </p>
+              <Link
+                href="/checkout"
+                onClick={onLeave}
+                className="shrink-0 underline underline-offset-2"
+              >
+                Change
+              </Link>
+            </div>
+            <div className="min-w-0">
               <p className="font-semibold">{ready.address.fullName}</p>
               <p className="line-clamp-2">
                 {ready.address.line1}
@@ -217,13 +226,6 @@ export function BagPay({
                 {ready.address.postalCode}
               </p>
             </div>
-            <Link
-              href="/checkout"
-              onClick={onLeave}
-              className="shrink-0 underline underline-offset-2"
-            >
-              Change
-            </Link>
           </div>
         ) : null}
 

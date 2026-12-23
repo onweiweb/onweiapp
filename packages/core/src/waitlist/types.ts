@@ -61,6 +61,13 @@ export interface WaitlistEntrySummary {
   codeEmailedAt: Date | null;
   /** Whether they have shared an address for the Insider card. */
   hasCardAddress: boolean;
+  /** Their Insider application answers (empty for people who joined without applying). */
+  activity: string | null;
+  joinReasons: string[];
+  sessionPick: string | null;
+  gearWish: string | null;
+  /** When staff approved the application, null if they joined straight away. */
+  reviewedAt: Date | null;
 }
 
 /** Insiders > Members filters. Every field is optional; unset means "any". */
