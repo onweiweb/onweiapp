@@ -9,6 +9,14 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-23: Pay from the bag without leaving it
+
+**For shoppers:** signed out, a pay button in the bag now asks for the one-time code right there, with no checkout
+page first (the Insider log-in box steps aside meanwhile). The code is checked as soon as the 6th digit is in (no
+Sign in tap). Then, with a saved address, the payment opens for the way they tapped; without one, checkout opens with
+only the address left and that way picked. If signing in changed the bag (saved items, the Insider price), the bag
+says so and they tap pay once more. Signing in on the checkout page no longer pops the bag open again.
+
 ## 2026-12-23: One price style everywhere (not live yet)
 
 **For shoppers:** every price with something off now reads the same way: today's price, the MRP struck through, then
