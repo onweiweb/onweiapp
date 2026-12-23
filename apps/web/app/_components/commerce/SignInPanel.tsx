@@ -308,13 +308,13 @@ export function SignInPanel({
             autoComplete="username"
             inputMode={phone && !insiderId ? "tel" : "email"}
             placeholder={
-              mode === "signIn"
-                ? "you@example.com, 98765 43210 or WEI1234"
-                : "you@example.com or 98765 43210"
+              mode === "signIn" ? "Email, Phone or WEI code" : "Email or Phone"
             }
             aria-invalid={Boolean(error)}
             aria-describedby={error ? `${contactId}-error` : undefined}
-            className={INPUT}
+            // Typed text stays 16px (smaller zooms the page on iPhones); the
+            // hint is smaller and plain (owner, 2026-12-23).
+            className={`${INPUT} placeholder:text-[length:max(0.8125rem,12px)]`}
           />
           <FieldError id={`${contactId}-error`} message={error ?? undefined} />
           {paused ? (
