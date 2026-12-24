@@ -16,7 +16,11 @@ import { MrpOff } from "@/_components/PriceTag";
 import { InsiderBox } from "@/_components/commerce/InsiderBox";
 import { useCart } from "@/_components/commerce/CartProvider";
 import { placeAndPay } from "@/_components/commerce/placeAndPay";
-import { PayWays, payWaysFor } from "@/_components/commerce/PayWays";
+import {
+  type PayWay,
+  PayWays,
+  payWaysFor,
+} from "@/_components/commerce/PayWays";
 import { SignInPanel } from "@/_components/commerce/SignInPanel";
 import { InsidersOnlyPopup } from "@/_components/preorder/InsidersOnlyPopup";
 import { track } from "../../../lib/analytics/track";
@@ -50,7 +54,7 @@ function insiderApplied(view: CartView | null): boolean {
   return Boolean(view?.insider && (view.insider.lap || view.insider.applied));
 }
 
-function Summary({ view }: { view: CartView }) {
+function Summary({ view, ways }: { view: CartView; ways: PayWay[] }) {
   const p = view.pricing;
   const row =
     "flex justify-between gap-3 font-grotesk text-[length:max(0.8125rem,11px)]";
@@ -169,6 +173,36 @@ function Summary({ view }: { view: CartView }) {
           {rupees(p.total)}
         </span>
       </div>
+      {/* The cash ways' split, said once here (owner, 2026-12-24: the
+          buttons carry only the amount now). */}
+      {ways
+        .filter((w) => w.split)
+        .map((w) => (
+          <dl
+            key={w.choice}
+            className="-mt-1 flex flex-col gap-1 rounded-[0.75rem] border border-onwei-blue/25 px-3 py-2"
+          >
+            <dt className="font-grotesk text-[length:max(0.6875rem,10px)] font-bold uppercase tracking-[0.04em]">
+              With {w.title}
+            </dt>
+            {w.split!.now > 0 ? (
+              <dd className={row}>
+                <span>Pay now</span>
+                <span>{rupees(w.split!.now)}</span>
+              </dd>
+            ) : null}
+            <dd className={`${row} font-bold`}>
+              <span>On delivery (cash or UPI)</span>
+              <span>{rupees(w.split!.onDelivery)}</span>
+            </dd>
+            {w.split!.fee > 0 ? (
+              <dd className="font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/70">
+                Includes a {rupees(w.split!.fee)}{" "}
+                {w.choice === "COD" ? "cash on delivery" : w.title} fee.
+              </dd>
+            ) : null}
+          </dl>
+        ))}
       {p.discountTotal + p.shippingSaved > 0 ? (
         <p className="rounded-[0.75rem] bg-onwei-green px-3 py-2 text-center font-grotesk text-[length:max(0.75rem,11px)]">
           You&apos;re saving {rupees(p.discountTotal + p.shippingSaved)} on this
@@ -177,9 +211,13 @@ function Summary({ view }: { view: CartView }) {
       ) : null}
       {/* When it arrives sits with the order, not the address (owner,
           2026-12-11). */}
-      <p className="font-grotesk text-[length:max(0.75rem,11px)]">
-        {deliveryLine(view.preorder ?? null)}
-      </p>
+      {/* Not when the ship date is already under the heading (owner,
+          2026-12-24: said twice). */}
+      {preorderShipLine(view.preorder ?? null) ? null : (
+        <p className="font-grotesk text-[length:max(0.75rem,11px)]">
+          {deliveryLine(view.preorder ?? null)}
+        </p>
+      )}
     </Card>
   );
 }
@@ -227,6 +265,8 @@ export function CheckoutFlow({
   const [email, setEmail] = useState(account?.contactEmail ?? "");
   const [editingEmail, setEditingEmail] = useState(!account?.contactEmail);
   const emailOk = /^\S+@\S+\.\S+$/.test(email.trim());
+  // Pay tapped without an email: say so by the field.
+  const [emailMissing, setEmailMissing] = useState(false);
   const [view, setView] = useState<CartView | null>(null);
   const [loaded, setLoaded] = useState(false);
   // The way being paid (one button per way, owner 2026-12-16).
@@ -412,6 +452,22 @@ export function CheckoutFlow({
   async function place(choice: Method) {
     if (!view) return;
     setError(null);
+    // The buttons stay ready (owner, 2026-12-24: grey buttons looked
+    // broken); a tap with something missing goes to it instead.
+    if (!emailOk) {
+      setEditingEmail(true);
+      setEmailMissing(true);
+      requestAnimationFrame(() => {
+        const field = document.getElementById("checkout-email");
+        field?.scrollIntoView({ block: "center", behavior: "smooth" });
+        field?.focus({ preventScroll: true });
+      });
+      return;
+    }
+    if (!adding && !addressNow) {
+      setAdding(true);
+      return;
+    }
     // The tapped button says it's working while the PIN is checked too.
     setPlacing(choice);
     // An open address form is saved first; its own messages show if not.
@@ -519,6 +575,13 @@ export function CheckoutFlow({
                 {email && !emailOk ? (
                   <p className="font-grotesk text-[length:max(0.75rem,11px)] text-[#b91c1c]">
                     That email doesn&apos;t look right.
+                  </p>
+                ) : emailMissing && !email.trim() ? (
+                  <p
+                    role="alert"
+                    className="font-grotesk text-[length:max(0.75rem,11px)] text-[#b91c1c]"
+                  >
+                    Enter your email.
                   </p>
                 ) : null}
               </div>
@@ -646,16 +709,10 @@ export function CheckoutFlow({
               off, or a code gave more); applied shows in the summary. */}
           {insiderApplied(view) ? null : <InsiderBox />}
 
-          {/* Phones: the pinned panel keeps only the buttons; their notes
-              and the terms sit here at the end. */}
+          {/* Phones: the pinned panel keeps only the buttons; the terms sit
+              here at the end. The buttons' notes aren't repeated (owner,
+              2026-12-24): each button carries its amount. */}
           <div className="flex flex-col gap-1 font-grotesk text-[length:max(0.6875rem,10px)] desk:hidden">
-            {ways
-              .filter((w) => w.note)
-              .map((w) => (
-                <p key={w.choice}>
-                  {w.label}: {w.note}
-                </p>
-              ))}
             <p>
               By placing your order you agree to our{" "}
               <Link href="/terms" className="underline">
@@ -686,7 +743,7 @@ export function CheckoutFlow({
           }
         >
           {view ? (
-            <Summary view={view} />
+            <Summary view={view} ways={ways} />
           ) : (
             <Card>
               <p className="font-grotesk">Loading your bag...</p>
@@ -701,12 +758,7 @@ export function CheckoutFlow({
             ways={ways}
             primary={initialMethod}
             working={placing}
-            disabled={
-              checkingPin ||
-              !view?.canCheckout ||
-              (!addressNow && !adding) ||
-              !emailOk
-            }
+            disabled={checkingPin || !view?.canCheckout}
             onPay={place}
             compactOnPhone
             sideBySide

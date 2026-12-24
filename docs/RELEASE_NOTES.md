@@ -9,7 +9,20 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
-## 2026-12-24: No Insider prompts on product, cart and checkout; one contact and address box (not live yet)
+## 2026-12-24: Cart has one Checkout button, payment picked at checkout
+
+**For shoppers:** the cart's pay buttons are replaced by one Checkout button, with a small line under it for the cash
+way that's on for the bag ("Cash on delivery available", or "Partial COD: ₹199 now, rest on delivery" when only part payment
+is on). The way to pay is picked once, at checkout. Signed out, Checkout asks for the OTP in the cart, then opens
+checkout (an Insider first sees "Yay! Your Insider perks are added 🥳"). The cart no longer shows the delivery address.
+At checkout the pay buttons are always in full colour; tapping one with something missing goes to that field and says
+what's needed (for example "Enter your email."). On phones the "Pay ₹199 now, rest on delivery: ..." note at the end of
+checkout is gone, and so are the notes under the pay buttons on computers; only the Terms line stays. The cart says
+"Partial COD: ₹199 now, rest on delivery" and the checkout button "Partial COD, ₹199 now". The order summary shows the
+split once ("With Partial COD: Pay now ₹199, On delivery (cash or UPI) ₹X"). The ship date shows only under the
+heading, not again in the summary.
+
+## 2026-12-24: No Insider prompts on product, cart and checkout; one contact and address box
 
 **For shoppers:** the product page shows today's price, MRP and % off only (no Insider price or "Be an Insider").
 The cart and checkout no longer show the "Insider? Log in to grab your Insider discount." box, signed in or not;

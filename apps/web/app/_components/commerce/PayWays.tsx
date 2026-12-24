@@ -2,7 +2,6 @@
 
 import type { CartView } from "@onwei/core";
 import type { PaymentChoice } from "@onwei/core/payment-choice";
-import Link from "next/link";
 import { rupees } from "../../../lib/messages/commerce";
 
 const BUTTON =
@@ -16,7 +15,8 @@ export interface PayWay {
   /** Side-by-side buttons: a small line, then the amount under it. */
   title: string;
   amount: string;
-  note: string | null;
+  /** Cash ways: what's paid now and at the door, for the order summary. */
+  split?: { now: number; onDelivery: number; fee: number };
 }
 
 /**
@@ -42,16 +42,19 @@ export function payWaysFor(
       label: `Pay ${rupees(total)}`,
       title: "Pay now",
       amount: rupees(total),
-      note: null,
     },
     ...(cashHere && cart.cash.partCod === null
       ? [
           {
             choice: "PART_COD" as const,
             label: `Pay ${rupees(partNow)} now, rest on delivery`,
-            title: "Part payment",
+            title: "Partial COD",
             amount: `${rupees(partNow)} now`,
-            note: `${rupees(partTotal - partNow)} in cash or UPI when it arrives`,
+            split: {
+              now: partNow,
+              onDelivery: partTotal - partNow,
+              fee: terms.partCodFee,
+            },
           },
         ]
       : []),
@@ -62,10 +65,7 @@ export function payWaysFor(
             label: `Cash on delivery - ${rupees(codTotal)}`,
             title: "Cash on delivery",
             amount: rupees(codTotal),
-            note:
-              terms.codFee > 0
-                ? `Includes a ${rupees(terms.codFee)} cash on delivery fee`
-                : null,
+            split: { now: 0, onDelivery: codTotal, fee: terms.codFee },
           },
         ]
       : []),
@@ -87,9 +87,9 @@ function stacked(way: PayWay) {
 }
 
 /**
- * One button per way to pay (owner, 2026-12-16: buttons, not a choice to
- * tick first), shared by the bag and checkout. `onPay` places the order;
- * without it each button links to checkout with that way picked.
+ * One button per way to pay at checkout (owner, 2026-12-16: buttons, not a
+ * choice to tick first). `onPay` places the order. The bag has one Checkout
+ * button instead (owner, 2026-12-24).
  */
 export function PayWays({
   ways,
@@ -97,32 +97,20 @@ export function PayWays({
   onPay,
   working,
   disabled,
-  linkFor,
-  onLeave,
-  compact = false,
   compactOnPhone = false,
   sideBySide = false,
 }: {
   ways: PayWay[];
   /** The filled button (the shopper's earlier pick, else online). */
   primary?: PaymentChoice;
-  onPay?: (choice: PaymentChoice) => void;
+  onPay: (choice: PaymentChoice) => void;
   /** The way whose payment is being opened. */
   working: PaymentChoice | null;
   disabled: boolean;
-  /** Without onPay: where each button goes. */
-  linkFor?: (choice: PaymentChoice) => string;
-  onLeave?: () => void;
-  /**
-   * The bag's pinned buttons (client feedback 2026-12-22): closer together and
-   * without the small notes, so they take little of a phone screen. The
-   * amounts are in the labels; the bag's totals show the rest.
-   */
-  compact?: boolean;
   /**
    * Checkout on phones (owner, 2026-12-23: the pinned panel took 40% of the
-   * screen): close together and without notes below 768px only; checkout
-   * shows the notes at the end of the page instead.
+   * screen): closer together below 768px. No notes under the buttons
+   * anywhere (owner, 2026-12-24): each button carries its amount.
    */
   compactOnPhone?: boolean;
   /**
@@ -134,7 +122,7 @@ export function PayWays({
   const filled = ways.some((w) => w.choice === primary) ? primary : "RAZORPAY";
   return (
     <div
-      className={`${sideBySide ? "grid grid-cols-2" : "flex flex-col"} ${compact ? "gap-1.5" : compactOnPhone ? "gap-2 max-desk:gap-1.5" : "gap-2"}`}
+      className={`${sideBySide ? "grid grid-cols-2" : "flex flex-col"} ${compactOnPhone ? "gap-2 max-desk:gap-1.5" : "gap-2"}`}
     >
       {ways.map((way, index) => {
         // With three ways, online takes the full first row, on one line.
@@ -145,46 +133,20 @@ export function PayWays({
             key={way.choice}
             className={`flex min-w-0 flex-col gap-1 ${wide ? "col-span-2" : ""}`}
           >
-            {onPay ? (
-              <button
-                type="button"
-                disabled={disabled || working !== null}
-                onClick={() => onPay(way.choice)}
-                className={style}
-              >
-                {working === way.choice
-                  ? way.choice === "COD"
-                    ? "Placing your order..."
-                    : "Opening payment..."
-                  : sideBySide && !wide
-                    ? stacked(way)
-                    : way.label}
-              </button>
-            ) : (
-              <Link
-                href={linkFor?.(way.choice) ?? "/checkout"}
-                aria-disabled={disabled}
-                data-no-loader={disabled ? "" : undefined}
-                onClick={(event) => {
-                  // Wait for the new total before leaving.
-                  if (disabled) {
-                    event.preventDefault();
-                    return;
-                  }
-                  onLeave?.();
-                }}
-                className={style}
-              >
-                {way.label}
-              </Link>
-            )}
-            {way.note && !compact ? (
-              <p
-                className={`text-center font-grotesk text-[length:max(0.6875rem,10px)] text-onwei-blue/80 ${compactOnPhone ? "max-desk:hidden" : ""}`}
-              >
-                {way.note}
-              </p>
-            ) : null}
+            <button
+              type="button"
+              disabled={disabled || working !== null}
+              onClick={() => onPay(way.choice)}
+              className={style}
+            >
+              {working === way.choice
+                ? way.choice === "COD"
+                  ? "Placing your order..."
+                  : "Opening payment..."
+                : sideBySide && !wide
+                  ? stacked(way)
+                  : way.label}
+            </button>
           </div>
         );
       })}

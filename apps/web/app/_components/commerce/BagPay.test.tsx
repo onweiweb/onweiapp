@@ -35,13 +35,6 @@ vi.mock("../../../lib/analytics/track", () => ({ track: vi.fn() }));
 vi.mock("../../../lib/analytics/metaPixel", () => ({
   metaTrackWithServer: vi.fn(),
 }));
-const placeAndPay = vi.fn<
-  (input: { method: string; addressId: string }) => Promise<{ ok: boolean }>
->(async () => ({ ok: true }));
-vi.mock("./placeAndPay", () => ({
-  placeAndPay: (input: { method: string; addressId: string }) =>
-    placeAndPay(input),
-}));
 // The real code box is tested in SignInPanel.test; here a button stands in
 // for "the code was right".
 vi.mock("./SignInPanel", () => ({
@@ -64,33 +57,20 @@ const bag = (total: number, itemCount = 1) =>
     cashTerms: { codFee: 0, partCodFee: 0, partCodAdvance: 50000 },
   }) as unknown as CartView;
 
-const address = {
-  id: "addr1",
-  fullName: "Test",
-  phone: "9999999999",
-  line1: "1 Road",
-  line2: null,
-  city: "Pune",
-  state: "MH",
-  postalCode: "411001",
-};
-
-function serve(after: { saved: boolean; cart: CartView }) {
+function serve(after: CartView) {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) => {
-      const body = url.startsWith("/api/checkout/quick")
-        ? after.saved
-          ? { ok: true, address, email: "a@b.co", name: "Test", phone: null }
-          : { ok: true, address: null, email: null, name: null, phone: null }
-        : { ok: true, cart: after.cart };
-      return new Response(JSON.stringify(body), { status: 200 });
-    }),
+    vi.fn(
+      async () =>
+        new Response(JSON.stringify({ ok: true, cart: after }), {
+          status: 200,
+        }),
+    ),
   );
 }
 
-async function tapThenSignIn(button: RegExp) {
-  fireEvent.click(screen.getByRole("button", { name: button }));
+async function checkoutThenSignIn() {
+  fireEvent.click(screen.getByRole("button", { name: /^checkout$/i }));
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "code ok" }));
   });
@@ -99,65 +79,66 @@ async function tapThenSignIn(button: RegExp) {
 
 beforeEach(() => {
   push.mockClear();
-  placeAndPay.mockClear();
 });
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-describe("BagPay, signed out", () => {
-  it("asks for the code in the bag, then opens the payment for the way tapped", async () => {
-    serve({ saved: true, cart: bag(400000) });
-    render(
-      <BagPay cart={bag(400000)} onLeave={vi.fn()} details={() => null} />,
-    );
-    await tapThenSignIn(/cash on delivery/i);
-    expect(push).not.toHaveBeenCalled();
-    expect(placeAndPay).toHaveBeenCalledTimes(1);
-    expect(placeAndPay.mock.calls[0]![0]).toMatchObject({
-      method: "COD",
-      addressId: "addr1",
-    });
+describe("BagPay, one Checkout button (owner, 2026-12-24)", () => {
+  it("has no pay buttons, and says part payment is on", () => {
+    const partOnly = {
+      ...bag(400000),
+      cash: { cod: "OFF", partCod: null },
+    } as unknown as CartView;
+    render(<BagPay cart={partOnly} onLeave={vi.fn()} details={() => null} />);
+    expect(screen.queryByRole("button", { name: /pay/i })).toBeNull();
+    expect(
+      screen.getByText("Partial COD: ₹500 now, rest on delivery"),
+    ).toBeTruthy();
   });
 
-  it("goes to checkout with that way picked when there's no saved address", async () => {
-    serve({ saved: false, cart: bag(400000) });
-    render(
-      <BagPay cart={bag(400000)} onLeave={vi.fn()} details={() => null} />,
-    );
-    await tapThenSignIn(/now, rest on delivery/i);
-    expect(placeAndPay).not.toHaveBeenCalled();
-    expect(push).toHaveBeenCalledWith("/checkout?pay=part");
+  it("says cash on delivery when it's on, and nothing when no cash way is", () => {
+    const codOn = {
+      ...bag(400000),
+      cash: { cod: null, partCod: "OFF" },
+    } as unknown as CartView;
+    render(<BagPay cart={codOn} onLeave={vi.fn()} details={() => null} />);
+    expect(screen.getByText("Cash on delivery available")).toBeTruthy();
+    cleanup();
+    const noCash = {
+      ...bag(400000),
+      cash: { cod: "OFF", partCod: "OFF" },
+    } as unknown as CartView;
+    render(<BagPay cart={noCash} onLeave={vi.fn()} details={() => null} />);
+    expect(screen.queryByText(/delivery/i)).toBeNull();
   });
 
-  it("stops for a look when signing in changed the bag", async () => {
-    serve({ saved: true, cart: bag(360000) });
+  it("asks for the OTP in the bag, then opens checkout", async () => {
+    serve(bag(400000));
+    const onLeave = vi.fn();
     render(
-      <BagPay cart={bag(400000)} onLeave={vi.fn()} details={() => null} />,
+      <BagPay cart={bag(400000)} onLeave={onLeave} details={() => null} />,
     );
-    await tapThenSignIn(/^pay ₹4,000$/i);
-    expect(placeAndPay).not.toHaveBeenCalled();
-    expect(push).not.toHaveBeenCalled();
-    // Not an Insider (saved items, say): no pill (owner, 2026-12-24).
+    await checkoutThenSignIn();
+    expect(onLeave).toHaveBeenCalled();
+    expect(push).toHaveBeenCalledWith("/checkout");
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("cheers an Insider whose perks came with signing in", async () => {
+  it("stays to cheer an Insider whose perks came with signing in", async () => {
     serve({
-      saved: true,
-      cart: {
-        ...bag(360000),
-        insider: { applied: true },
-      } as unknown as CartView,
-    });
+      ...bag(360000),
+      insider: { applied: true },
+    } as unknown as CartView);
     render(
       <BagPay cart={bag(400000)} onLeave={vi.fn()} details={() => null} />,
     );
-    await tapThenSignIn(/^pay ₹4,000$/i);
-    expect(placeAndPay).not.toHaveBeenCalled();
+    await checkoutThenSignIn();
+    expect(push).not.toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toMatch(
       /Yay! Your Insider perks are added/,
     );
+    expect(screen.getByRole("button", { name: /^checkout$/i })).toBeTruthy();
   });
 });
