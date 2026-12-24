@@ -1,11 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ProductVariantDTO } from "@onwei/core";
 
-const track = vi.fn();
-vi.mock("../../lib/analytics/track", () => ({
-  track: (...args: unknown[]) => track(...args),
-}));
 let session: { signedIn: boolean; insider?: { code: string } | null } | null =
   null;
 vi.mock("./commerce/CartProvider", () => ({ useCart: () => ({ session }) }));
@@ -32,34 +28,25 @@ const withInsider: PriceBlock = {
   insiderNote: "extra 5% off for Onwei Insiders",
 };
 
-describe("VariantPrice, Be an Insider", () => {
+describe("VariantPrice, no Insider lines (owner, 2026-12-24)", () => {
   afterEach(() => {
     cleanup();
-    track.mockReset();
     session = null;
   });
 
-  it("links shoppers to the Insiders page next to the Insider price", () => {
+  it("shows today's price, MRP and % off, with no Insider price or join link", () => {
     show(withInsider);
-    const link = screen.getByRole("link", { name: /be an insider/i });
-    expect(link.getAttribute("href")).toBe("/insiders");
-    fireEvent.click(link);
-    expect(track).toHaveBeenCalledWith("insider_join_clicked", {
-      from: "product_price",
-    });
-    // The tax line stays.
+    expect(screen.getByText("₹3,633")).toBeTruthy();
+    expect(screen.getByText("MRP ₹4,275")).toBeTruthy();
+    expect(screen.getByText("15% off")).toBeTruthy();
+    expect(screen.queryByText(/insider/i)).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
     expect(screen.getByText("Inclusive of all taxes")).toBeTruthy();
   });
 
-  it("tells a signed-in Insider the price is theirs instead", () => {
+  it("shows no Insider line to a signed-in Insider either", () => {
     session = { signedIn: true, insider: { code: "WEI1234" } };
     show(withInsider);
-    expect(screen.queryByRole("link", { name: /be an insider/i })).toBeNull();
-    expect(screen.getByText(/yours/i)).toBeTruthy();
-  });
-
-  it("shows nothing about joining when there's no Insider price", () => {
-    show({ ...withInsider, insider: null, insiderNote: null });
-    expect(screen.queryByRole("link", { name: /be an insider/i })).toBeNull();
+    expect(screen.queryByText(/insider|yours/i)).toBeNull();
   });
 });

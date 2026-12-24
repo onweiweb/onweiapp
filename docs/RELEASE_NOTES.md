@@ -9,7 +9,21 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
-## 2026-12-23: Shorter checkout on phones, easier address entry, application answers in admin (not live yet)
+## 2026-12-24: No Insider prompts on product, cart and checkout; one contact and address box (not live yet)
+
+**For shoppers:** the product page shows today's price, MRP and % off only (no Insider price or "Be an Insider").
+The cart and checkout no longer show the "Insider? Log in to grab your Insider discount." box, signed in or not;
+tapping Pay already asks to sign in, and an Insider's discount applies on its own. A signed-in Insider still sees their
+code ticked (or why it isn't used on this order). Checkout has one "Contact & details" box (email, sign out, address,
+Add a new address), no WhatsApp offers tick, and a line under the heading: "Pre-orders start shipping after 14th
+January." (from the campaign's expected ship date in admin; no line when it's empty). The Insiders pop-up now reads
+"Insiders get VIP perks and fun surprises from us." Signing in from the cart: an Insider sees
+"Yay! Your Insider perks are added 🥳" above Pay; anyone else gets no "Cart updated" pill. Item prices in the cart and
+checkout show to the rupee (an order discount split across items had shown paise, like ₹6,379.34; totals unchanged).
+
+**Before it goes live:** check the active pre-order campaign in admin has its expected ship date set to 14 January.
+
+## 2026-12-23: Shorter checkout on phones, easier address entry, application answers in admin
 
 **For shoppers:** on phones checkout has a one-line heading (no steps bar), a smaller contact card, a one-line
 WhatsApp tick, and the pay notes and Terms line at the end of the page, so the pinned pay panel is just the buttons.
@@ -24,7 +38,7 @@ and pays in one tap.
 CSV export now has these answers too. The Applications tab uses the standard filter bar and shows the date each
 application was approved or rejected.
 
-## 2026-12-23: Tidier pinned address in the cart (not live yet)
+## 2026-12-23: Tidier pinned address in the cart
 
 **For shoppers:** "Delivering to" and Change share one row with a thin full-width line under them, above the address.
 

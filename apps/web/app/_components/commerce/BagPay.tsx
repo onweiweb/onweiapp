@@ -84,8 +84,9 @@ export function BagPay({
     before: CartView;
   } | null>(null);
   // Signing in changed the bag (saved items, the Insider price): they look
-  // at it before paying.
-  const [changed, setChanged] = useState(false);
+  // at it before paying. Only an Insider's new price gets a word (owner,
+  // 2026-12-24); other changes just show in the bag.
+  const [perks, setPerks] = useState(false);
   // Back from the sign-in: the pay buttons ease back in.
   const [cameBack, setCameBack] = useState(false);
 
@@ -117,7 +118,7 @@ export function BagPay({
     const address = saved.address;
     const email = saved.email;
     setWorking(chosen);
-    setChanged(false);
+    setPerks(false);
     setError(null);
     // The bag priced for this payment (its fee), as checkout does.
     const priced = (await fetch(`/api/cart?payment=${chosen}`)
@@ -186,7 +187,7 @@ export function BagPay({
       priced.pricing.total - priced.pricing.codFee ===
         before.pricing.total - before.pricing.codFee;
     if (!same) {
-      setChanged(true);
+      setPerks(Boolean(priced.insider?.applied && !before.insider?.applied));
       return;
     }
     if (!saved?.address || !saved.email) return goToCheckout(chosen);
@@ -245,11 +246,11 @@ export function BagPay({
           </p>
         ) : null}
 
-        {changed ? (
+        {perks ? (
           // A small pill, not a message (owner, 2026-12-23).
           <p
             role="status"
-            className="ui-pop flex items-center gap-1.5 self-start rounded-full bg-onwei-green px-3 py-1 font-grotesk text-[length:max(0.6875rem,10px)] font-semibold uppercase tracking-[0.04em] text-onwei-blue"
+            className="ui-pop flex items-center gap-1.5 self-start rounded-full bg-onwei-green px-3 py-1 font-grotesk text-[length:max(0.75rem,11px)] font-semibold text-onwei-blue"
           >
             <svg
               aria-hidden
@@ -263,7 +264,7 @@ export function BagPay({
             >
               <path d="M3 8.5 6.5 12 13 4.5" />
             </svg>
-            Cart updated
+            Yay! Your Insider perks are added <span aria-hidden>🥳</span>
           </p>
         ) : null}
 

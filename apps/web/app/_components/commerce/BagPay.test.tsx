@@ -139,6 +139,25 @@ describe("BagPay, signed out", () => {
     await tapThenSignIn(/^pay ₹4,000$/i);
     expect(placeAndPay).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toMatch(/Cart updated/);
+    // Not an Insider (saved items, say): no pill (owner, 2026-12-24).
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("cheers an Insider whose perks came with signing in", async () => {
+    serve({
+      saved: true,
+      cart: {
+        ...bag(360000),
+        insider: { applied: true },
+      } as unknown as CartView,
+    });
+    render(
+      <BagPay cart={bag(400000)} onLeave={vi.fn()} details={() => null} />,
+    );
+    await tapThenSignIn(/^pay ₹4,000$/i);
+    expect(placeAndPay).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toMatch(
+      /Yay! Your Insider perks are added/,
+    );
   });
 });

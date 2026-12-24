@@ -6,7 +6,11 @@ type PreorderGift = CartPreorder["gifts"][number];
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { ProductImage } from "@/_components/ProductImage";
-import { codeMessage, rupees } from "../../../lib/messages/commerce";
+import {
+  codeMessage,
+  lineRupees,
+  rupees,
+} from "../../../lib/messages/commerce";
 import { InsiderBox } from "./InsiderBox";
 import { BagFooter, BagPay, BagScroll } from "./BagPay";
 import { looksLikeInsiderId } from "./SignInPanel";
@@ -101,7 +105,7 @@ function Line({ line }: { line: CartLineView }) {
               price before them struck through and the % off, as on the
               cards (owner, 2026-12-10 and 2026-12-23). */}
           <p className="flex shrink-0 flex-col items-end text-right font-display text-[length:max(0.875rem,12px)] font-semibold text-onwei-blue">
-            {rupees(line.discount > 0 ? line.total : line.subtotal)}
+            {lineRupees(line.discount > 0 ? line.total : line.subtotal)}
             {line.discount > 0 ? (
               <MrpOff
                 price={line.total}

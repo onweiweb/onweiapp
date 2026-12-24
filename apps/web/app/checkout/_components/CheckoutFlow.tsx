@@ -1,6 +1,5 @@
 "use client";
 
-import { ConsentCheckbox } from "@/_components/ConsentCheckbox";
 import type { AddressView, CartView } from "@onwei/core";
 import type { PaymentChoice } from "@onwei/core/payment-choice";
 import Link from "next/link";
@@ -26,6 +25,8 @@ import { metaTrackWithServer } from "../../../lib/analytics/metaPixel";
 import {
   CHECKOUT_ERRORS,
   deliveryLine,
+  preorderShipLine,
+  lineRupees,
   rupees,
 } from "../../../lib/messages/commerce";
 import { Card, CheckoutSteps } from "./parts";
@@ -88,7 +89,7 @@ function Summary({ view }: { view: CartView }) {
                 them struck through and the % off, as in the bag (owner,
                 2026-12-23). The discounts are also listed in the totals. */}
             <span className="flex shrink-0 flex-col items-end text-right font-grotesk text-[length:max(0.8125rem,11px)]">
-              {rupees(line.discount > 0 ? line.total : line.subtotal)}
+              {lineRupees(line.discount > 0 ? line.total : line.subtotal)}
               {line.discount > 0 ? (
                 <MrpOff
                   price={line.total}
@@ -230,8 +231,6 @@ export function CheckoutFlow({
   const [loaded, setLoaded] = useState(false);
   // The way being paid (one button per way, owner 2026-12-16).
   const [placing, setPlacing] = useState<Method | null>(null);
-  // Optional and never ticked for them (DPDP): marketing on WhatsApp.
-  const [offers, setOffers] = useState(false);
   // Phones: the order summary at the bottom starts folded.
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -441,7 +440,6 @@ export function CheckoutFlow({
       addressId: address.id,
       email: email.trim(),
       method: choice,
-      whatsAppOffers: offers,
       prefill: {
         name: address.fullName || account?.name,
         email: email.trim() || account?.contactEmail || account?.email,
@@ -473,6 +471,11 @@ export function CheckoutFlow({
           </span>
           <span className="desk:hidden">Checkout</span>
         </h1>
+        {preorderShipLine(preorder) ? (
+          <p className="-mt-3 font-grotesk text-[length:max(0.8125rem,11px)] max-desk:-mt-4">
+            {preorderShipLine(preorder)}
+          </p>
+        ) : null}
 
         {error ? (
           <p
@@ -490,9 +493,10 @@ export function CheckoutFlow({
         ) : null}
 
         <>
+          {/* One box (owner, 2026-12-24): contact, then the address. */}
           <Card className="flex flex-col gap-1">
             <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
-              Contact
+              Contact &amp; details
             </p>
             {editingEmail ? (
               <div className="flex flex-col gap-1.5">
@@ -546,116 +550,100 @@ export function CheckoutFlow({
                 {account?.phone ? "Sign out" : "Not you? Sign out"}
               </button>
             </p>
-            {account?.whatsAppOffers ? null : (
-              <div className="mt-2">
-                <ConsentCheckbox
-                  required={false}
-                  small
-                  checked={offers}
-                  onChange={setOffers}
-                >
-                  Get WhatsApp offers. STOP to opt out.
-                </ConsentCheckbox>
-              </div>
-            )}
-          </Card>
-
-          <Card className="flex flex-col gap-4">
-            <p className="font-grotesk text-[length:max(0.6875rem,10px)] uppercase tracking-[0.06em]">
-              Delivery address
-            </p>
-            {addresses.length > 0 && !adding ? (
-              <fieldset className="flex flex-col gap-2">
-                <legend className="sr-only">Choose an address</legend>
-                {addresses.map((a) => (
-                  <label
-                    key={a.id}
-                    className={`flex cursor-pointer gap-3 rounded-[1rem] border p-4 ${a.id === addressId ? "border-onwei-blue bg-onwei-green/40" : "border-onwei-blue/30"}`}
-                  >
-                    <input
-                      type="radio"
-                      name="address"
-                      checked={a.id === addressId}
-                      onChange={() => setAddressId(a.id)}
-                      className="mt-1 accent-onwei-blue"
-                    />
-                    <span className="font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.5]">
-                      <span className="font-bold">{a.fullName}</span>
-                      <br />
-                      {a.line1}
-                      {a.line2 ? `, ${a.line2}` : ""}, {a.city}, {a.state}{" "}
-                      {a.postalCode}
-                      <br />
-                      {a.phone}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        setEditingId(a.id);
-                        setAdding(true);
-                      }}
-                      className="ml-auto shrink-0 self-start font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
+            <div className="mt-3 flex flex-col gap-4 border-t border-onwei-blue/20 pt-4">
+              {addresses.length > 0 && !adding ? (
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="sr-only">Choose an address</legend>
+                  {addresses.map((a) => (
+                    <label
+                      key={a.id}
+                      className={`flex cursor-pointer gap-3 rounded-[1rem] border p-4 ${a.id === addressId ? "border-onwei-blue bg-onwei-green/40" : "border-onwei-blue/30"}`}
                     >
-                      Edit
-                    </button>
-                  </label>
-                ))}
-              </fieldset>
-            ) : null}
-            {adding ? (
-              <AddressForm
-                states={states}
-                address={
-                  editingId
-                    ? addresses.find((a) => a.id === editingId)
-                    : undefined
-                }
-                prefill={editingId ? undefined : cardPrefill}
-                note={
-                  !editingId && cardPrefill
-                    ? "Filled from your Insider card. Check and save."
-                    : undefined
-                }
-                defaultName={account?.name}
-                defaultPhone={account?.phone ?? account?.contactPhone}
-                submitLabel="Save changes"
-                hideSubmit={!editingId}
-                saveRef={saveAddressRef}
-                onCancel={
-                  addresses.length
-                    ? () => {
-                        setAdding(false);
-                        setEditingId(null);
-                      }
-                    : undefined
-                }
-                onSaved={(saved) => {
-                  setAddresses((list) => [
-                    saved,
-                    ...list.filter((a) => a.id !== saved.id),
-                  ]);
-                  setAddressId(saved.id);
-                  setAdding(false);
-                  setEditingId(null);
-                }}
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingId(null);
-                  setAdding(true);
-                }}
-                className="w-fit font-grotesk text-[length:max(0.8125rem,11px)] underline underline-offset-2"
-              >
-                + Add a new address
-              </button>
-            )}
+                      <input
+                        type="radio"
+                        name="address"
+                        checked={a.id === addressId}
+                        onChange={() => setAddressId(a.id)}
+                        className="mt-1 accent-onwei-blue"
+                      />
+                      <span className="font-grotesk text-[length:max(0.8125rem,11px)] leading-[1.5]">
+                        <span className="font-bold">{a.fullName}</span>
+                        <br />
+                        {a.line1}
+                        {a.line2 ? `, ${a.line2}` : ""}, {a.city}, {a.state}{" "}
+                        {a.postalCode}
+                        <br />
+                        {a.phone}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          setEditingId(a.id);
+                          setAdding(true);
+                        }}
+                        className="ml-auto shrink-0 self-start font-grotesk text-[length:max(0.75rem,11px)] underline underline-offset-2"
+                      >
+                        Edit
+                      </button>
+                    </label>
+                  ))}
+                </fieldset>
+              ) : null}
+              {adding ? (
+                <AddressForm
+                  states={states}
+                  address={
+                    editingId
+                      ? addresses.find((a) => a.id === editingId)
+                      : undefined
+                  }
+                  prefill={editingId ? undefined : cardPrefill}
+                  note={
+                    !editingId && cardPrefill
+                      ? "Filled from your Insider card. Check and save."
+                      : undefined
+                  }
+                  defaultName={account?.name}
+                  defaultPhone={account?.phone ?? account?.contactPhone}
+                  submitLabel="Save changes"
+                  hideSubmit={!editingId}
+                  saveRef={saveAddressRef}
+                  onCancel={
+                    addresses.length
+                      ? () => {
+                          setAdding(false);
+                          setEditingId(null);
+                        }
+                      : undefined
+                  }
+                  onSaved={(saved) => {
+                    setAddresses((list) => [
+                      saved,
+                      ...list.filter((a) => a.id !== saved.id),
+                    ]);
+                    setAddressId(saved.id);
+                    setAdding(false);
+                    setEditingId(null);
+                  }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingId(null);
+                    setAdding(true);
+                  }}
+                  className="w-fit font-grotesk text-[length:max(0.8125rem,11px)] underline underline-offset-2"
+                >
+                  + Add a new address
+                </button>
+              )}
+            </div>
           </Card>
 
-          {/* Only when there's something to do (sign in, switch it on, a
-              clash with a code); an applied Insider ID shows in the summary. */}
+          {/* Only a signed-in Insider whose discount isn't used (switched
+              off, or a code gave more); applied shows in the summary. */}
           {insiderApplied(view) ? null : <InsiderBox />}
 
           {/* Phones: the pinned panel keeps only the buttons; their notes

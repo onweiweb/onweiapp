@@ -155,7 +155,7 @@ export function InsiderPopup() {
             {mode ? (
               <p className="font-grotesk text-[length:max(0.875rem,11px)] leading-[1.3]">
                 {mode.inviteOnly
-                  ? "Have an Insider's number? Enter it and you're in. No number? Fill in the form and we'll get back to you."
+                  ? "Insiders get VIP perks and fun surprises from us."
                   : "Takes under a minute. Your personal Insider code comes by email."}
               </p>
             ) : null}

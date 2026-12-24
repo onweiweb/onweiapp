@@ -15,6 +15,15 @@ export function rupees(paise: number): string {
   }).format(paise / 100);
 }
 
+/**
+ * An item's price in the cart and checkout, to the rupee. An order-wide
+ * discount split across items leaves paise on each share (₹6,379.34, owner
+ * screenshot 2026-12-24); the totals stay exact.
+ */
+export function lineRupees(paise: number): string {
+  return rupees(Math.round(paise / 100) * 100);
+}
+
 export const CART_ERRORS: Record<string, string> = {
   NOT_AVAILABLE: "This item isn't available right now.",
   OUT_OF_STOCK: "That's sold out for now.",
@@ -215,6 +224,20 @@ export function deliveryLine(
         withYear: true,
       })}, and we'll keep you posted at every step.`
     : "Pre-order: it ships as soon as it's ready, and we'll keep you posted at every step.";
+}
+
+/**
+ * One line at the top of checkout for a pre-order bag (owner, 2026-12-24),
+ * from the campaign's ship date. Nothing when no date is set.
+ */
+export function preorderShipLine(
+  preorder: { shipsFrom: string | Date | null } | null,
+): string | null {
+  if (!preorder?.shipsFrom) return null;
+  return `Pre-orders start shipping after ${formatOrdinalDate(
+    preorder.shipsFrom,
+    { month: "long" },
+  )}.`;
 }
 
 /**
