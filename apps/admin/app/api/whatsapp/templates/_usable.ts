@@ -1,4 +1,5 @@
 import {
+  buttonValuesProblem,
   listGupshupTemplates,
   templateFitFor,
   templateFitMessage,
@@ -17,6 +18,8 @@ export async function unusableTemplateReason(input: {
   gupshupTemplateId: string;
   savedTemplateId: string;
   isActive: boolean;
+  /** What fills each blank, body first then the button link. */
+  variables: readonly string[];
 }): Promise<string | null> {
   const id = input.gupshupTemplateId.trim();
   if (!id) return null;
@@ -28,5 +31,7 @@ export async function unusableTemplateReason(input: {
     return "This template isn't in Gupshup any more. Pick another one.";
   }
   const fit = templateFitFor(input.purpose, found);
-  return fit === "OK" ? null : templateFitMessage(input.purpose, found, fit);
+  if (fit !== "OK") return templateFitMessage(input.purpose, found, fit);
+  // A full link at the end of an order button opens "Page not found".
+  return buttonValuesProblem(input.variables, found);
 }

@@ -17,6 +17,7 @@ import {
   type ContactRow,
   type ContactSelection,
 } from "@onwei/core/campaign-fill";
+import { buttonLinkNeed, buttonValueFits } from "@onwei/core/whatsapp-values";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { IMAGE_PRESETS, UPLOAD_HELP, uploadImage } from "../_lib/imageUpload";
@@ -308,7 +309,14 @@ function FillEditor({
       ) : null}
       {fill.map((slot, index) => {
         const isButton = index >= template.bodyValues;
-        const kinds = isButton ? BUTTON_KINDS : BODY_KINDS;
+        // Only what fits the button's own link: an order button takes the
+        // order number, the address form button the address code.
+        const need = buttonLinkNeed(
+          template.buttonLinks?.[index - template.bodyValues],
+        );
+        const kinds = isButton
+          ? BUTTON_KINDS.filter((kind) => buttonValueFits(kind, need))
+          : BODY_KINDS;
         return (
           <div
             key={index}

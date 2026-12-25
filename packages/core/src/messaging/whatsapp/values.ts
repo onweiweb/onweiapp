@@ -231,3 +231,73 @@ export function shortIndianDate(date: Date): string {
     timeZone: "Asia/Kolkata",
   }).format(date);
 }
+
+// ---------- Button links ----------
+
+/**
+ * What the end of a button link needs, read from the button's link in
+ * Gupshup. Order buttons end in `/account/orders/{{1}}` and need only the
+ * order number; address buttons end in `/insider/address?t={{1}}` and need
+ * only the address code. Any other link with a fixed start can't take a full
+ * link either. On 2026-12-25 the Pre-order confirmed button had the full
+ * order link in that blank, so every customer got a "Page not found".
+ */
+export type ButtonLinkNeed = "orderNumber" | "addressToken" | "end" | "any";
+
+export function buttonLinkNeed(url: string | null | undefined): ButtonLinkNeed {
+  const start = (url ?? "").split("{{")[0] ?? "";
+  if (!start) return "any";
+  if (/\/account\/orders\/$/.test(start)) return "orderNumber";
+  if (/\/insider\/address\?t=$/.test(start)) return "addressToken";
+  return "end";
+}
+
+/** Values that are a whole web address (they start with https://). */
+const FULL_LINK_KEYS = new Set([
+  "addressLink",
+  "orderLink",
+  "trackingLink",
+  "insidersLink",
+  "checkoutLink",
+  "siteLink",
+]);
+
+/** True when this value can go at the end of a button link with this need. */
+export function buttonValueFits(key: string, need: ButtonLinkNeed): boolean {
+  if (need === "orderNumber") return key === "orderNumber";
+  if (need === "addressToken") return key === "addressToken";
+  if (need === "end") return !FULL_LINK_KEYS.has(key);
+  return true;
+}
+
+/** A plain reason for staff when the value doesn't fit, else null. */
+export function buttonValueProblem(
+  key: string,
+  url: string | null | undefined,
+): string | null {
+  const need = buttonLinkNeed(url);
+  if (buttonValueFits(key, need)) return null;
+  if (need === "orderNumber")
+    return "This button's link already ends in /account/orders/, so the end of the link must be the order number. Anything else opens “Page not found”.";
+  if (need === "addressToken")
+    return "This button opens the address form, so the end of the link must be “Address form link (end of the button link)”.";
+  return "This button's link already starts with the web address, so the end of the link can't be a full link.";
+}
+
+/**
+ * Checks the button blanks of a set of values (body blanks first, then one
+ * per button blank, in Gupshup order). Returns the first problem or null.
+ */
+export function buttonValuesProblem(
+  keys: readonly string[],
+  template: { bodyValues: number; buttonLinks?: readonly string[] },
+): string | null {
+  const links = template.buttonLinks ?? [];
+  for (let i = 0; i < links.length; i++) {
+    const key = keys[template.bodyValues + i];
+    if (key === undefined) continue;
+    const problem = buttonValueProblem(key, links[i]);
+    if (problem) return problem;
+  }
+  return null;
+}

@@ -9,6 +9,20 @@ must do before or after it goes live. Say "not live yet" until it is pushed and 
 
 ---
 
+## 2026-12-25: WhatsApp "View order" buttons fixed
+
+**For shoppers:** the "View Order Details" button in the pre-order WhatsApp opened "Page not found". Admin had the whole
+order link in the button's blank, and the template's link already starts with `onwei.in/account/orders/`, so the
+address was doubled. Those links now go straight to the order, including in messages already sent. Any other wrong value
+after `/account/orders/` goes to My Account, which lists their orders.
+
+**For staff:** on WhatsApp > Automatic messages and New message, the end of a button link only offers values that fit
+that button's link in Gupshup: the order number for a View or Track order button, the address code for the address form
+button. A wrong value shows a note saying why, and Save or Send stays off until it's fixed. Saving checks it again.
+
+**Before or after:** in admin, set "End of the button link" to "Order number" on Pre-order confirmed and Refund sent,
+and on Shipped, Out for delivery and Delivered before switching those on.
+
 ## 2026-12-24: Cart has one Checkout button, payment picked at checkout
 
 **For shoppers:** the cart's pay buttons are replaced by one Checkout button, with a small line under it for the cash

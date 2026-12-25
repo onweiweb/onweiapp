@@ -9,6 +9,9 @@ import {
 import { checkWhatsAppTemplate } from "./templates";
 import {
   WHATSAPP_VALUES,
+  buttonLinkNeed,
+  buttonValueProblem,
+  buttonValuesProblem,
   fixedTextEntry,
   labelOfEntry,
   shortIndianDate,
@@ -132,5 +135,42 @@ describe("insiderMessageValues", () => {
     expect(
       buildTemplateParams(["firstName", "addressLink"], values),
     ).toBeNull();
+  });
+});
+
+describe("button link values", () => {
+  const order = "https://www.onwei.in/account/orders/{{1}}";
+  const address = "https://www.onwei.in/insider/address?t={{1}}";
+
+  it("reads what the end of a button link needs", () => {
+    expect(buttonLinkNeed(order)).toBe("orderNumber");
+    expect(buttonLinkNeed(address)).toBe("addressToken");
+    expect(buttonLinkNeed("https://www.onwei.in/{{1}}")).toBe("end");
+    expect(buttonLinkNeed("{{1}}")).toBe("any");
+    expect(buttonLinkNeed(undefined)).toBe("any");
+  });
+
+  // 2026-12-25: the full order link in an order button opened "Page not found".
+  it("refuses a full link at the end of an order button", () => {
+    expect(buttonValueProblem("orderLink", order)).toMatch(/order number/);
+    expect(buttonValueProblem("trackingLink", order)).toMatch(/order number/);
+    expect(buttonValueProblem("orderNumber", order)).toBeNull();
+    expect(buttonValueProblem("addressToken", address)).toBeNull();
+    expect(buttonValueProblem("orderNumber", address)).toMatch(/address/);
+    expect(buttonValueProblem("siteLink", "https://x.in/p/{{1}}")).toMatch(
+      /full link/,
+    );
+    expect(buttonValueProblem("orderLink", "{{1}}")).toBeNull();
+  });
+
+  it("checks only the button blanks", () => {
+    const template = { bodyValues: 2, buttonLinks: [order] };
+    expect(
+      buttonValuesProblem(["firstName", "orderLink", "orderNumber"], template),
+    ).toBeNull();
+    expect(
+      buttonValuesProblem(["firstName", "orderNumber", "orderLink"], template),
+    ).toMatch(/order number/);
+    expect(buttonValuesProblem(["firstName"], { bodyValues: 1 })).toBeNull();
   });
 });

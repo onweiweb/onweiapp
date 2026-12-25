@@ -88,7 +88,18 @@ describe("parseGupshupTemplates", () => {
       header: "IMAGE",
       sampleImageUrl: "https://fss.gupshup.io/0/public/card.jpeg",
       status: "APPROVED",
+      buttonLinks: ["https://www.onwei.in/insider/address?t={{1}}"],
     });
+  });
+
+  it("suggests the order number for an order button", () => {
+    expect(
+      suggestTemplateValues("PREORDER_CONFIRMED", {
+        bodyValues: 2,
+        buttonValues: 1,
+        buttonLinks: ["https://www.onwei.in/account/orders/{{1}}"],
+      }),
+    ).toEqual(["firstName", "orderNumber", "orderNumber"]);
   });
 
   it("marks video headers as not supported and keeps the reason", () => {

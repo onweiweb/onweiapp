@@ -1,6 +1,7 @@
 import type { TemplatePurpose } from "./purposes";
 import { GUPSHUP_TIMEOUT_MS } from "./gupshupClient";
 import { WHATSAPP_PURPOSES } from "./purposes";
+import { buttonLinkNeed } from "./values";
 
 /**
  * Reads the app's templates from Gupshup so staff pick one in admin instead
@@ -30,6 +31,12 @@ export interface GupshupTemplateSummary {
   bodyValues: number;
   /** How many values the buttons need (a link ending in {{1}}). */
   buttonValues: number;
+  /**
+   * The link of each button blank, in order, as written in Gupshup, e.g.
+   * "https://www.onwei.in/account/orders/{{1}}". Admin uses it to offer only
+   * values that fit (see buttonLinkNeed).
+   */
+  buttonLinks: string[];
   /** Gupshup's public sample image, usable as the header image. */
   sampleImageUrl: string | null;
   /** Why it was rejected, when Gupshup says. */
@@ -111,6 +118,9 @@ export function parseGupshupTemplates(body: unknown): GupshupTemplateSummary[] {
         (sum, b) => sum + countPlaceholders(b.url),
         0,
       ),
+      buttonLinks: buttons.flatMap((b) =>
+        Array.from({ length: countPlaceholders(b.url) }, () => b.url),
+      ),
       sampleImageUrl:
         header === "IMAGE" && /^https:\/\//.test(mediaUrl) ? mediaUrl : null,
       reason: str(t.reason) || null,
@@ -177,7 +187,9 @@ export function categoryFits(
  */
 export function suggestTemplateValues(
   purpose: TemplatePurpose,
-  template: Pick<GupshupTemplateSummary, "bodyValues" | "buttonValues">,
+  template: Pick<GupshupTemplateSummary, "bodyValues" | "buttonValues"> & {
+    buttonLinks?: readonly string[];
+  },
 ): string[] {
   const info = WHATSAPP_PURPOSES[purpose];
   const usual = info.variables.map((v) => v.key);
@@ -197,7 +209,13 @@ export function suggestTemplateValues(
   for (let i = 0; i < template.bodyValues; i++) {
     values.push(bodyKeys[i] ?? bodyKeys[bodyKeys.length - 1] ?? buttonKey);
   }
-  for (let i = 0; i < template.buttonValues; i++) values.push(buttonKey);
+  for (let i = 0; i < template.buttonValues; i++) {
+    // The button's own link says what its end must be, when it's known.
+    const need = buttonLinkNeed(template.buttonLinks?.[i]);
+    values.push(
+      need === "orderNumber" || need === "addressToken" ? need : buttonKey,
+    );
+  }
   return values;
 }
 

@@ -1,5 +1,10 @@
 import type { GupshupTemplateSummary } from "./gupshupTemplates";
-import { cleanFixedText, whatsAppValue } from "./values";
+import {
+  buttonLinkNeed,
+  buttonValuesProblem,
+  cleanFixedText,
+  whatsAppValue,
+} from "./values";
 
 /**
  * The parts of an Insiders WhatsApp send that the admin page also needs in
@@ -90,7 +95,9 @@ export function campaignSlotCount(
 
 /** A sensible first guess: name, then code, then the address link. */
 export function suggestCampaignFill(
-  template: Pick<GupshupTemplateSummary, "bodyValues" | "buttonValues">,
+  template: Pick<GupshupTemplateSummary, "bodyValues" | "buttonValues"> & {
+    buttonLinks?: readonly string[];
+  },
 ): CampaignFillSlot[] {
   const body: CampaignFillKind[] = ["firstName", "insiderCode", "addressLink"];
   const slots: CampaignFillSlot[] = [];
@@ -99,7 +106,12 @@ export function suggestCampaignFill(
     slots.push(kind ? { kind } : { kind: "text", text: "" });
   }
   for (let i = 0; i < template.buttonValues; i++) {
-    slots.push({ kind: "addressToken" });
+    // An order button's link ends in the order number; anything else
+    // (the address form) in the address code.
+    const need = buttonLinkNeed(template.buttonLinks?.[i]);
+    slots.push({
+      kind: need === "orderNumber" ? "orderNumber" : "addressToken",
+    });
   }
   return slots;
 }
@@ -112,7 +124,7 @@ export function checkCampaignFill(
   template: Pick<
     GupshupTemplateSummary,
     "status" | "category" | "header" | "bodyValues" | "buttonValues"
-  >,
+  > & { buttonLinks?: readonly string[] },
   fill: CampaignFillSlot[],
   headerImageUrl: string | null,
 ): string | null {
@@ -136,7 +148,10 @@ export function checkCampaignFill(
       return "Type the text for every blank set to “Same text for everyone”.";
     }
   }
-  return null;
+  return buttonValuesProblem(
+    fill.map((slot) => slot.kind),
+    template,
+  );
 }
 
 /**

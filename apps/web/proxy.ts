@@ -1,5 +1,6 @@
 import { fbcFromClickId, getSiteSetting } from "@onwei/core";
 import { NextResponse, type NextRequest } from "next/server";
+import { orderLinkRescue } from "./lib/orderLinkRescue";
 
 // Reachable regardless of site mode, the waitlist page itself, the page it
 // links to, the submit endpoint, and static assets.
@@ -160,6 +161,15 @@ export async function proxy(request: NextRequest) {
 
 async function gate(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
+
+  // WhatsApp order buttons that got the whole order link pasted after
+  // /account/orders/ (2026-12-25): send them to the order itself.
+  const rescued = orderLinkRescue(pathname);
+  if (rescued) {
+    const target = new URL(rescued, request.url);
+    target.search = request.nextUrl.search;
+    return NextResponse.redirect(target);
+  }
 
   // The waitlist page only makes sense in waitlist mode. Once the shop is
   // open, old /ontheway links (ads, emails, bookmarks) land on the homepage

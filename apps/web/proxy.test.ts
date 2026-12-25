@@ -34,6 +34,15 @@ describe("proxy", () => {
     expect(res.headers.get("location")).toBeNull();
   });
 
+  it("sends a doubled WhatsApp order link to the order", async () => {
+    const res = await proxy(
+      request("/account/orders/https://www.onwei.in/account/orders/ONW1021"),
+    );
+    expect(res.headers.get("location")).toBe(
+      "https://www.onwei.in/account/orders/ONW1021",
+    );
+  });
+
   it("still sends everyone to the waitlist page in waitlist mode", async () => {
     siteMode.value = "WAITLIST";
     const res = await proxy(request("/account"));

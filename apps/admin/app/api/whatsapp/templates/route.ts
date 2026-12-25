@@ -49,6 +49,7 @@ export const PUT = defineAdminRoute(
       gupshupTemplateId: body.gupshupTemplateId,
       savedTemplateId: saved.gupshupTemplateId,
       isActive: body.isActive,
+      variables: body.variables,
     });
     if (reason) return refused(reason);
     const result = await saveWhatsAppTemplate(
@@ -75,6 +76,7 @@ export const PATCH = defineAdminRoute(
         gupshupTemplateId: saved.gupshupTemplateId,
         savedTemplateId: saved.gupshupTemplateId,
         isActive: true,
+        variables: saved.variables,
       });
       if (reason) return refused(reason);
     }

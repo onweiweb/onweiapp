@@ -296,3 +296,42 @@ describe("WhatsApp send: who gets it", () => {
     );
   });
 });
+
+describe("Insiders WhatsApp send: button links", () => {
+  const orderButton = {
+    ...approved,
+    buttonLinks: ["https://www.onwei.in/account/orders/{{1}}"],
+  };
+
+  it("suggests the order number for an order button", () => {
+    expect(suggestCampaignFill(orderButton)[2]).toEqual({
+      kind: "orderNumber",
+    });
+  });
+
+  // 2026-12-14: an order button sent with the address code opened "Page not found".
+  it("refuses the address code at the end of an order button", () => {
+    expect(
+      checkCampaignFill(
+        orderButton,
+        [
+          { kind: "firstName" },
+          { kind: "orderNumber" },
+          { kind: "addressToken" },
+        ],
+        null,
+      ),
+    ).toMatch(/order number/);
+    expect(
+      checkCampaignFill(
+        orderButton,
+        [
+          { kind: "firstName" },
+          { kind: "orderNumber" },
+          { kind: "orderNumber" },
+        ],
+        null,
+      ),
+    ).toBeNull();
+  });
+});

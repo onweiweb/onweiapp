@@ -12,6 +12,9 @@ import { pickedFrom, useApprovedTemplates } from "./_picker";
 import {
   WHATSAPP_VALUES,
   WHATSAPP_VALUE_GROUPS,
+  buttonLinkNeed,
+  buttonValueFits,
+  buttonValueProblem,
   cleanFixedText,
   fixedTextEntry,
   fixedTextOf,
@@ -75,15 +78,20 @@ function ValuePicker({
   info,
   entry,
   disabled,
+  buttonLink,
   onChange,
 }: {
   info: WhatsAppPurposeInfo;
   entry: string;
   disabled: boolean;
+  /** The button's link in Gupshup, when this blank is the end of it. */
+  buttonLink?: string;
   onChange: (entry: string) => void;
 }) {
   const available = new Set<string>(info.available);
   const fixed = isFixedText(entry);
+  const need = buttonLinkNeed(buttonLink);
+  const problem = buttonLink ? buttonValueProblem(entry, buttonLink) : null;
   return (
     <div className="flex flex-col gap-1.5">
       <AdminSelect
@@ -101,21 +109,28 @@ function ValuePicker({
           const items = WHATSAPP_VALUES.filter((v) => v.group === group);
           return (
             <optgroup key={group} label={group}>
-              {items.map((v) => (
-                <option
-                  key={v.key}
-                  value={v.key}
-                  disabled={!available.has(v.key)}
-                >
-                  {available.has(v.key)
-                    ? v.label
-                    : `${v.label} (only for ${v.onlyFor})`}
-                </option>
-              ))}
+              {items.map((v) => {
+                const fits = buttonValueFits(v.key, need);
+                return (
+                  <option
+                    key={v.key}
+                    value={v.key}
+                    disabled={!available.has(v.key) || !fits}
+                  >
+                    {!available.has(v.key)
+                      ? `${v.label} (only for ${v.onlyFor})`
+                      : fits
+                        ? v.label
+                        : `${v.label} (doesn't fit this button's link)`}
+                  </option>
+                );
+              })}
             </optgroup>
           );
         })}
-        {info.allowsFixedText ? (
+        {info.allowsFixedText &&
+        need !== "orderNumber" &&
+        need !== "addressToken" ? (
           <optgroup label="Other">
             <option value={FIXED_TEXT_OPTION}>Same text for everyone</option>
           </optgroup>
@@ -129,6 +144,11 @@ function ValuePicker({
           disabled={disabled}
           onChange={(e) => onChange(fixedTextEntry(e.target.value))}
         />
+      ) : null}
+      {problem ? (
+        <p className="rounded-xl bg-onwei-beige/60 px-3 py-2 text-xs text-onwei-black">
+          {problem}
+        </p>
       ) : null}
     </div>
   );
@@ -182,6 +202,12 @@ function WhatsAppTemplateForm({
   const chosen =
     templates?.find((t) => t.id === values.gupshupTemplateId) ?? null;
   const inText = chosen?.bodyValues ?? blanksInText(values.previewText);
+  const buttonLinkOf = (index: number) =>
+    index < inText ? undefined : chosen?.buttonLinks?.[index - inText];
+  const buttonProblem = values.variables.some((key, index) => {
+    const link = buttonLinkOf(index);
+    return link ? buttonValueProblem(key, link) !== null : false;
+  });
   const hasTemplate = Boolean(values.gupshupTemplateId);
   const disabled = !canManage || saving;
 
@@ -296,6 +322,7 @@ function WhatsAppTemplateForm({
                     info={info}
                     entry={key}
                     disabled={disabled}
+                    buttonLink={buttonLinkOf(index)}
                     onChange={(next) => setVariable(index, next)}
                   />
                 </div>
@@ -344,7 +371,7 @@ function WhatsAppTemplateForm({
             </AdminButton>
             <AdminButton
               type="submit"
-              disabled={!dirty || saving || !hasTemplate}
+              disabled={!dirty || saving || !hasTemplate || buttonProblem}
             >
               {saving ? "Saving..." : "Save"}
             </AdminButton>
